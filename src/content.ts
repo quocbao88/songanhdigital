@@ -93,7 +93,7 @@ const vi = {
   },
   contact: {
     eyebrow: 'Liên hệ',
-    title: 'Bắt đầu dự án của bạn.',
+    title: 'Bắt đầu dự án của bạn.',
     body: 'Để lại thông tin, chúng tôi sẽ liên hệ lại để trao đổi nhu cầu của bạn.',
     channels: 'Kênh liên hệ',
     form: {

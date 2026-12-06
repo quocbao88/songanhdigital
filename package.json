@@ -11,7 +11,7 @@
     "build": "vite build",
     "preview": "vite preview --port=3006",
     "lint": "tsc --noEmit",
-    "deploy": "npm run build && npx wrangler pages deploy dist --project-name=songanhdigital"
+    "deploy": "npm run build && npx wrangler deploy --project-name=songanhdigital"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",

@@ -1,0 +1,4 @@
+# Cloudflare Pages: site tĩnh, build bằng Vite ra thư mục dist.
+name = "songanhdigital"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"

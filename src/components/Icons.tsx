@@ -20,28 +20,34 @@ export const MenuIcon = ({open}: {open: boolean}) => (
   </svg>
 );
 
-/* Hình minh họa cho bốn thẻ giá trị: nét đơn sắc, đồng nhất độ dày. */
+/* Hình minh họa cho bốn thẻ dịch vụ: nét đơn sắc, đồng nhất độ dày. */
 export const Art = ({name}: {name: string}) => {
   const common = {viewBox: '0 0 112 112', fill: 'none', stroke: 'currentColor', strokeWidth: 3, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true} as const;
   switch (name) {
-    case 'speed':
+    // Bảo trì: vòng lặp cập nhật đều đặn
+    case 'care':
       return (
         <svg {...common}>
-          <path d="M16 78a40 40 0 1 1 80 0" opacity=".35" />
-          <path d="M16 78a40 40 0 0 1 56-36.6" />
-          <path d="M56 78L80 44" />
-          <circle cx="56" cy="78" r="6" fill="currentColor" stroke="none" />
+          <circle cx="56" cy="56" r="38" opacity=".35" />
+          <path d="M84 40a32 32 0 0 0-56-4" />
+          <path d="M28 24v12h12" />
+          <path d="M28 72a32 32 0 0 0 56 4" />
+          <path d="M84 88V76H72" />
+          <circle cx="56" cy="56" r="6" fill="currentColor" stroke="none" />
         </svg>
       );
-    case 'design':
+    // Hiện đại hóa: khối cũ chuyển sang khối mới
+    case 'modernise':
       return (
         <svg {...common}>
-          <circle cx="42" cy="48" r="26" opacity=".35" />
-          <circle cx="70" cy="48" r="26" />
-          <rect x="30" y="68" width="52" height="24" rx="8" fill="currentColor" stroke="none" opacity=".9" />
+          <rect x="14" y="34" width="34" height="44" rx="8" strokeDasharray="5 6" opacity=".5" />
+          <path d="M54 56h16" />
+          <path d="M64 49l7 7-7 7" />
+          <rect x="76" y="34" width="24" height="44" rx="8" fill="currentColor" stroke="none" />
         </svg>
       );
-    case 'solid':
+    // Phát triển tính năng: xây thêm tầng lên nền có sẵn
+    case 'build':
       return (
         <svg {...common}>
           <rect x="22" y="22" width="68" height="20" rx="7" opacity=".35" />

@@ -1,20 +1,26 @@
 import {useSyncExternalStore} from 'react';
-import {copies, type Copy, type Lang} from '../content';
+import {copies, langs, type Copy, type Lang} from '../content';
 
 const KEY = 'lang';
 const listeners = new Set<() => void>();
 
+const isLang = (v: unknown): v is Lang => typeof v === 'string' && (langs as readonly string[]).includes(v);
+
+/** Saved choice first, then the browser language (de / vi), else English. */
 function detect(): Lang {
   try {
     const saved = localStorage.getItem(KEY);
-    if (saved === 'vi' || saved === 'en') return saved;
+    if (isLang(saved)) return saved;
   } catch {
     /* localStorage can be blocked (private mode); fall through. */
   }
-  return navigator.language?.toLowerCase().startsWith('vi') ? 'vi' : 'en';
+  const nav = navigator.language?.toLowerCase() ?? '';
+  if (nav.startsWith('de')) return 'de';
+  if (nav.startsWith('vi')) return 'vi';
+  return 'en';
 }
 
-let current: Lang = typeof window === 'undefined' ? 'vi' : detect();
+let current: Lang = typeof window === 'undefined' ? 'en' : detect();
 
 /** Keep <html lang>, the tab title and the description in step with the language. */
 function apply(lang: Lang) {
@@ -46,7 +52,7 @@ const subscribe = (cb: () => void) => {
 };
 
 export function useLang(): Lang {
-  return useSyncExternalStore(subscribe, () => current, () => 'vi' as Lang);
+  return useSyncExternalStore(subscribe, () => current, () => 'en' as Lang);
 }
 
 /** The copy for the active language. */

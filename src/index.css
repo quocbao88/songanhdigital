@@ -407,6 +407,12 @@ svg {
     min-width: 44px;
   }
 }
+/* Màn rất hẹp: bỏ chữ "Digital" để logo, nút 3 ngôn ngữ và menu không chạm nhau */
+@media (max-width: 380px) {
+  .brand span {
+    display: none;
+  }
+}
 
 /* ---------- Hero ---------- */
 .hero {
@@ -756,6 +762,15 @@ svg {
   }
 }
 
+/* Từ ghép tiếng Đức dài: cho phép ngắt có gạch nối thay vì tràn khung */
+.t-lead,
+.tile p,
+.facts li,
+.plan li,
+.step-body p {
+  hyphens: auto;
+}
+
 /* ---------- Khối trang chung ---------- */
 .section {
   padding-block: clamp(80px, 12vw, 160px);
@@ -794,7 +809,8 @@ svg {
   background: var(--bg);
 }
 .tile h3 {
-  font-size: clamp(2rem, 2.2vw + 1rem, 2.75rem);
+  font-size: clamp(1.75rem, 1.6vw + 1rem, 2.375rem);
+  hyphens: auto;
   font-weight: 600;
   line-height: 1.12;
   letter-spacing: -0.02em;
@@ -815,6 +831,80 @@ svg {
 @media (min-width: 760px) {
   .tiles {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Dòng công nghệ thường dùng */
+.stack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 20px;
+  margin-top: 40px;
+  text-align: center;
+}
+.stack h3 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--fg-2);
+}
+.stack ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.stack li {
+  padding: 6px 14px;
+  border-radius: 980px;
+  background: var(--bg);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+/* ---------- Về tôi ---------- */
+.about {
+  display: grid;
+  gap: 48px;
+  align-items: start;
+}
+.facts {
+  padding: clamp(28px, 4vw, 40px);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+}
+.facts h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.facts ul {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+.facts li {
+  display: flex;
+  gap: 12px;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+.facts li svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 4px;
+  color: var(--link);
+}
+.facts strong {
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (min-width: 900px) {
+  .about {
+    grid-template-columns: 1.1fr 1fr;
+    gap: 96px;
   }
 }
 
@@ -857,6 +947,12 @@ svg {
   font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.02em;
+}
+.plan .price .from {
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--fg-2);
 }
 .plan .unit {
   margin-top: 6px;
@@ -932,6 +1028,15 @@ svg {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.channels a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.channels .reply {
+  padding-top: 16px;
+  font-weight: 400;
+}
 .form {
   display: grid;
   gap: 20px;
@@ -945,8 +1050,20 @@ svg {
   font-size: 0.9375rem;
   font-weight: 600;
 }
+.field span em {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--fg-2);
+}
+.field textarea {
+  min-height: 120px;
+  padding: 14px 16px;
+  line-height: 1.45;
+  resize: vertical;
+}
 .field input,
-.field select {
+.field select,
+.field textarea {
   width: 100%;
   min-height: 52px;
   padding: 0 16px;
@@ -954,6 +1071,7 @@ svg {
   border-radius: var(--r-sm);
   background: var(--bg);
   color: var(--fg);
+  font-family: inherit;
   font-size: 1.0625rem;
   appearance: none;
   -webkit-appearance: none;
@@ -964,12 +1082,14 @@ svg {
   background-repeat: no-repeat;
   background-position: right 16px center;
 }
-.field input::placeholder {
+.field input::placeholder,
+.field textarea::placeholder {
   color: var(--fg-2);
   opacity: 1;
 }
 .field input:focus-visible,
-.field select:focus-visible {
+.field select:focus-visible,
+.field textarea:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 0;
   border-color: var(--focus);

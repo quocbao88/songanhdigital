@@ -7,6 +7,7 @@ function LangSwitch({lang}: {lang: Lang}) {
   const {ui} = useCopy();
   const options: {code: Lang; label: string; name: string}[] = [
     {code: 'en', label: 'EN', name: ui.langEn},
+    {code: 'de', label: 'DE', name: ui.langDe},
     {code: 'vi', label: 'VI', name: ui.langVi},
   ];
   return (

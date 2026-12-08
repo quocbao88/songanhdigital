@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {ROLE_LABEL, api, errText, isAdult, type Role, type User} from '../api';
 import {dropMembers} from '../shared';
+import {THEMES, useTheme} from '../theme';
 
 export function PasswordForm({onDone}: {onDone?: () => void}) {
   const [current, setCurrent] = useState('');
@@ -370,6 +371,24 @@ function MailDigest({user}: {user: User}) {
   );
 }
 
+/** Sáng / Tối / Theo máy. Lưu trên máy này (mỗi điện thoại chọn riêng). */
+function Appearance() {
+  const [theme, setTheme] = useTheme();
+  return (
+    <section className="card">
+      <h2>Giao diện</h2>
+      <div className="seg" role="group" aria-label="Giao diện sáng hoặc tối">
+        {THEMES.map((t) => (
+          <button type="button" key={t.id} aria-pressed={theme === t.id} onClick={() => setTheme(t.id)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <p className="muted small-text">{theme === 'auto' ? 'Tự đổi sáng/tối theo cài đặt của máy.' : 'Chỉ áp dụng trên máy này.'}</p>
+    </section>
+  );
+}
+
 export function Settings({user, onLogout}: {user: User; onLogout: () => void}) {
   return (
     <>
@@ -381,6 +400,7 @@ export function Settings({user, onLogout}: {user: User; onLogout: () => void}) {
         </p>
         <PasswordForm />
       </section>
+      <Appearance />
       <CalendarLink />
       <MailDigest user={user} />
       {user.role === 'admin' && <Members me={user} />}

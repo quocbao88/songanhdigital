@@ -28,29 +28,29 @@
   --r: 20px;
   --r-sm: 12px;
   --rail: 88px;
-  color-scheme: light dark;
+  color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b1220;
-    --card: #141d2f;
-    --fg: #e8eef6;
-    --fg-2: #9aabc0;
-    --line: rgba(255, 255, 255, 0.1);
-    --field-line: #5f6f86;
-    --link: #6aa8ff;
-    --btn: #2172db;
-    --ok: #30d158;
-    --bad: #ff6961;
-    --warn: #ffb340;
-    --glass: rgba(20, 29, 47, 0.86);
-    --tint-blue: rgba(33, 114, 219, 0.34);
-    --tint-green: rgba(52, 180, 120, 0.3);
-    --tint-orange: rgba(250, 172, 80, 0.26);
-    --tint-teal: rgba(6, 145, 169, 0.3);
-    --shadow: 0 2.5px 10px rgba(0, 0, 0, 0.35);
-    --shadow-hover: 0 10px 28px rgba(0, 0, 0, 0.45);
-  }
+/* Giao diện tối: app đặt data-theme trên <html> (theo lựa chọn trong Cài đặt, hoặc theo máy). */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0b1220;
+  --card: #141d2f;
+  --fg: #e8eef6;
+  --fg-2: #9aabc0;
+  --line: rgba(255, 255, 255, 0.1);
+  --field-line: #5f6f86;
+  --link: #6aa8ff;
+  --btn: #2172db;
+  --ok: #30d158;
+  --bad: #ff6961;
+  --warn: #ffb340;
+  --glass: rgba(20, 29, 47, 0.86);
+  --tint-blue: rgba(33, 114, 219, 0.34);
+  --tint-green: rgba(52, 180, 120, 0.3);
+  --tint-orange: rgba(250, 172, 80, 0.26);
+  --tint-teal: rgba(6, 145, 169, 0.3);
+  --shadow: 0 2.5px 10px rgba(0, 0, 0, 0.35);
+  --shadow-hover: 0 10px 28px rgba(0, 0, 0, 0.45);
 }
 
 *,
@@ -1652,14 +1652,12 @@ textarea:focus {
   --c-todo: #e07b00;
   --late: #c4320a; /* 5,0:1 trên trắng */
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --c-family: #5b9bff;
-    --c-personal: #b48cff;
-    --c-work: #3cc3d9;
-    --c-todo: #ffab40;
-    --late: #ff8a65;
-  }
+:root[data-theme='dark'] {
+  --c-family: #5b9bff;
+  --c-personal: #b48cff;
+  --c-work: #3cc3d9;
+  --c-todo: #ffab40;
+  --late: #ff8a65;
 }
 .small-text {
   font-size: 0.8125rem;

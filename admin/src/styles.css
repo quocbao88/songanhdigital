@@ -207,7 +207,7 @@ a {
   gap: 20px;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 24px 20px calc(104px + env(safe-area-inset-bottom));
+  padding: 24px 20px calc(88px + env(safe-area-inset-bottom));
 }
 .page-title {
   font-size: clamp(1.625rem, 2vw + 1rem, 2.125rem);
@@ -287,18 +287,19 @@ h3 {
   margin-top: auto;
 }
 
-/* Thanh tab dưới cùng trên điện thoại */
+/* Thanh tab dưới cùng trên điện thoại: dính sát mép dưới, nền kéo xuống cả vùng thanh Home của iPhone
+   (khi mở từ màn hình chính, vùng này cao 34px, nếu để thanh nổi sẽ hở một khoảng lộ nội dung). */
 .tabbar {
   position: fixed;
-  inset: auto 10px calc(10px + env(safe-area-inset-bottom)) 10px;
+  inset: auto 0 0 0;
   z-index: 10;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  padding: 6px;
-  border-radius: 22px;
+  padding: 6px max(8px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  border-radius: 20px 20px 0 0;
   background: var(--grad-rail);
-  box-shadow: 0 8px 24px rgba(15, 30, 60, 0.28);
+  box-shadow: 0 -4px 20px rgba(15, 30, 60, 0.22);
 }
 .tabbar button {
   display: grid;

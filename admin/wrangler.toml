@@ -26,3 +26,11 @@ migrations_dir = "migrations"
 type = "Data"
 globs = ["**/*.jpg", "**/*.png"]
 fallthrough = false
+
+# Bản tin 6:30 sáng (23:30 UTC) và tổng kết tối Chủ nhật 20:00 (13:00 UTC). Cron Triggers miễn phí.
+[triggers]
+crons = ["30 23 * * *", "0 13 * * SUN"]
+
+[vars]
+APP_URL = "https://admin.songanhdigital.io.vn"
+MAIL_FROM = "ban-tin@songanhdigital.io.vn"

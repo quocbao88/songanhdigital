@@ -1,6 +1,9 @@
 import {learnImage} from './images';
 import {SESSION_COOKIE, SESSION_TTL, hashPassword, newToken, readCookie, sessionCookie, tokenId, verifyPassword} from './auth';
 import {events, icsFeed, icsManage} from './calendar';
+import {digestApi, scheduled} from './digest';
+import {applyRules, budgets, ruleFromTx, txExport, txRules} from './finance';
+import {shop} from './shop';
 import {
   HttpError,
   ROLES,
@@ -301,11 +304,14 @@ async function money(req: Request, env: Env, u: User, parts: string[]) {
   needAdult(u);
   const id = parts[1];
   const m = req.method;
+  if (m === 'GET' && id === 'export') return txExport(req, env, u);
   if (m === 'GET' && !id) {
     const space = spaceParam(req, u);
     const month = new URL(req.url).searchParams.get('month') ?? '';
     if (!/^\d{4}-\d{2}$/.test(month)) throw new HttpError(400, 'Tháng không hợp lệ');
-    const [items, sum] = await env.DB.batch([
+    // Khoản định kỳ tới ngày mà cron chưa kịp tạo (ví dụ vừa thêm luật): tạo luôn.
+    await applyRules(env);
+    const [items, sum, photos] = await env.DB.batch([
       env.DB.prepare(
         `SELECT t.*, u.display_name AS by_name FROM tx t LEFT JOIN users u ON u.id = t.created_by
          WHERE substr(t.date, 1, 7) = ? AND t.scope = ? AND ${VISIBLE('t.')} ORDER BY t.date DESC, t.id DESC`,
@@ -314,8 +320,12 @@ async function money(req: Request, env: Env, u: User, parts: string[]) {
         `SELECT currency, kind, category, SUM(amount) AS total FROM tx
          WHERE substr(date, 1, 7) = ? AND scope = ? AND ${VISIBLE()} GROUP BY currency, kind, category ORDER BY total DESC`,
       ).bind(month, space, u.id),
+      env.DB.prepare(
+        `SELECT f.id, f.tx_id, f.name, f.type, f.size, f.chunks FROM files f JOIN tx t ON t.id = f.tx_id
+         WHERE f.complete = 1 AND substr(t.date, 1, 7) = ? AND t.scope = ? AND ${VISIBLE('t.')} ORDER BY f.id`,
+      ).bind(month, space, u.id),
     ]);
-    return json({items: items.results, summary: sum.results});
+    return json({items: items.results, summary: sum.results, photos: photos.results});
   }
   const read = async () => {
     const b = await body<Record<string, unknown>>(req, 4000);
@@ -325,12 +335,15 @@ async function money(req: Request, env: Env, u: User, parts: string[]) {
     if (!kind) throw new HttpError(400, 'Loại thu/chi không hợp lệ');
     const currency = String(b.currency ?? 'VND');
     if (!CURRENCIES.includes(currency)) throw new HttpError(400, 'Đơn vị tiền không hợp lệ');
-    return {v: [date, kind, int(b.amount, 'số tiền', 1, 1e15), currency, str(b.category, 40, 'danh mục', 1), str(b.note, 300, 'ghi chú')] as const, space: b.space};
+    return {v: [date, kind, int(b.amount, 'số tiền', 1, 1e15), currency, str(b.category, 40, 'danh mục', 1), str(b.note, 300, 'ghi chú')] as const, space: b.space, monthly: !!b.repeat_monthly};
   };
   if (m === 'POST' && !id) {
-    const {v, space} = await read();
-    const r = await env.DB.prepare('INSERT INTO tx (date, kind, amount, currency, category, note, created_by, created_at, scope, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id')
-      .bind(...v, u.id, now(), scopeOf(space), u.id)
+    const {v, space, monthly} = await read();
+    const scope = scopeOf(space);
+    // "Lặp lại hằng tháng": khoản này là lần đầu, các tháng sau tự tạo vào cùng ngày.
+    const rule = monthly ? await ruleFromTx(env, u, scope, v) : null;
+    const r = await env.DB.prepare('INSERT INTO tx (date, kind, amount, currency, category, note, created_by, created_at, scope, owner_id, rule_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id')
+      .bind(...v, u.id, now(), scope, u.id, rule)
       .first<number>('id');
     return json({id: r}, 201);
   }
@@ -346,7 +359,15 @@ async function money(req: Request, env: Env, u: User, parts: string[]) {
     return json({ok: true});
   }
   if (m === 'DELETE') {
-    touched(await env.DB.prepare(`DELETE FROM tx WHERE id = ? AND ${VISIBLE()}`).bind(tid, u.id).run(), 'khoản thu chi');
+    const ok = await env.DB.prepare(`SELECT 1 FROM tx WHERE id = ? AND ${VISIBLE()}`).bind(tid, u.id).first();
+    if (!ok) throw new HttpError(404, 'Không tìm thấy khoản thu chi');
+    // Xóa cả ảnh hóa đơn, bỏ liên kết với danh sách đi chợ.
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM file_chunks WHERE file_id IN (SELECT id FROM files WHERE tx_id = ?)').bind(tid),
+      env.DB.prepare('DELETE FROM files WHERE tx_id = ?').bind(tid),
+      env.DB.prepare('UPDATE shop_items SET tx_id = NULL WHERE tx_id = ?').bind(tid),
+      env.DB.prepare('DELETE FROM tx WHERE id = ?').bind(tid),
+    ]);
     return json({ok: true});
   }
   throw new HttpError(404, 'Không tìm thấy');
@@ -403,7 +424,7 @@ async function docs(req: Request, env: Env, u: User, parts: string[]) {
       ]);
       const r = await env.DB.prepare(
         `SELECT f.id, f.name, f.type, f.size, f.chunks, f.created_at, u.display_name AS by_name FROM files f LEFT JOIN users u ON u.id = f.created_by
-         WHERE f.complete = 1 AND f.note_id IS NULL AND f.scope = ? AND ${VISIBLE('f.')} ORDER BY f.created_at DESC`,
+         WHERE f.complete = 1 AND f.note_id IS NULL AND f.tx_id IS NULL AND f.scope = ? AND ${VISIBLE('f.')} ORDER BY f.created_at DESC`,
       )
         .bind(space, u.id)
         .all();
@@ -416,15 +437,18 @@ async function docs(req: Request, env: Env, u: User, parts: string[]) {
       const type = str(b.type, 120, 'kiểu file') || 'application/octet-stream';
       // Ảnh của ghi chú: theo không gian của ghi chú đó.
       const noteId = intOrNull(b.note_id, 'ghi chú', 1);
+      const txId = intOrNull(b.tx_id, 'khoản thu chi', 1);
       let scope = scopeOf(b.space);
-      if (noteId !== null) {
-        if (!type.startsWith('image/')) throw new HttpError(400, 'Ghi chú chỉ gắn được ảnh');
-        const note = await env.DB.prepare(`SELECT scope FROM notes WHERE id = ? AND ${VISIBLE()}`).bind(noteId, u.id).first<{scope: Scope}>();
-        if (!note) throw new HttpError(404, 'Không tìm thấy ghi chú');
-        scope = note.scope;
+      if (noteId !== null || txId !== null) {
+        if (!type.startsWith('image/')) throw new HttpError(400, 'Chỉ gắn được ảnh');
+        const owner = noteId !== null
+          ? await env.DB.prepare(`SELECT scope FROM notes WHERE id = ? AND ${VISIBLE()}`).bind(noteId, u.id).first<{scope: Scope}>()
+          : await env.DB.prepare(`SELECT scope FROM tx WHERE id = ? AND ${VISIBLE()}`).bind(txId, u.id).first<{scope: Scope}>();
+        if (!owner) throw new HttpError(404, noteId !== null ? 'Không tìm thấy ghi chú' : 'Không tìm thấy khoản thu chi');
+        scope = owner.scope;
       }
-      const r = await env.DB.prepare('INSERT INTO files (name, type, size, chunks, created_by, created_at, scope, owner_id, note_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id')
-        .bind(str(b.name, 200, 'tên file', 1), type, size, chunks, u.id, now(), scope, u.id, noteId)
+      const r = await env.DB.prepare('INSERT INTO files (name, type, size, chunks, created_by, created_at, scope, owner_id, note_id, tx_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id')
+        .bind(str(b.name, 200, 'tên file', 1), type, size, chunks, u.id, now(), scope, u.id, noteId, noteId === null ? txId : null)
         .first<number>('id');
       return json({id: r}, 201);
     }
@@ -608,6 +632,15 @@ async function api(req: Request, env: Env): Promise<Response> {
       break;
     case 'tx':
       return money(req, env, user, parts);
+    case 'tx-rules':
+      return txRules(req, env, user, parts);
+    case 'budgets':
+      return budgets(req, env, user);
+    case 'shop':
+      return shop(req, env, user, parts);
+    case 'digest':
+    case 'notify':
+      return digestApi(req, env, user, parts);
     case 'links':
     case 'files':
       return docs(req, env, user, parts);
@@ -630,5 +663,9 @@ export default {
       console.error(e);
       return json({error: 'Lỗi máy chủ'}, 500);
     }
+  },
+  // Bản tin sáng, tổng kết tuần, khoản định kỳ (Cron Triggers trong wrangler.toml).
+  async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(scheduled(event.cron, env));
   },
 } satisfies ExportedHandler<Env>;

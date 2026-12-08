@@ -1,28 +1,39 @@
 import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
 import {api, errText} from '../api';
 import {CATS_IN, CATS_OUT, CURRENCIES, DIGITS, money, parseAmount, thisMonth, today} from '../moneyData';
-import {SpaceSwitch, useSpace} from '../shared';
+import {PhotoPick, Thumb, Viewer, type PhotoFile} from '../photos';
+import {compressImage, forgetPhoto, SpaceSwitch, uploadFile, useSpace} from '../shared';
+import {Budgets, exportCsv, Rules, type Sum} from './MoneyExtras';
 import {VoiceTx} from './VoiceTx';
 
 type Tx = {id: number; date: string; kind: 'in' | 'out'; amount: number; currency: string; category: string; note: string; by_name: string | null};
-type Sum = {currency: string; kind: 'in' | 'out'; category: string; total: number};
+type Photo = PhotoFile & {tx_id: number};
 
-type Form = {id?: number; date: string; kind: 'in' | 'out'; amount: string; currency: string; category: string; note: string};
-const blank = (): Form => ({date: today(), kind: 'out', amount: '', currency: 'VND', category: CATS_OUT[0], note: ''});
+type Form = {id?: number; date: string; kind: 'in' | 'out'; amount: string; currency: string; category: string; note: string; monthly: boolean};
+const blank = (): Form => ({date: today(), kind: 'out', amount: '', currency: 'VND', category: CATS_OUT[0], note: '', monthly: false});
+const MAX_RECEIPTS = 4;
 
 export function Money() {
   const [space, setSpace] = useSpace();
   const [month, setMonth] = useState(thisMonth);
   const [items, setItems] = useState<Tx[]>([]);
   const [summary, setSummary] = useState<Sum[]>([]);
+  const [photos, setPhotos] = useState<Photo[]>([]);
   const [form, setForm] = useState<Form>(blank);
+  // Ảnh hóa đơn chọn trước khi lưu khoản mới.
+  const [pending, setPending] = useState<{blob: Blob; url: string}[]>([]);
+  const [busy, setBusy] = useState('');
+  const [view, setView] = useState('');
+  const [rulesV, setRulesV] = useState(0);
   const [error, setError] = useState('');
+  const [note, setNote] = useState('');
 
   const load = useCallback(async () => {
     try {
-      const r = await api<{items: Tx[]; summary: Sum[]}>(`/tx?month=${month}&space=${space}`);
+      const r = await api<{items: Tx[]; summary: Sum[]; photos: Photo[]}>(`/tx?month=${month}&space=${space}`);
       setItems(r.items);
       setSummary(r.summary);
+      setPhotos(r.photos);
     } catch (e) {
       setError(errText(e));
     }
@@ -39,12 +50,71 @@ export function Money() {
     try {
       const b = {date: form.date, kind: form.kind, amount, currency: form.currency, category: form.category, note: form.note};
       if (form.id) await api(`/tx/${form.id}`, {method: 'PUT', body: b});
-      else await api('/tx', {body: {...b, space}});
+      else {
+        const {id} = await api<{id: number}>('/tx', {body: {...b, space, repeat_monthly: form.monthly}});
+        if (form.monthly) setRulesV((v) => v + 1);
+        if (pending.length) {
+          setBusy('Đang tải ảnh hóa đơn…');
+          for (const p of pending) await uploadFile(p.blob, `hoa-don-${Date.now()}.jpg`, {tx_id: id});
+          clearPending();
+        }
+      }
       setForm({...blank(), currency: form.currency, date: form.date});
       if (form.date.slice(0, 7) !== month) setMonth(form.date.slice(0, 7));
       else await load();
     } catch (err) {
       setError(errText(err));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const clearPending = () => {
+    pending.forEach((p) => URL.revokeObjectURL(p.url));
+    setPending([]);
+  };
+
+  /** Ảnh hóa đơn: khoản đang sửa thì tải lên ngay, khoản mới thì giữ lại tới khi lưu. */
+  const addReceipts = async (files: File[]) => {
+    setError('');
+    setBusy('Đang xử lý ảnh…');
+    try {
+      const room = MAX_RECEIPTS - (form.id ? photos.filter((p) => p.tx_id === form.id).length : pending.length);
+      const blobs: Blob[] = [];
+      for (const f of files.slice(0, Math.max(0, room))) blobs.push(await compressImage(f));
+      if (form.id) {
+        setBusy('Đang tải ảnh hóa đơn…');
+        for (const b of blobs) await uploadFile(b, `hoa-don-${Date.now()}.jpg`, {tx_id: form.id});
+        await load();
+      } else setPending((p) => [...p, ...blobs.map((blob) => ({blob, url: URL.createObjectURL(blob)}))]);
+    } catch (e) {
+      setError(errText(e));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const removeReceipt = async (p: Photo) => {
+    if (!confirm('Xóa ảnh hóa đơn này?')) return;
+    try {
+      await api(`/files/${p.id}`, {method: 'DELETE'});
+      forgetPhoto(p.id);
+      await load();
+    } catch (e) {
+      setError(errText(e));
+    }
+  };
+
+  const download = async (whole: boolean) => {
+    setError('');
+    setNote('');
+    const y = month.slice(0, 4);
+    const [from, to, file] = whole ? [`${y}-01-01`, `${y}-12-31`, `thu-chi-${y}.csv`] : [`${month}-01`, `${month}-31`, `thu-chi-${month}.csv`];
+    try {
+      const n = await exportCsv(space, from, to, file);
+      setNote(n ? `Đã xuất ${n} khoản ra ${file}.` : 'Không có khoản nào để xuất.');
+    } catch (e) {
+      setError(errText(e));
     }
   };
 
@@ -60,7 +130,8 @@ export function Money() {
 
   const edit = (t: Tx) => {
     const d = DIGITS[t.currency] ?? 0;
-    setForm({id: t.id, date: t.date, kind: t.kind, amount: (t.amount / 10 ** d).toLocaleString('vi-VN', {maximumFractionDigits: d}), currency: t.currency, category: t.category, note: t.note});
+    clearPending();
+    setForm({id: t.id, date: t.date, kind: t.kind, amount: (t.amount / 10 ** d).toLocaleString('vi-VN', {maximumFractionDigits: d}), currency: t.currency, category: t.category, note: t.note, monthly: false});
     window.scrollTo({top: 0, behavior: 'smooth'});
   };
 
@@ -77,6 +148,9 @@ export function Money() {
   }, [summary]);
 
   const cats = form.kind === 'out' ? CATS_OUT : CATS_IN;
+  const receipts = form.id ? photos.filter((p) => p.tx_id === form.id) : [];
+  const receiptCount = form.id ? receipts.length : pending.length;
+  const photoCount = (id: number) => photos.filter((p) => p.tx_id === id).length;
 
   return (
     <>
@@ -123,6 +197,8 @@ export function Money() {
           )}
         </section>
       ))}
+
+      <Budgets space={space} summary={summary} />
 
       <VoiceTx
         space={space}
@@ -172,13 +248,64 @@ export function Money() {
           <span>Ghi chú</span>
           <input value={form.note} onChange={(e) => setForm({...form, note: e.target.value})} maxLength={300} placeholder="Không bắt buộc" />
         </label>
+        {!form.id && (
+          <label className="check">
+            <input type="checkbox" checked={form.monthly} onChange={(e) => setForm({...form, monthly: e.target.checked})} />
+            <span>Lặp lại hằng tháng vào ngày {Number(form.date.slice(8)) || ''}</span>
+          </label>
+        )}
+        <div className="receipts">
+          <div className="row wrap">
+            <PhotoPick label="📷 Chụp hóa đơn" capture onPick={addReceipts} disabled={!!busy || receiptCount >= MAX_RECEIPTS} />
+            <PhotoPick label="🖼 Chọn ảnh" onPick={addReceipts} disabled={!!busy || receiptCount >= MAX_RECEIPTS} />
+            {busy && (
+              <span className="muted small-text" role="status">
+                {busy}
+              </span>
+            )}
+          </div>
+          {receiptCount > 0 && (
+            <div className="thumbs">
+              {receipts.map((p) => (
+                <Thumb key={p.id} photo={p} onOpen={setView} onDelete={() => removeReceipt(p)} />
+              ))}
+              {pending.map((p, i) => (
+                <span className="thumb" key={p.url}>
+                  <button type="button" className="thumb-img" onClick={() => setView(p.url)} aria-label="Xem ảnh lớn">
+                    <img src={p.url} alt="" />
+                  </button>
+                  <button
+                    type="button"
+                    className="thumb-x"
+                    aria-label="Bỏ ảnh này"
+                    onClick={() => {
+                      URL.revokeObjectURL(p.url);
+                      setPending(pending.filter((_, j) => j !== i));
+                    }}
+                  >
+                    ✕
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
         <div className="row end">
           {form.id && (
-            <button type="button" className="btn btn-plain" onClick={() => setForm(blank())}>
+            <button
+              type="button"
+              className="btn btn-plain"
+              onClick={() => {
+                clearPending();
+                setForm(blank());
+              }}
+            >
               Hủy sửa
             </button>
           )}
-          <button className="btn btn-primary">{form.id ? 'Lưu thay đổi' : 'Thêm'}</button>
+          <button className="btn btn-primary" disabled={!!busy}>
+            {form.id ? 'Lưu thay đổi' : 'Thêm'}
+          </button>
         </div>
       </form>
 
@@ -195,6 +322,7 @@ export function Money() {
                       {t.date.split('-').reverse().join('/')}
                       {t.note ? ` · ${t.note}` : ''}
                       {t.by_name ? ` · ${t.by_name}` : ''}
+                      {photoCount(t.id) > 0 && <span aria-label={`${photoCount(t.id)} ảnh hóa đơn`}> · 🧾{photoCount(t.id) > 1 ? photoCount(t.id) : ''}</span>}
                     </span>
                   </span>
                   <span className={`num ${t.kind === 'in' ? 'pos' : ''}`}>
@@ -210,6 +338,25 @@ export function Money() {
           </ul>
         </section>
       )}
+
+      <Rules space={space} version={rulesV} />
+
+      <section className="card export" aria-labelledby="export-h">
+        <h2 id="export-h">Xuất ra bảng tính</h2>
+        <p className="muted small-text">File CSV mở được bằng Excel, Google Sheets, Numbers.</p>
+        <div className="row wrap">
+          <button className="btn btn-secondary small" onClick={() => download(false)}>
+            Tháng {month.slice(5)}/{month.slice(0, 4)}
+          </button>
+          <button className="btn btn-secondary small" onClick={() => download(true)}>
+            Cả năm {month.slice(0, 4)}
+          </button>
+        </div>
+        <p className="ok" role="status">
+          {note}
+        </p>
+      </section>
+      <Viewer url={view} onClose={() => setView('')} alt="Ảnh hóa đơn" />
     </>
   );
 }

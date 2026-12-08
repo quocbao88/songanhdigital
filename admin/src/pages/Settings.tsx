@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
-import {ROLE_LABEL, api, errText, type Role, type User} from '../api';
+import {ROLE_LABEL, api, errText, isAdult, type Role, type User} from '../api';
 import {dropMembers} from '../shared';
 
 export function PasswordForm({onDone}: {onDone?: () => void}) {
@@ -266,6 +266,110 @@ function CalendarLink() {
   );
 }
 
+type Notify = {email: string | null; mail_daily: number; mail_weekly: number; ready: boolean};
+
+/** Bản tin qua email: 6:30 sáng mỗi ngày, 20:00 tối Chủ nhật (giờ Việt Nam). */
+function MailDigest({user}: {user: User}) {
+  const adult = isAdult(user);
+  const [ready, setReady] = useState<boolean | null>(null);
+  const [email, setEmail] = useState('');
+  const [daily, setDaily] = useState(false);
+  const [weekly, setWeekly] = useState(false);
+  const [saved, setSaved] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ok: boolean; text: string} | null>(null);
+
+  useEffect(() => {
+    api<Notify>('/notify')
+      .then((r) => {
+        setReady(r.ready);
+        setEmail(r.email ?? '');
+        setSaved(r.email ?? '');
+        setDaily(!!r.mail_daily);
+        setWeekly(!!r.mail_weekly);
+      })
+      .catch((e) => setMsg({ok: false, text: errText(e)}));
+  }, []);
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await api('/notify', {method: 'PUT', body: {email, mail_daily: daily, mail_weekly: weekly}});
+      setSaved(email.trim().toLowerCase());
+      setMsg({ok: true, text: email ? 'Đã lưu.' : 'Đã tắt bản tin qua email.'});
+    } catch (err) {
+      setMsg({ok: false, text: errText(err)});
+    } finally {
+      setBusy(false);
+    }
+  };
+  const test = async (kind: 'daily' | 'weekly') => {
+    setBusy(true);
+    try {
+      await api('/notify/test', {body: {kind}});
+      setMsg({ok: true, text: `Đã gửi thử tới ${saved}. Nếu không thấy, hãy xem cả mục Thư rác.`});
+    } catch (err) {
+      setMsg({ok: false, text: errText(err)});
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="card">
+      <h2>Bản tin qua email</h2>
+      <p className="muted">
+        Mỗi sáng 6:30: lịch hôm nay, việc đến hạn, đồ cần mua{adult ? ', ngân sách sắp vượt' : ''}. Ngày nào không có gì thì không gửi.
+        {adult && ' Tối Chủ nhật 20:00: tổng kết thu chi và việc đã xong trong tuần.'}
+      </p>
+      {ready === false && (
+        <p className="notice small-text">
+          Máy chủ chưa bật gửi email. Quản trị viên cần bật Email Routing cho tên miền trong Cloudflare, rồi thêm và xác minh địa chỉ nhận của từng người. Trong lúc chờ, bạn vẫn lưu được lựa chọn ở đây.
+        </p>
+      )}
+      <form className="stack" onSubmit={save}>
+        <label className="field">
+          <span>Email nhận bản tin</span>
+          <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ten@vidu.com" maxLength={200} />
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={daily} disabled={!email} onChange={(e) => setDaily(e.target.checked)} />
+          <span>Bản tin buổi sáng (6:30)</span>
+        </label>
+        {adult && (
+          <label className="check">
+            <input type="checkbox" checked={weekly} disabled={!email} onChange={(e) => setWeekly(e.target.checked)} />
+            <span>Tổng kết tuần (20:00 Chủ nhật)</span>
+          </label>
+        )}
+        <div className="row wrap">
+          <button className="btn btn-primary" disabled={busy}>
+            Lưu
+          </button>
+          {saved && ready && (
+            <>
+              <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => test('daily')}>
+                Gửi thử bản tin sáng
+              </button>
+              {adult && (
+                <button type="button" className="btn btn-plain" disabled={busy} onClick={() => test('weekly')}>
+                  Gửi thử tổng kết tuần
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </form>
+      {msg && (
+        <p className={msg.ok ? 'ok' : 'error'} role="status">
+          {msg.text}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function Settings({user, onLogout}: {user: User; onLogout: () => void}) {
   return (
     <>
@@ -278,6 +382,7 @@ export function Settings({user, onLogout}: {user: User; onLogout: () => void}) {
         <PasswordForm />
       </section>
       <CalendarLink />
+      <MailDigest user={user} />
       {user.role === 'admin' && <Members me={user} />}
       <button className="btn btn-secondary wide" onClick={onLogout}>
         Đăng xuất

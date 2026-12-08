@@ -1,6 +1,7 @@
-import {useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent} from 'react';
+import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {api, errText, fmtDate} from '../api';
-import {compressImage, forgetPhoto, uploadFile, usePhotoUrl, type Scope} from '../shared';
+import {PhotoPick, Thumb, Viewer} from '../photos';
+import {compressImage, forgetPhoto, uploadFile, type Scope} from '../shared';
 import {Listening, canDictate, tidySpeech, titleFrom, useDictation} from '../voice';
 
 type Note = {id: number; title: string; body: string; pinned: number; updated_at: number; by_name: string | null};
@@ -10,42 +11,6 @@ type Draft = {id?: number; title: string; body: string; pinned: boolean; pending
 
 const MAX_PHOTOS = 12;
 
-function Thumb({photo, onOpen, onDelete}: {photo: Photo; onOpen: (url: string) => void; onDelete?: () => void}) {
-  const url = usePhotoUrl(photo);
-  return (
-    <span className="thumb">
-      <button type="button" className="thumb-img" onClick={() => url && onOpen(url)} aria-label="Xem ảnh lớn" disabled={!url}>
-        {url ? <img src={url} alt="" /> : <span className="thumb-wait" aria-hidden="true" />}
-      </button>
-      {onDelete && (
-        <button type="button" className="thumb-x" aria-label="Xóa ảnh này" onClick={onDelete}>
-          ✕
-        </button>
-      )}
-    </span>
-  );
-}
-
-/** Nút chọn ảnh. capture: mở thẳng camera sau trên điện thoại. */
-function PhotoPick({label, capture, onPick, disabled}: {label: string; capture?: boolean; onPick: (files: File[]) => void; disabled?: boolean}) {
-  return (
-    <label className={`btn btn-secondary small file-pick${disabled ? ' is-off' : ''}`}>
-      {label}
-      <input
-        type="file"
-        accept="image/*"
-        {...(capture ? {capture: 'environment'} : {multiple: true})}
-        disabled={disabled}
-        onChange={(e: ChangeEvent<HTMLInputElement>) => {
-          const files = [...(e.currentTarget.files ?? [])];
-          e.currentTarget.value = '';
-          if (files.length) onPick(files);
-        }}
-      />
-    </label>
-  );
-}
-
 export function Notes({space}: {space: Scope}) {
   const [notes, setNotes] = useState<Note[]>([]);
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -53,7 +18,6 @@ export function Notes({space}: {space: Scope}) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [view, setView] = useState('');
-  const dialog = useRef<HTMLDialogElement>(null);
   const dict = useDictation(120_000);
 
   /** Lời nói thêm vào cuối nội dung; chưa có tiêu đề thì lấy mấy chữ đầu làm tiêu đề. */
@@ -80,13 +44,6 @@ export function Notes({space}: {space: Scope}) {
     load();
     setDraft(null);
   }, [load]);
-
-  useEffect(() => {
-    const d = dialog.current;
-    if (!d) return;
-    if (view && !d.open) d.showModal();
-    if (!view && d.open) d.close();
-  }, [view]);
 
   const run = async (fn: () => Promise<unknown>) => {
     setError('');
@@ -309,12 +266,7 @@ export function Notes({space}: {space: Scope}) {
       </ul>
       {!notes.length && !draft && <p className="muted">Chưa có ghi chú nào.</p>}
 
-      <dialog ref={dialog} className="viewer" onClose={() => setView('')} onClick={(e) => e.target === e.currentTarget && setView('')}>
-        {view && <img src={view} alt="Ảnh trong ghi chú" />}
-        <button className="viewer-x" onClick={() => setView('')} aria-label="Đóng ảnh">
-          ✕
-        </button>
-      </dialog>
+      <Viewer url={view} onClose={() => setView('')} alt="Ảnh trong ghi chú" />
     </section>
   );
 }

@@ -1,0 +1,293 @@
+/**
+ * Bản tin: "Hôm nay" (lịch, việc đến hạn/quá hạn, đi chợ, ngân sách sắp vượt) cho thẻ đầu trang và email 6:30 sáng,
+ * cùng bản tổng kết tuần gửi tối Chủ nhật. Email đi qua Cloudflare Email Routing (miễn phí),
+ * chỉ tới những địa chỉ đã xác minh trong Email Routing.
+ */
+import {dueTodos, visibleEvents} from './calendar';
+import {applyRules} from './finance';
+import {HttpError, USER_COLS, body, dayVN, isAdult, json, now, todayVN, type Env, type User} from './http';
+import {cleanShop} from './shop';
+
+export const CRON_DAILY = '30 23 * * *'; // 6:30 sáng giờ Việt Nam
+export const CRON_WEEKLY = '0 13 * * SUN'; // 20:00 tối Chủ nhật giờ Việt Nam
+
+type Ev = Awaited<ReturnType<typeof visibleEvents>>[number];
+type Line = {title: string; time: string | null; sub: string};
+
+const days = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+
+/** Sự kiện (kể cả lặp lại) có rơi vào ngày d không. Giống ứng dụng lịch: ngày 31 không có thì tháng đó bỏ qua. */
+function occursOn(e: Ev, d: string) {
+  if (e.date > d) return false;
+  if (e.repeat === 'weekly') return days(e.date, d) % 7 === 0;
+  if (e.repeat === 'monthly') return e.date.slice(8) === d.slice(8);
+  if (e.repeat === 'yearly') return e.date.slice(5) === d.slice(5);
+  return e.date === d;
+}
+
+const endTime = (t: string, dur: number) => {
+  const [h, m] = t.split(':').map(Number);
+  const x = (h * 60 + m + dur) % 1440;
+  return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
+};
+
+const eventLines = (evs: Ev[], d: string): Line[] =>
+  evs
+    .filter((e) => occursOn(e, d))
+    .sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''))
+    .map((e) => ({
+      title: e.title,
+      time: e.time ? `${e.time}${e.duration ? `–${endTime(e.time, e.duration)}` : ''}` : null,
+      sub: [e.member_name, e.location].filter(Boolean).join(' · '),
+    }));
+
+const DIGITS: Record<string, number> = {VND: 0, EUR: 2, USD: 2};
+export const fmtMoney = (minor: number, cur: string) => {
+  const d = DIGITS[cur] ?? 0;
+  try {
+    return new Intl.NumberFormat('vi-VN', {style: 'currency', currency: cur, maximumFractionDigits: d}).format(minor / 10 ** d);
+  } catch {
+    return `${(minor / 10 ** d).toFixed(d)} ${cur}`;
+  }
+};
+const fmtDay = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`;
+const weekday = (d: string) => {
+  const names = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+  return names[new Date(`${d}T00:00:00Z`).getUTCDay()];
+};
+
+type BudgetRow = {scope: string; category: string; currency: string; amount: number; spent: number};
+
+/** Ngân sách tháng này của người lớn này (gia đình + của riêng họ), kèm số đã chi. */
+async function budgetStatus(env: Env, u: User, month: string) {
+  const r = await env.DB.prepare(
+    `SELECT b.scope, b.category, b.currency, b.amount,
+       COALESCE((SELECT SUM(t.amount) FROM tx t WHERE t.kind = 'out' AND substr(t.date, 1, 7) = ? AND t.scope = b.scope
+         AND t.category = b.category AND t.currency = b.currency AND (b.scope = 'family' OR t.owner_id = b.owner_id)), 0) AS spent
+     FROM budgets b WHERE (b.scope = 'family' AND b.owner_id = 0) OR (b.scope != 'family' AND b.owner_id = ?)`,
+  )
+    .bind(month, u.id)
+    .all<BudgetRow>();
+  return r.results;
+}
+
+export async function buildDaily(env: Env, u: User, today = todayVN()) {
+  const tomorrow = dayVN(1) > today ? dayVN(1) : today;
+  const [evs, todos, members, shop] = await Promise.all([
+    visibleEvents(env, u),
+    dueTodos(env, u),
+    env.DB.prepare('SELECT id, display_name FROM users').all<{id: number; display_name: string}>(),
+    env.DB.prepare('SELECT text FROM shop_items WHERE done = 0 ORDER BY created_at LIMIT 30').all<{text: string}>(),
+  ]);
+  const name = new Map(members.results.map((m) => [m.id, m.display_name]));
+  const todo = (t: (typeof todos)[number]) => ({
+    text: t.text,
+    due: t.due,
+    late: days(t.due, today),
+    who: t.assignee_id ? (name.get(t.assignee_id) ?? '') : '',
+  });
+  const budgets = isAdult(u)
+    ? (await budgetStatus(env, u, today.slice(0, 7)))
+        .filter((b) => b.spent >= b.amount * 0.8)
+        .map((b) => ({category: b.category, scope: b.scope, spent: b.spent, amount: b.amount, currency: b.currency, pct: Math.round((b.spent / b.amount) * 100)}))
+        .sort((a, b) => b.pct - a.pct)
+    : [];
+  return {
+    date: today,
+    weekday: weekday(today),
+    events: eventLines(evs, today),
+    tomorrow: eventLines(evs, tomorrow),
+    overdue: todos.filter((t) => t.due < today).map(todo),
+    dueToday: todos.filter((t) => t.due === today).map(todo),
+    shop: shop.results.map((s) => s.text),
+    budgets,
+  };
+}
+export type Daily = Awaited<ReturnType<typeof buildDaily>>;
+export const dailyIsEmpty = (d: Daily) => !d.events.length && !d.tomorrow.length && !d.overdue.length && !d.dueToday.length && !d.shop.length && !d.budgets.length;
+
+export async function buildWeekly(env: Env, u: User, today = todayVN()) {
+  const from = dayVN(-6) < today ? dayVN(-6) : today;
+  const prevFrom = dayVN(-13);
+  const prevTo = dayVN(-7);
+  const [sums, cats, prev, doneCount, evs] = await Promise.all([
+    env.DB.prepare(`SELECT currency, kind, SUM(amount) AS total FROM tx WHERE date BETWEEN ? AND ? AND (scope = 'family' OR owner_id = ?) GROUP BY currency, kind`)
+      .bind(from, today, u.id)
+      .all<{currency: string; kind: string; total: number}>(),
+    env.DB.prepare(
+      `SELECT currency, category, SUM(amount) AS total FROM tx WHERE kind = 'out' AND date BETWEEN ? AND ? AND (scope = 'family' OR owner_id = ?)
+       GROUP BY currency, category ORDER BY total DESC LIMIT 6`,
+    )
+      .bind(from, today, u.id)
+      .all<{currency: string; category: string; total: number}>(),
+    env.DB.prepare(`SELECT currency, SUM(amount) AS total FROM tx WHERE kind = 'out' AND date BETWEEN ? AND ? AND (scope = 'family' OR owner_id = ?) GROUP BY currency`)
+      .bind(prevFrom, prevTo, u.id)
+      .all<{currency: string; total: number}>(),
+    env.DB.prepare(`SELECT COUNT(*) AS n FROM todos WHERE done = 1 AND done_at >= ? AND (scope = 'family' OR owner_id = ?)`)
+      .bind(now() - 7 * 86_400, u.id)
+      .first<number>('n'),
+    visibleEvents(env, u),
+  ]);
+  const money = new Map<string, {in: number; out: number; prevOut: number}>();
+  for (const s of sums.results) {
+    const m = money.get(s.currency) ?? {in: 0, out: 0, prevOut: 0};
+    if (s.kind === 'in') m.in += s.total;
+    else m.out += s.total;
+    money.set(s.currency, m);
+  }
+  for (const p of prev.results) {
+    const m = money.get(p.currency) ?? {in: 0, out: 0, prevOut: 0};
+    m.prevOut = p.total;
+    money.set(p.currency, m);
+  }
+  const next: (Line & {date: string})[] = [];
+  for (let i = 1; i <= 7; i++) {
+    const d = dayVN(i);
+    for (const l of eventLines(evs, d)) next.push({...l, date: d});
+  }
+  return {
+    from,
+    to: today,
+    money: [...money.entries()].map(([currency, m]) => ({currency, ...m})),
+    topCats: cats.results,
+    todosDone: doneCount ?? 0,
+    next,
+    budgets: await budgetStatus(env, u, today.slice(0, 7)),
+  };
+}
+export type Weekly = Awaited<ReturnType<typeof buildWeekly>>;
+
+/* ---------------- Email ---------------- */
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]!);
+const appUrl = (env: Env) => env.APP_URL ?? 'https://admin.songanhdigital.io.vn';
+
+function layout(env: Env, title: string, sections: {h: string; rows: string[]}[], foot: string) {
+  const html = `<!doctype html><html lang="vi"><body style="margin:0;background:#eef2f5;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#082f32">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f5;padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:20px;overflow:hidden">
+<tr><td style="background:#0f1e3c;color:#ffffff;padding:22px 24px"><div style="font-size:13px;opacity:.8">Song Anh · Gia đình</div><div style="font-size:22px;font-weight:600;margin-top:4px">${esc(title)}</div></td></tr>
+${sections
+  .map(
+    (s) => `<tr><td style="padding:18px 24px 4px"><div style="font-size:15px;font-weight:600;margin-bottom:6px">${esc(s.h)}</div>
+${s.rows.map((r) => `<div style="padding:8px 0;border-bottom:1px solid #e5eaf0;font-size:15px;line-height:1.45">${r}</div>`).join('')}</td></tr>`,
+  )
+  .join('')}
+<tr><td style="padding:20px 24px 24px"><a href="${appUrl(env)}" style="display:inline-block;background:#2172db;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:600">Mở Song Anh</a>
+<div style="font-size:12px;color:#5a6a78;margin-top:16px">${esc(foot)}</div></td></tr>
+</table></td></tr></table></body></html>`;
+  const text = `${title}\n\n${sections.map((s) => `${s.h}\n${s.rows.map((r) => `- ${r.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')}`).join('\n')}`).join('\n\n')}\n\n${appUrl(env)}\n${foot}`;
+  return {html, text};
+}
+
+const muted = (s: string) => (s ? ` <span style="color:#5a6a78">· ${esc(s)}</span>` : '');
+const line = (l: Line) => `<b>${esc(l.time ?? 'Cả ngày')}</b> ${esc(l.title)}${muted(l.sub)}`;
+const FOOT = 'Bạn nhận thư này vì đã bật bản tin trong Cài đặt của Song Anh. Tắt ở đó bất cứ lúc nào.';
+
+export function renderDaily(env: Env, d: Daily) {
+  const s: {h: string; rows: string[]}[] = [];
+  if (d.events.length) s.push({h: 'Lịch hôm nay', rows: d.events.map(line)});
+  if (d.overdue.length) s.push({h: `Quá hạn (${d.overdue.length})`, rows: d.overdue.map((t) => `<span style="color:#c4320a">●</span> ${esc(t.text)}${muted([`trễ ${t.late} ngày`, t.who].filter(Boolean).join(' · '))}`)});
+  if (d.dueToday.length) s.push({h: `Đến hạn hôm nay (${d.dueToday.length})`, rows: d.dueToday.map((t) => `${esc(t.text)}${muted(t.who)}`)});
+  if (d.shop.length) s.push({h: `Cần mua (${d.shop.length})`, rows: [esc(d.shop.join(', '))]});
+  if (d.budgets.length)
+    s.push({h: 'Ngân sách tháng này', rows: d.budgets.map((b) => `${esc(b.category)}: đã chi ${esc(fmtMoney(b.spent, b.currency))} / ${esc(fmtMoney(b.amount, b.currency))} <b style="color:${b.pct >= 100 ? '#c4320a' : '#b26a00'}">${b.pct}%</b>`)});
+  if (d.tomorrow.length) s.push({h: 'Ngày mai', rows: d.tomorrow.map(line)});
+  if (!s.length) s.push({h: 'Hôm nay', rows: ['Không có lịch hay việc đến hạn. Chúc cả nhà một ngày nhẹ nhàng!']});
+  const title = `${d.weekday}, ${fmtDay(d.date)}`;
+  const bits = [d.events.length && `${d.events.length} lịch`, d.overdue.length + d.dueToday.length && `${d.overdue.length + d.dueToday.length} việc`, d.shop.length && `${d.shop.length} món cần mua`].filter(Boolean);
+  return {subject: `Hôm nay ${fmtDay(d.date)}${bits.length ? `: ${bits.join(', ')}` : ''}`, ...layout(env, title, s, FOOT)};
+}
+
+export function renderWeekly(env: Env, w: Weekly) {
+  const s: {h: string; rows: string[]}[] = [];
+  s.push({
+    h: 'Thu chi 7 ngày qua',
+    rows: w.money.length
+      ? w.money.map((m) => {
+          const diff = m.prevOut ? Math.round(((m.out - m.prevOut) / m.prevOut) * 100) : null;
+          const cmp = diff === null ? '' : diff === 0 ? ' (bằng tuần trước)' : ` (${diff > 0 ? 'tăng' : 'giảm'} ${Math.abs(diff)}% so với tuần trước)`;
+          return `Thu <b>${esc(fmtMoney(m.in, m.currency))}</b> · Chi <b>${esc(fmtMoney(m.out, m.currency))}</b>${esc(cmp)}`;
+        })
+      : ['Tuần này chưa ghi khoản nào.'],
+  });
+  if (w.topCats.length) s.push({h: 'Chi nhiều nhất', rows: w.topCats.map((c) => `${esc(c.category)}: ${esc(fmtMoney(c.total, c.currency))}`)});
+  const over = w.budgets.filter((b) => b.spent >= b.amount * 0.8);
+  if (over.length) s.push({h: 'Ngân sách tháng', rows: over.map((b) => `${esc(b.category)}: ${Math.round((b.spent / b.amount) * 100)}% (${esc(fmtMoney(b.spent, b.currency))} / ${esc(fmtMoney(b.amount, b.currency))})`)});
+  s.push({h: 'Việc đã xong', rows: [`${w.todosDone} việc trong tuần. ${w.todosDone ? 'Giỏi lắm!' : ''}`]});
+  if (w.next.length) s.push({h: 'Tuần tới', rows: w.next.map((l) => `<b>${esc(weekday(l.date))} ${fmtDay(l.date)}</b> · ${esc(l.time ?? 'Cả ngày')} ${esc(l.title)}${muted(l.sub)}`)});
+  return {subject: `Tổng kết tuần ${fmtDay(w.from)}–${fmtDay(w.to)}`, ...layout(env, `Tổng kết tuần ${fmtDay(w.from)}–${fmtDay(w.to)}`, s, FOOT)};
+}
+
+async function sendMail(env: Env, to: string, mail: {subject: string; html: string; text: string}) {
+  if (!env.MAIL) throw new HttpError(503, 'Máy chủ chưa bật gửi email (Cloudflare Email Routing). Xem hướng dẫn trong Cài đặt.');
+  const from = env.MAIL_FROM ?? 'ban-tin@songanhdigital.io.vn';
+  await env.MAIL.send({from: {name: 'Song Anh · Gia đình', email: from}, to, subject: mail.subject, text: mail.text, html: mail.html});
+}
+
+/* ---------------- API ---------------- */
+
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
+
+export async function digestApi(req: Request, env: Env, u: User, parts: string[]) {
+  const [res, sub] = parts;
+  if (res === 'digest' && req.method === 'GET') return json(await buildDaily(env, u));
+
+  if (res === 'notify' && !sub && req.method === 'GET') {
+    const r = await env.DB.prepare('SELECT email, mail_daily, mail_weekly FROM users WHERE id = ?').bind(u.id).first();
+    return json({...r, ready: !!env.MAIL});
+  }
+  if (res === 'notify' && !sub && req.method === 'PUT') {
+    const b = await body<Record<string, unknown>>(req, 1000);
+    const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
+    if (email && !EMAIL.test(email)) throw new HttpError(400, 'Email không hợp lệ');
+    const daily = b.mail_daily && email ? 1 : 0;
+    const weekly = b.mail_weekly && email && isAdult(u) ? 1 : 0;
+    await env.DB.prepare('UPDATE users SET email = ?, mail_daily = ?, mail_weekly = ? WHERE id = ?')
+      .bind(email || null, daily, weekly, u.id)
+      .run();
+    return json({ok: true});
+  }
+  if (res === 'notify' && sub === 'test' && req.method === 'POST') {
+    const b = await body<{kind?: string}>(req, 200);
+    const email = await env.DB.prepare('SELECT email FROM users WHERE id = ?').bind(u.id).first<string>('email');
+    if (!email) throw new HttpError(400, 'Hãy lưu địa chỉ email trước');
+    const mail = b.kind === 'weekly' && isAdult(u) ? renderWeekly(env, await buildWeekly(env, u)) : renderDaily(env, await buildDaily(env, u));
+    try {
+      await sendMail(env, email, mail);
+    } catch (e) {
+      if (e instanceof HttpError) throw e;
+      console.error('send test mail', e);
+      throw new HttpError(502, `Chưa gửi được: ${e instanceof Error ? e.message : 'lỗi gửi thư'}. Địa chỉ nhận cần được xác minh trong Cloudflare Email Routing.`);
+    }
+    return json({ok: true});
+  }
+  throw new HttpError(404, 'Không tìm thấy');
+}
+
+/* ---------------- Hẹn giờ (Cron Triggers, miễn phí) ---------------- */
+
+export async function scheduled(cron: string, env: Env) {
+  const today = todayVN();
+  if (cron !== CRON_WEEKLY) {
+    // Việc nhà mỗi sáng: tạo khoản định kỳ, dọn phiên hết hạn và lịch sử đi chợ cũ.
+    await applyRules(env, today);
+    await cleanShop(env);
+    await env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now()).run();
+  }
+  const col = cron === CRON_WEEKLY ? 'mail_weekly' : 'mail_daily';
+  const users = await env.DB.prepare(`SELECT ${USER_COLS}, u.email FROM users u WHERE u.${col} = 1 AND u.email IS NOT NULL`).all<User & {email: string}>();
+  for (const u of users.results) {
+    try {
+      if (cron === CRON_WEEKLY) {
+        if (isAdult(u)) await sendMail(env, u.email, renderWeekly(env, await buildWeekly(env, u, today)));
+      } else {
+        const d = await buildDaily(env, u, today);
+        // Không có gì thì không gửi, đỡ làm phiền.
+        if (!dailyIsEmpty(d)) await sendMail(env, u.email, renderDaily(env, d));
+      }
+    } catch (e) {
+      console.error(`digest mail to user ${u.id}`, e);
+    }
+  }
+}

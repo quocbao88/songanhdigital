@@ -75,7 +75,9 @@ const ASSETS = {
 const out = join(root, '.local', 'worker.mjs');
 await build({entryPoints: [join(root, 'worker', 'index.ts')], bundle: true, format: 'esm', platform: 'neutral', outfile: out, logLevel: 'warning', loader: {'.jpg': 'binary', '.png': 'binary'}});
 const worker = (await import(pathToFileURL(out).href + `?t=${Date.now()}`)).default;
-const env = {DB, ASSETS};
+// Hộp thư giả: thư "gửi đi" được giữ lại, xem ở /__mails. Chạy cron bằng /__cron?c=<biểu thức cron>.
+const mails = [];
+const env = {DB, ASSETS, APP_URL: `http://localhost:${PORT}`, MAIL: {send: async (m) => void mails.push({...m, at: Date.now()})}};
 
 createServer(async (req, res) => {
   const chunks = [];
@@ -84,6 +86,14 @@ createServer(async (req, res) => {
   for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v);
   headers.set('CF-Connecting-IP', req.socket.remoteAddress ?? 'local');
   const request = new Request(`http://localhost:${PORT}${req.url}`, {method: req.method, headers, body: ['GET', 'HEAD'].includes(req.method) ? undefined : Buffer.concat(chunks)});
+  if (req.url === '/__mails') return res.writeHead(200, {'content-type': 'application/json'}).end(JSON.stringify(mails));
+  if (req.url.startsWith('/__cron')) {
+    const c = new URL(request.url).searchParams.get('c');
+    const jobs = [];
+    await worker.scheduled({cron: c}, env, {waitUntil: (p) => jobs.push(p)});
+    await Promise.all(jobs);
+    return res.writeHead(200).end('ok');
+  }
   try {
     const r = await worker.fetch(request, env);
     const h = {};

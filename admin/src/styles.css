@@ -12,6 +12,7 @@
   --btn-hover: #1a5fbf;
   --ok: #1d7d3a; /* 5,0:1 trên trắng */
   --bad: #d70015; /* 5,3:1 trên trắng */
+  --warn: #a35200; /* 5,9:1 trên trắng */
   --ok-bg: rgba(52, 180, 120, 0.16);
   --bad-bg: rgba(239, 68, 68, 0.14);
   --glass: rgba(255, 255, 255, 0.86);
@@ -41,6 +42,7 @@
     --btn: #2172db;
     --ok: #30d158;
     --bad: #ff6961;
+    --warn: #ffb340;
     --glass: rgba(20, 29, 47, 0.86);
     --tint-blue: rgba(33, 114, 219, 0.34);
     --tint-green: rgba(52, 180, 120, 0.3);
@@ -2204,4 +2206,137 @@ textarea:focus {
 .draft-head {
   flex-wrap: wrap;
   gap: 6px 10px;
+}
+
+/* ---------- Hôm nay ---------- */
+.today-date {
+  font-size: 0.875rem;
+  font-weight: 400;
+  margin-left: 6px;
+}
+.today-sub {
+  margin: 12px 0 4px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--fg-2);
+}
+.today-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.today-list li {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 10px;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.today-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-2);
+  font-size: 0.875rem;
+}
+.today-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 10px 0 0;
+  font-size: 0.875rem;
+}
+.warn-text {
+  color: var(--warn);
+}
+.over-text {
+  color: var(--bad);
+}
+
+/* ---------- Đi chợ ---------- */
+.shop .count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  margin-left: 6px;
+  padding: 0 7px;
+  border-radius: 12px;
+  background: var(--tint-orange);
+  color: var(--fg);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  vertical-align: 2px;
+}
+.chips-label {
+  align-self: center;
+}
+.pay-form {
+  margin-top: 10px;
+}
+.shop .done-list > .btn {
+  margin-top: 10px;
+}
+
+/* ---------- Ngân sách, định kỳ, hóa đơn ---------- */
+.budget-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.budget {
+  display: grid;
+  gap: 6px;
+  font-size: 0.875rem;
+}
+.budget-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: var(--fg);
+}
+.budget .bar {
+  height: 10px;
+}
+.budget.is-warn .bar i {
+  background: var(--warn);
+}
+.budget.is-over .bar i {
+  background: var(--bad);
+}
+.budget.is-warn .budget-left {
+  color: var(--warn);
+}
+.budget.is-over .budget-left {
+  color: var(--bad);
+}
+.field.inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.field.inline select {
+  width: auto;
+}
+.tx-open.static {
+  cursor: default;
+}
+.rules li.is-paused .tx-main,
+.rules li.is-paused .num {
+  opacity: 0.6;
+}
+.receipts {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 12px;
+}
+.notice {
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--tint-orange);
+  color: var(--fg);
 }

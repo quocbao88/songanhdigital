@@ -25,7 +25,7 @@ type EventRow = {
 type DueTodo = {id: number; text: string; due: string; scope: string; assignee_id: number | null};
 
 /** Sự kiện người này thấy: của gia đình, và (với người lớn) của riêng họ. */
-async function visibleEvents(env: Env, u: User) {
+export async function visibleEvents(env: Env, u: User) {
   const sql = isAdult(u)
     ? `SELECT e.*, m.display_name AS member_name FROM events e LEFT JOIN users m ON m.id = e.member_id WHERE ${VISIBLE('e.')} ORDER BY e.date, e.time LIMIT 3000`
     : `SELECT e.*, m.display_name AS member_name FROM events e LEFT JOIN users m ON m.id = e.member_id WHERE e.scope = 'family' ORDER BY e.date, e.time LIMIT 3000`;
@@ -34,7 +34,7 @@ async function visibleEvents(env: Env, u: User) {
 }
 
 /** Việc còn hạn chưa làm: người lớn thấy việc gia đình + việc riêng; trẻ em/khách thấy việc giao cho mình. */
-async function dueTodos(env: Env, u: User) {
+export async function dueTodos(env: Env, u: User) {
   const r = isAdult(u)
     ? await env.DB.prepare(`SELECT id, text, due, scope, assignee_id FROM todos WHERE done = 0 AND due IS NOT NULL AND ${VISIBLE()} ORDER BY due LIMIT 1000`)
         .bind(u.id)

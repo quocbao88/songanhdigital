@@ -3,6 +3,11 @@
 export interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
+  /** Gửi email qua Cloudflare Email Routing (chỉ có khi đã bật trong wrangler.toml). */
+  MAIL?: SendEmail;
+  /** Địa chỉ gửi, phải thuộc tên miền đã bật Email Routing. */
+  MAIL_FROM?: string;
+  APP_URL?: string;
 }
 
 export type Role = 'admin' | 'adult' | 'child' | 'guest';
@@ -71,6 +76,9 @@ export const dateOrNull = (v: unknown, field: string): string | null => {
   if (!isDate(v)) throw new HttpError(400, `${field} không hợp lệ`);
   return v;
 };
+
+/** Ngày theo giờ Việt Nam, lệch n ngày so với hôm nay. */
+export const dayVN = (n = 0) => new Date((now() + VN_OFFSET + n * 86_400) * 1000).toISOString().slice(0, 10);
 
 export const todayVN = () => new Date((now() + VN_OFFSET) * 1000).toISOString().slice(0, 10);
 

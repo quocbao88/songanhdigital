@@ -5,3 +5,7 @@ dist
 .dev.vars
 .env
 .env.*
+.local
+
+# Tranh ôn tập cắt từ đề cương của trường: chỉ dùng trong trang admin
+admin/private

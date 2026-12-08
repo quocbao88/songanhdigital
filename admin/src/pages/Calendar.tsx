@@ -1,0 +1,454 @@
+import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
+import {api, daysBetween, errText, fmtDay, isAdult, today, type User} from '../api';
+import {SPACES, spaceLabel, useMembers, type Scope} from '../shared';
+
+type Ev = {
+  id: number;
+  scope: Scope;
+  title: string;
+  date: string;
+  time: string | null;
+  duration: number;
+  repeat: string;
+  member_id: number | null;
+  member_name: string | null;
+  location: string;
+  note: string;
+  alarm: number | null;
+};
+type DueTodo = {id: number; text: string; due: string; scope: Scope};
+type Item = {key: string; date: string; time: string | null; title: string; sub: string; kind: Scope | 'todo'; ev?: Ev};
+
+const WEEK = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const EV_REPEATS = [
+  {id: '', label: 'Không lặp'},
+  {id: 'weekly', label: 'Hằng tuần'},
+  {id: 'monthly', label: 'Hằng tháng'},
+  {id: 'yearly', label: 'Hằng năm'},
+];
+const TIMED_ALARMS = [
+  {v: '', label: 'Không nhắc'},
+  {v: '0', label: 'Đúng giờ'},
+  {v: '10', label: 'Trước 10 phút'},
+  {v: '30', label: 'Trước 30 phút'},
+  {v: '60', label: 'Trước 1 giờ'},
+  {v: '120', label: 'Trước 2 giờ'},
+  {v: '1440', label: 'Trước 1 ngày'},
+];
+// Sự kiện cả ngày: tính theo mốc 0h. Số âm = sau 0h hôm đó.
+const DAY_ALARMS = [
+  {v: '', label: 'Không nhắc'},
+  {v: '-420', label: '7:00 sáng hôm đó'},
+  {v: '300', label: '19:00 tối hôm trước'},
+  {v: '1020', label: '7:00 sáng hôm trước'},
+  {v: '9660', label: '7:00 sáng, trước 1 tuần'},
+];
+const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240, 480];
+const durLabel = (m: number) => (m < 60 ? `${m} phút` : m % 60 ? `${Math.floor(m / 60)} giờ ${m % 60} phút` : `${m / 60} giờ`);
+
+/* ---------- Ngày tháng (chuỗi YYYY-MM-DD, tính theo UTC để không lệch múi giờ) ---------- */
+const D = (s: string) => new Date(`${s}T00:00:00Z`);
+const S = (d: Date) => d.toISOString().slice(0, 10);
+const addDays = (s: string, n: number) => S(new Date(D(s).getTime() + n * 86_400_000));
+const daysIn = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate(); // m: 1–12
+const pad = (n: number) => String(n).padStart(2, '0');
+const addMonths = (ym: string, n: number) => {
+  const [y, m] = ym.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1 + n, 1));
+  return S(t).slice(0, 7);
+};
+const endTime = (time: string, dur: number) => {
+  const [h, m] = time.split(':').map(Number);
+  const t = (h * 60 + m + dur) % 1440;
+  return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`;
+};
+
+/** Các ngày sự kiện xảy ra trong [from, to]. Giống ứng dụng lịch: ngày 31 không có trong tháng thì tháng đó bỏ qua. */
+function occurrences(e: Ev, from: string, to: string): string[] {
+  if (e.date > to) return [];
+  if (!e.repeat) return e.date >= from ? [e.date] : [];
+  const out: string[] = [];
+  if (e.repeat === 'weekly') {
+    let d = addDays(e.date, Math.max(0, Math.ceil(daysBetween(e.date, from) / 7)) * 7);
+    for (; d <= to; d = addDays(d, 7)) out.push(d);
+    return out;
+  }
+  const [, em, ed] = e.date.split('-').map(Number);
+  const [fy, fm] = from.split('-').map(Number);
+  const [ty, tm] = to.split('-').map(Number);
+  for (let y = fy, m = fm; y < ty || (y === ty && m <= tm); m === 12 ? ((y += 1), (m = 1)) : (m += 1)) {
+    if (e.repeat === 'yearly' && m !== em) continue;
+    if (ed > daysIn(y, m)) continue;
+    const d = `${y}-${pad(m)}-${pad(ed)}`;
+    if (d >= e.date && d >= from && d <= to) out.push(d);
+  }
+  return out;
+}
+
+type Form = {
+  id?: number;
+  title: string;
+  date: string;
+  allDay: boolean;
+  time: string;
+  duration: number;
+  repeat: string;
+  member_id: string;
+  space: Scope;
+  location: string;
+  note: string;
+  alarm: string;
+};
+
+function EventForm({form, set, onSave, onCancel, onDelete, me}: {form: Form; set: (f: Form) => void; onSave: () => void; onCancel: () => void; onDelete?: () => void; me: User}) {
+  const members = useMembers();
+  const alarms = form.allDay ? DAY_ALARMS : TIMED_ALARMS;
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    onSave();
+  };
+  return (
+    <form className="card stack" onSubmit={submit}>
+      <h2>{form.id ? 'Sửa sự kiện' : 'Sự kiện mới'}</h2>
+      <label className="field">
+        <span>Tên sự kiện</span>
+        <input value={form.title} onChange={(e) => set({...form, title: e.target.value})} placeholder="Ví dụ: Họp phụ huynh lớp 1A" maxLength={200} required autoFocus />
+      </label>
+      <div className="grid2">
+        <label className="field">
+          <span>Ngày</span>
+          <input type="date" value={form.date} onChange={(e) => e.target.value && set({...form, date: e.target.value})} required />
+        </label>
+        <label className="field">
+          <span>Lặp lại</span>
+          <select value={form.repeat} onChange={(e) => set({...form, repeat: e.target.value})}>
+            {EV_REPEATS.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <label className="check">
+        <input type="checkbox" checked={form.allDay} onChange={(e) => set({...form, allDay: e.target.checked, alarm: e.target.checked ? '-420' : '30'})} />
+        Cả ngày
+      </label>
+      {!form.allDay && (
+        <div className="grid2">
+          <label className="field">
+            <span>Bắt đầu</span>
+            <input type="time" value={form.time} onChange={(e) => e.target.value && set({...form, time: e.target.value})} required />
+          </label>
+          <label className="field">
+            <span>Thời lượng · kết thúc {endTime(form.time, form.duration)}</span>
+            <select value={form.duration} onChange={(e) => set({...form, duration: Number(e.target.value)})}>
+              {[...new Set([...DURATIONS, form.duration])]
+                .sort((a, b) => a - b)
+                .map((m) => (
+                  <option key={m} value={m}>
+                    {durLabel(m)}
+                  </option>
+                ))}
+            </select>
+          </label>
+        </div>
+      )}
+      <div className="grid2">
+        <label className="field">
+          <span>Nhắc trên điện thoại</span>
+          <select value={form.alarm} onChange={(e) => set({...form, alarm: e.target.value})}>
+            {alarms.map((a) => (
+              <option key={a.v} value={a.v}>
+                {a.label}
+              </option>
+            ))}
+            {!alarms.some((a) => a.v === form.alarm) && <option value={form.alarm}>Như đã đặt</option>}
+          </select>
+        </label>
+        <label className="field">
+          <span>Của ai</span>
+          <select value={form.member_id} onChange={(e) => set({...form, member_id: e.target.value})}>
+            <option value="">Cả nhà / không ghi</option>
+            {members.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.id === me.id ? `${m.display_name} (tôi)` : m.display_name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <label className="field">
+        <span>Không gian</span>
+        <select value={form.space} onChange={(e) => set({...form, space: e.target.value as Scope})} disabled={!!form.id}>
+          {SPACES.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.label} · {s.hint.toLowerCase()}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="field">
+        <span>Địa điểm</span>
+        <input value={form.location} onChange={(e) => set({...form, location: e.target.value})} maxLength={200} />
+      </label>
+      <label className="field">
+        <span>Ghi chú</span>
+        <textarea value={form.note} onChange={(e) => set({...form, note: e.target.value})} rows={2} maxLength={2000} />
+      </label>
+      <div className="row end wrap">
+        {onDelete && (
+          <button type="button" className="btn btn-plain danger" onClick={onDelete}>
+            Xóa
+          </button>
+        )}
+        <span className="grow" />
+        <button type="button" className="btn btn-plain" onClick={onCancel}>
+          Hủy
+        </button>
+        <button className="btn btn-primary">Lưu</button>
+      </div>
+    </form>
+  );
+}
+
+export function Calendar({user}: {user: User}) {
+  const adult = isAdult(user);
+  const now = today();
+  const [month, setMonth] = useState(now.slice(0, 7));
+  const [day, setDay] = useState(now);
+  const [events, setEvents] = useState<Ev[]>([]);
+  const [todos, setTodos] = useState<DueTodo[]>([]);
+  const [form, setForm] = useState<Form | null>(null);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const r = await api<{events: Ev[]; todos: DueTodo[]}>('/events');
+      setEvents(r.events);
+      setTodos(r.todos);
+    } catch (e) {
+      setError(errText(e));
+    }
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // Lưới bắt đầu từ thứ Hai trước ngày 1, kết thúc ở Chủ nhật sau ngày cuối tháng.
+  const grid = useMemo(() => {
+    const first = `${month}-01`;
+    const start = addDays(first, -((D(first).getUTCDay() + 6) % 7));
+    const [y, m] = month.split('-').map(Number);
+    const last = `${month}-${pad(daysIn(y, m))}`;
+    const end = addDays(last, 6 - ((D(last).getUTCDay() + 6) % 7));
+    const days: string[] = [];
+    for (let d = start; d <= end; d = addDays(d, 1)) days.push(d);
+    return days;
+  }, [month]);
+
+  const upcomingEnd = addDays(now, 30);
+  const byDay = useMemo(() => {
+    const from = grid[0] < now ? grid[0] : now;
+    const to = grid[grid.length - 1] > upcomingEnd ? grid[grid.length - 1] : upcomingEnd;
+    const map = new Map<string, Item[]>();
+    const push = (d: string, it: Item) => map.set(d, [...(map.get(d) ?? []), it]);
+    for (const e of events) {
+      for (const d of occurrences(e, from, to)) {
+        const bits = [e.member_name, e.location].filter(Boolean).join(' · ');
+        push(d, {key: `e${e.id}-${d}`, date: d, time: e.time, title: e.title, sub: bits, kind: e.scope, ev: e});
+      }
+    }
+    for (const t of todos) if (t.due >= from && t.due <= to) push(t.due, {key: `t${t.id}`, date: t.due, time: null, title: t.text, sub: 'Hạn việc cần làm', kind: 'todo'});
+    for (const list of map.values()) list.sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''));
+    return map;
+  }, [events, todos, grid, now, upcomingEnd]);
+
+  const upcoming = useMemo(() => {
+    const out: Item[] = [];
+    for (let d = addDays(now, 1); d <= upcomingEnd && out.length < 12; d = addDays(d, 1)) out.push(...(byDay.get(d) ?? []));
+    return out.slice(0, 12);
+  }, [byDay, now, upcomingEnd]);
+
+  const blank = (date: string): Form => ({title: '', date, allDay: false, time: '08:00', duration: 60, repeat: '', member_id: '', space: 'family', location: '', note: '', alarm: '30'});
+  const openEdit = (e: Ev) =>
+    setForm({
+      id: e.id,
+      title: e.title,
+      date: e.date,
+      allDay: !e.time,
+      time: e.time ?? '08:00',
+      duration: e.duration || 60,
+      repeat: e.repeat,
+      member_id: e.member_id ? String(e.member_id) : '',
+      space: e.scope,
+      location: e.location,
+      note: e.note,
+      alarm: e.alarm === null ? '' : String(e.alarm),
+    });
+
+  const save = async () => {
+    if (!form) return;
+    setError('');
+    const b = {
+      title: form.title,
+      date: form.date,
+      time: form.allDay ? null : form.time,
+      duration: form.allDay ? 0 : form.duration,
+      repeat: form.repeat,
+      member_id: form.member_id ? Number(form.member_id) : null,
+      location: form.location,
+      note: form.note,
+      alarm: form.alarm === '' ? null : Number(form.alarm),
+      space: form.space,
+    };
+    try {
+      if (form.id) await api(`/events/${form.id}`, {method: 'PUT', body: b});
+      else await api('/events', {body: b});
+      setForm(null);
+      setDay(form.date);
+      setMonth(form.date.slice(0, 7));
+      await load();
+    } catch (e) {
+      setError(errText(e));
+    }
+  };
+
+  const remove = async () => {
+    if (!form?.id) return;
+    const repeating = form.repeat ? ' Mọi lần lặp lại cũng bị xóa.' : '';
+    if (!confirm(`Xóa sự kiện "${form.title}"?${repeating}`)) return;
+    try {
+      await api(`/events/${form.id}`, {method: 'DELETE'});
+      setForm(null);
+      await load();
+    } catch (e) {
+      setError(errText(e));
+    }
+  };
+
+  const pick = (d: string) => {
+    setDay(d);
+    if (d.slice(0, 7) !== month) setMonth(d.slice(0, 7));
+  };
+
+  const row = (it: Item, withDate = false) => (
+    <li key={it.key} className={`ev ev-${it.kind}`}>
+      <button className="ev-open" onClick={() => adult && it.ev && openEdit(it.ev)} disabled={!adult || !it.ev}>
+        <span className="ev-time">
+          {withDate && <strong>{fmtDay(it.date)}</strong>}
+          {it.time ? (
+            <span>
+              {it.time}
+              {it.ev?.duration ? `–${endTime(it.time, it.ev.duration)}` : ''}
+            </span>
+          ) : (
+            <span>{it.kind === 'todo' ? 'Hạn' : 'Cả ngày'}</span>
+          )}
+        </span>
+        <span className="ev-main">
+          <strong>{it.title}</strong>
+          <span className="muted">
+            {[it.kind === 'todo' ? '' : spaceLabel(it.kind), it.ev?.repeat ? `↻ ${EV_REPEATS.find((r) => r.id === it.ev?.repeat)?.label}` : '', it.sub].filter(Boolean).join(' · ')}
+          </span>
+        </span>
+      </button>
+    </li>
+  );
+
+  const monthName = D(`${month}-01`).toLocaleDateString('vi-VN', {month: 'long', year: 'numeric', timeZone: 'UTC'});
+  const dayItems = byDay.get(day) ?? [];
+  const dayName = D(day).toLocaleDateString('vi-VN', {weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'UTC'});
+
+  return (
+    <>
+      <div className="section-head">
+        <h1 className="page-title">Lịch gia đình</h1>
+        {adult && !form && (
+          <button className="btn btn-primary" onClick={() => setForm(blank(day))}>
+            + Sự kiện
+          </button>
+        )}
+      </div>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+
+      {form && <EventForm form={form} set={setForm} onSave={save} onCancel={() => setForm(null)} onDelete={form.id ? remove : undefined} me={user} />}
+
+      <div className="cal-layout">
+        <section className="card cal">
+          <div className="cal-head">
+            <button className="icon-btn" onClick={() => setMonth(addMonths(month, -1))} aria-label="Tháng trước">
+              ‹
+            </button>
+            <h2 aria-live="polite">{monthName[0].toUpperCase() + monthName.slice(1)}</h2>
+            <button className="icon-btn" onClick={() => setMonth(addMonths(month, 1))} aria-label="Tháng sau">
+              ›
+            </button>
+            <button className="btn btn-plain small" onClick={() => pick(now)}>
+              Hôm nay
+            </button>
+          </div>
+          <div className="cal-grid">
+            {WEEK.map((w) => (
+              <span key={w} className="cal-wd" aria-hidden="true">
+                {w}
+              </span>
+            ))}
+            {grid.map((d) => {
+              const items = byDay.get(d) ?? [];
+              const label = `${D(d).toLocaleDateString('vi-VN', {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC'})}${items.length ? `, ${items.length} mục` : ''}`;
+              return (
+                <button
+                  key={d}
+                  className={`cal-day${d.slice(0, 7) !== month ? ' out' : ''}${d === now ? ' today' : ''}`}
+                  aria-pressed={d === day}
+                  aria-label={label}
+                  onClick={() => pick(d)}
+                >
+                  <span className="cal-num">{Number(d.slice(8))}</span>
+                  <span className="cal-items" aria-hidden="true">
+                    {items.slice(0, 3).map((it) => (
+                      <i key={it.key} className={`chip-${it.kind}`}>
+                        {it.title}
+                      </i>
+                    ))}
+                    {items.length > 3 && <i className="chip-more">+{items.length - 3}</i>}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="cal-legend muted small-text" aria-hidden="true">
+            <i className="chip-family" /> Gia đình <i className="chip-personal" /> Cá nhân <i className="chip-work" /> Công việc <i className="chip-todo" /> Hạn việc
+          </p>
+        </section>
+
+        <div className="stack">
+          <section className="card">
+            <h2>{dayName[0].toUpperCase() + dayName.slice(1)}</h2>
+            <ul className="ev-list">
+              {dayItems.map((it) => row(it))}
+              {!dayItems.length && <li className="muted">Không có gì trong ngày này.</li>}
+            </ul>
+            {adult && !form && (
+              <button className="btn btn-plain small start" onClick={() => setForm(blank(day))}>
+                + Thêm vào ngày này
+              </button>
+            )}
+          </section>
+          <section className="card">
+            <h2>Sắp tới</h2>
+            <ul className="ev-list">
+              {upcoming.map((it) => row(it, true))}
+              {!upcoming.length && <li className="muted">30 ngày tới chưa có gì.</li>}
+            </ul>
+          </section>
+        </div>
+      </div>
+    </>
+  );
+}

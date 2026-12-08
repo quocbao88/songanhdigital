@@ -1,0 +1,287 @@
+import {useCallback, useEffect, useState, type FormEvent} from 'react';
+import {ROLE_LABEL, api, errText, type Role, type User} from '../api';
+import {dropMembers} from '../shared';
+
+export function PasswordForm({onDone}: {onDone?: () => void}) {
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [again, setAgain] = useState('');
+  const [msg, setMsg] = useState<{ok: boolean; text: string} | null>(null);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (next !== again) return setMsg({ok: false, text: 'Hai lần nhập mật khẩu mới không khớp'});
+    try {
+      await api('/password', {body: {current, next}});
+      setCurrent('');
+      setNext('');
+      setAgain('');
+      setMsg({ok: true, text: 'Đã đổi mật khẩu. Các thiết bị khác đã được đăng xuất.'});
+      onDone?.();
+    } catch (err) {
+      setMsg({ok: false, text: errText(err)});
+    }
+  };
+
+  return (
+    <form className="stack" onSubmit={submit}>
+      <label className="field">
+        <span>Mật khẩu hiện tại</span>
+        <input type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" required />
+      </label>
+      <label className="field">
+        <span>Mật khẩu mới (ít nhất 8 ký tự)</span>
+        <input type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" minLength={8} required />
+      </label>
+      <label className="field">
+        <span>Nhập lại mật khẩu mới</span>
+        <input type="password" value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" minLength={8} required />
+      </label>
+      {msg && (
+        <p className={msg.ok ? 'ok' : 'error'} role="status">
+          {msg.text}
+        </p>
+      )}
+      <button className="btn btn-primary">Đổi mật khẩu</button>
+    </form>
+  );
+}
+
+type Member = {id: number; username: string; display_name: string; role: Role; must_change: number};
+
+const ROLE_HINT: Record<Role, string> = {
+  admin: 'Dùng mọi phần, thêm/xóa thành viên',
+  adult: 'Dùng mọi phần, có không gian cá nhân và công việc riêng',
+  child: 'Việc được giao, lịch gia đình, học tiếng Anh',
+  guest: 'Việc được giao và lịch gia đình (ví dụ ông bà, người giúp việc)',
+};
+const ROLES = Object.keys(ROLE_LABEL) as Role[];
+
+function Members({me}: {me: User}) {
+  const [list, setList] = useState<Member[]>([]);
+  const [form, setForm] = useState({username: '', display_name: '', password: '', role: 'adult' as Role});
+  const [msg, setMsg] = useState<{ok: boolean; text: string} | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setList((await api<{users: Member[]}>('/users')).users);
+    } catch (e) {
+      setMsg({ok: false, text: errText(e)});
+    }
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const run = async (fn: () => Promise<unknown>, ok: string) => {
+    try {
+      await fn();
+      dropMembers();
+      setMsg({ok: true, text: ok});
+      await load();
+    } catch (e) {
+      setMsg({ok: false, text: errText(e)});
+    }
+  };
+
+  const add = (e: FormEvent) => {
+    e.preventDefault();
+    run(async () => {
+      await api('/users', {body: form});
+      setForm({username: '', display_name: '', password: '', role: form.role});
+    }, 'Đã thêm thành viên. Lần đầu đăng nhập, họ sẽ phải đặt mật khẩu riêng.');
+  };
+
+  const reset = (u: Member) => {
+    const pw = prompt(`Mật khẩu tạm mới cho ${u.display_name} (ít nhất 8 ký tự). Họ sẽ phải đổi khi đăng nhập:`);
+    if (pw) run(() => api(`/users/${u.id}`, {method: 'PUT', body: {password: pw}}), `Đã đặt mật khẩu tạm cho ${u.display_name}.`);
+  };
+
+  return (
+    <section className="card">
+      <h2>Thành viên</h2>
+      <ul className="list">
+        {list.map((u) => (
+          <li key={u.id}>
+            <span className="list-main static">
+              <strong>{u.display_name}</strong>
+              <span className="muted">
+                {u.username}
+                {u.must_change ? ' · chưa đổi mật khẩu tạm' : ''}
+              </span>
+            </span>
+            <select
+              className="role-pick"
+              value={u.role}
+              aria-label={`Vai trò của ${u.display_name}`}
+              disabled={u.id === me.id}
+              onChange={(e) => run(() => api(`/users/${u.id}`, {method: 'PUT', body: {role: e.target.value}}), `${u.display_name}: ${ROLE_LABEL[e.target.value as Role]}.`)}
+            >
+              {ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {ROLE_LABEL[r]}
+                </option>
+              ))}
+            </select>
+            <button className="btn btn-plain small" onClick={() => reset(u)}>
+              Đặt lại
+            </button>
+            {u.id !== me.id && (
+              <button className="icon-btn" aria-label={`Xóa ${u.display_name}`} onClick={() => confirm(`Xóa tài khoản ${u.display_name}? Kết quả học của tài khoản này cũng bị xóa.`) && run(() => api(`/users/${u.id}`, {method: 'DELETE'}), 'Đã xóa tài khoản.')}>
+                🗑
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <form className="stack" onSubmit={add}>
+        <h3>Thêm thành viên</h3>
+        <div className="grid2">
+          <label className="field">
+            <span>Tên hiển thị</span>
+            <input value={form.display_name} onChange={(e) => setForm({...form, display_name: e.target.value})} placeholder="Ví dụ: Bé Na" required maxLength={60} />
+          </label>
+          <label className="field">
+            <span>Tên đăng nhập</span>
+            <input value={form.username} onChange={(e) => setForm({...form, username: e.target.value.toLowerCase()})} placeholder="vd: bena" autoCapitalize="none" pattern="[a-z0-9._\-]{2,32}" required />
+          </label>
+        </div>
+        <label className="field">
+          <span>Mật khẩu tạm (ít nhất 8 ký tự)</span>
+          <input type="text" value={form.password} onChange={(e) => setForm({...form, password: e.target.value})} minLength={8} required autoComplete="off" />
+        </label>
+        <label className="field">
+          <span>Vai trò</span>
+          <select value={form.role} onChange={(e) => setForm({...form, role: e.target.value as Role})}>
+            {ROLES.map((r) => (
+              <option key={r} value={r}>
+                {ROLE_LABEL[r]} · {ROLE_HINT[r]}
+              </option>
+            ))}
+          </select>
+        </label>
+        {msg && (
+          <p className={msg.ok ? 'ok' : 'error'} role="status">
+            {msg.text}
+          </p>
+        )}
+        <button className="btn btn-primary">Thêm thành viên</button>
+      </form>
+    </section>
+  );
+}
+
+/** Link lịch (iCal) để điện thoại tự hiện sự kiện, hạn việc và nhắc giờ. */
+function CalendarLink() {
+  const [active, setActive] = useState<boolean | null>(null);
+  const [url, setUrl] = useState('');
+  const [msg, setMsg] = useState<{ok: boolean; text: string} | null>(null);
+
+  useEffect(() => {
+    api<{active: boolean}>('/ics')
+      .then((r) => setActive(r.active))
+      .catch((e) => setMsg({ok: false, text: errText(e)}));
+  }, []);
+
+  const create = async () => {
+    if (active && !confirm('Tạo link mới? Link cũ sẽ ngừng hoạt động trên mọi máy đã thêm nó.')) return;
+    try {
+      setUrl((await api<{url: string}>('/ics', {body: {}})).url);
+      setActive(true);
+      setMsg(null);
+    } catch (e) {
+      setMsg({ok: false, text: errText(e)});
+    }
+  };
+  const revoke = async () => {
+    if (!confirm('Thu hồi link lịch? Lịch trên các điện thoại đã thêm sẽ không cập nhật nữa.')) return;
+    try {
+      await api('/ics', {method: 'DELETE'});
+      setActive(false);
+      setUrl('');
+      setMsg({ok: true, text: 'Đã thu hồi link lịch.'});
+    } catch (e) {
+      setMsg({ok: false, text: errText(e)});
+    }
+  };
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setMsg({ok: true, text: 'Đã sao chép link.'});
+    } catch {
+      setMsg({ok: false, text: 'Không sao chép được, hãy chọn và sao chép link bằng tay.'});
+    }
+  };
+
+  return (
+    <section className="card">
+      <h2>Lịch trên điện thoại</h2>
+      <p className="muted">
+        Thêm lịch gia đình vào ứng dụng Lịch của iPhone hoặc Google Lịch: sự kiện, hạn việc và lời nhắc hiện ngay trên điện thoại. Link là riêng của bạn, ai có link đều xem được lịch, nên đừng gửi cho người khác.
+      </p>
+      {url ? (
+        <div className="stack">
+          <label className="field">
+            <span>Link lịch của bạn (chỉ hiện một lần)</span>
+            <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
+          </label>
+          <div className="row wrap">
+            <a className="btn btn-primary" href={url.replace(/^https?:/, 'webcal:')}>
+              Mở bằng ứng dụng Lịch
+            </a>
+            <button className="btn btn-secondary" onClick={copy}>
+              Sao chép link
+            </button>
+          </div>
+          <ul className="help">
+            <li>
+              <strong>iPhone:</strong> bấm “Mở bằng ứng dụng Lịch” rồi chọn Đăng ký. iPhone mặc định bỏ lời nhắc của lịch đăng ký: khi đăng ký, tắt mục “Xóa cảnh báo” (hoặc vào Cài đặt › Lịch › Tài khoản › Lịch đã đăng ký) để được nhắc.
+            </li>
+            <li>
+              <strong>Google Lịch:</strong> trên máy tính, vào Lịch khác › Từ URL, dán link. Google cập nhật chậm (vài giờ, có khi một ngày) và không dùng lời nhắc từ link này.
+            </li>
+          </ul>
+        </div>
+      ) : (
+        active !== null && (
+          <div className="row wrap">
+            <button className="btn btn-primary" onClick={create}>
+              {active ? 'Tạo link mới' : 'Tạo link lịch'}
+            </button>
+            {active && (
+              <button className="btn btn-plain" onClick={revoke}>
+                Thu hồi link
+              </button>
+            )}
+          </div>
+        )
+      )}
+      {active && !url && <p className="muted small-text">Đã có link đang dùng. Link chỉ hiện lúc tạo; nếu mất link, hãy tạo link mới.</p>}
+      {msg && (
+        <p className={msg.ok ? 'ok' : 'error'} role="status">
+          {msg.text}
+        </p>
+      )}
+    </section>
+  );
+}
+
+export function Settings({user, onLogout}: {user: User; onLogout: () => void}) {
+  return (
+    <>
+      <h1 className="page-title">Cài đặt</h1>
+      <section className="card">
+        <h2>Tài khoản</h2>
+        <p className="muted">
+          Đang đăng nhập: <strong>{user.display_name}</strong> ({user.username})
+        </p>
+        <PasswordForm />
+      </section>
+      <CalendarLink />
+      {user.role === 'admin' && <Members me={user} />}
+      <button className="btn btn-secondary wide" onClick={onLogout}>
+        Đăng xuất
+      </button>
+    </>
+  );
+}

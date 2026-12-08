@@ -8,55 +8,73 @@
 :root {
   color-scheme: light dark;
 
-  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter Variable', system-ui, sans-serif;
+  --font: 'Lexend Deca Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Sáng */
   --bg: #ffffff;
-  --bg-alt: #f5f5f7;
-  --fg: #1d1d1f;
-  --fg-2: #6e6e73; /* 5,07:1 trên #fff · 4,66:1 trên #f5f5f7 */
-  --link: #0066cc; /* 5,57:1 trên #fff */
-  --line: rgba(0, 0, 0, 0.12); /* chỉ để phân cách trang trí */
-  --field-line: #86868b; /* viền ô nhập, >= 3:1 */
-  --focus: #0071e3;
+  --bg-alt: #eef2f5;
+  --card: #ffffff;
+  --fg: #082f32;
+  --fg-2: #5a6a78; /* 5,6:1 trên #fff · 4,95:1 trên #eef2f5 */
+  --link: #1a63c4; /* 5,8:1 trên #fff */
+  --line: rgba(15, 30, 60, 0.12); /* chỉ để phân cách trang trí */
+  --field-line: #8592a3; /* viền ô nhập, >= 3:1 */
+  --focus: #2172db;
 
-  /* Nút chính: giống nhau ở mọi giao diện (chữ trắng trên #0071e3 = 4,70:1) */
-  --btn: #0071e3;
-  --btn-hover: #0062c4;
-  --btn-active: #0058b0;
+  /* Nút chính: chữ trắng trên #2172db = 4,7:1, đậm dần sang #0a2d78 */
+  --btn: #2172db;
+  --btn-hover: #1a5fbf;
+  --btn-active: #164f9e;
   --btn-fg: #ffffff;
+  --grad-primary: linear-gradient(135deg, #2172db 0%, #0a2d78 100%);
+  --grad-navy: linear-gradient(180deg, #0f1e3c 0%, #172d5a 55%, #233f78 100%);
 
-  --nav-bg: rgba(22, 22, 23, 0.8);
-  --nav-h: 48px;
+  --tint-blue: rgba(33, 114, 219, 0.26);
+  --tint-green: rgba(52, 180, 120, 0.26);
+  --tint-orange: rgba(250, 172, 80, 0.32);
+  --tint-teal: rgba(6, 145, 169, 0.24);
+  --shadow: 0 2.5px 10px rgba(15, 30, 60, 0.1);
+  --shadow-hover: 0 14px 34px rgba(15, 30, 60, 0.16);
+
+  --nav-bg: rgba(15, 30, 60, 0.82);
+  --nav-h: 56px;
 
   --r-sm: 12px;
-  --r-lg: 28px;
+  --r-lg: 20px;
   --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #000000;
-    --bg-alt: #1d1d1f;
-    --fg: #f5f5f7;
-    --fg-2: #a1a1a6; /* 8,16:1 trên #000 · 6,54:1 trên #1d1d1f */
-    --link: #2997ff; /* 6,96:1 trên #000 */
-    --line: rgba(255, 255, 255, 0.16);
-    --field-line: #6e6e73;
-    --focus: #2997ff;
+    --bg: #0b1220;
+    --bg-alt: #111a2c;
+    --card: #141d2f;
+    --fg: #e8eef6;
+    --fg-2: #9aabc0; /* 8,4:1 trên #0b1220 */
+    --link: #6aa8ff;
+    --line: rgba(255, 255, 255, 0.12);
+    --field-line: #5f6f86;
+    --focus: #6aa8ff;
+    --tint-blue: rgba(33, 114, 219, 0.3);
+    --tint-green: rgba(52, 180, 120, 0.24);
+    --tint-orange: rgba(250, 172, 80, 0.2);
+    --tint-teal: rgba(6, 145, 169, 0.26);
+    --shadow: 0 2.5px 10px rgba(0, 0, 0, 0.35);
+    --shadow-hover: 0 14px 34px rgba(0, 0, 0, 0.45);
   }
 }
 
-/* Vùng luôn tối (hero + cảnh lắp ráp, nav) dù hệ thống đang sáng */
+/* Vùng luôn tối (hero + cảnh lắp ráp): xanh navy, dù hệ thống đang sáng */
 .surface-dark {
-  --bg: #000000;
-  --bg-alt: #1d1d1f;
-  --fg: #f5f5f7;
-  --fg-2: #a1a1a6;
-  --link: #2997ff;
+  --bg: #0f1e3c;
+  --bg-alt: #1b2f5c;
+  --card: #1b2f5c;
+  --fg: #f3f6fb;
+  --fg-2: #b4c2d8; /* 8,9:1 trên #0f1e3c */
+  --link: #8ec0ff;
   --line: rgba(255, 255, 255, 0.16);
-  --focus: #2997ff;
-  background: var(--bg);
+  --focus: #8ec0ff;
+  background: var(--grad-navy);
   color: var(--fg);
 }
 
@@ -1143,6 +1161,185 @@ svg {
   color: var(--fg);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+
+/* =====================================================================
+   Lớp giao diện kiểu dashboard (cảm hứng từ bộ Alina): thẻ trắng bo 20px,
+   đổ bóng nhẹ, góc màu chuyển, nút pill gradient, nền navy cho hero.
+   ===================================================================== */
+.btn-primary {
+  background: var(--grad-primary);
+  background-origin: border-box; /* gradient phủ cả viền trong suốt, không lộ vệt ở mép */
+  box-shadow: 0 6px 16px rgba(33, 114, 219, 0.3);
+  transition: filter 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.btn-primary:hover {
+  background: var(--grad-primary);
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.btn-primary:active {
+  background: var(--grad-primary);
+  filter: brightness(0.95);
+  transform: none;
+}
+.surface-dark .btn-secondary {
+  border-color: rgba(255, 255, 255, 0.5);
+  color: #fff;
+}
+.surface-dark .btn-secondary:hover {
+  background: #fff;
+  color: #0f1e3c;
+}
+.nav {
+  background: var(--nav-bg);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand::before {
+  content: 'SA';
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: #fff;
+  color: #0f1e3c;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.t-eyebrow {
+  display: inline-block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--link); /* >= 5:1 trên mọi nền sáng/tối */
+}
+.surface-dark .t-eyebrow {
+  color: #8ec0ff;
+}
+.hero {
+  overflow: hidden;
+}
+.hero::before,
+.hero::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  border: 2px dashed rgba(255, 255, 255, 0.12);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.hero::before {
+  width: 520px;
+  height: 520px;
+  right: -180px;
+  top: 40px;
+}
+.hero::after {
+  width: 300px;
+  height: 300px;
+  left: -120px;
+  bottom: -60px;
+}
+.hero .t-display span:last-child {
+  color: #ffc46b;
+}
+.frame {
+  border-radius: 20px;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.35);
+}
+
+/* Dịch vụ: thẻ trắng, góc màu chuyển, icon trong vòng tròn */
+.tile {
+  min-height: 300px;
+  border: 1px solid var(--line);
+  background: linear-gradient(128deg, var(--tint-blue) 0%, var(--card) 52%);
+  box-shadow: var(--shadow);
+  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
+}
+.tiles > :nth-child(4n + 2) {
+  background: linear-gradient(128deg, var(--tint-green) 0%, var(--card) 52%);
+}
+.tiles > :nth-child(4n + 3) {
+  background: linear-gradient(128deg, var(--tint-orange) 0%, var(--card) 52%);
+}
+.tiles > :nth-child(4n + 4) {
+  background: linear-gradient(128deg, var(--tint-teal) 0%, var(--card) 52%);
+}
+.tile:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-hover);
+}
+.tile svg {
+  width: 96px;
+  height: 96px;
+  padding: 18px;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  color: var(--btn);
+}
+.stack {
+  border-radius: var(--r-lg);
+}
+
+/* Bảng giá: thẻ trắng, gói nổi bật có viền gradient */
+.plan {
+  border: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.plan.featured {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    var(--grad-primary) border-box;
+  box-shadow: var(--shadow-hover);
+}
+.badge {
+  background: var(--grad-primary);
+}
+.plan li svg,
+.facts li svg {
+  color: var(--btn);
+}
+
+/* Về tôi, liên hệ: khối thẻ */
+.facts {
+  padding: clamp(24px, 3vw, 36px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: linear-gradient(128deg, var(--tint-blue) 0%, var(--card) 50%);
+  box-shadow: var(--shadow);
+}
+.form {
+  padding: clamp(24px, 3vw, 36px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--btn);
+  box-shadow: 0 0 0 3px rgba(33, 114, 219, 0.18);
+}
+.footer {
+  background: #0f1e3c;
+  color: #b4c2d8;
+  border-top: 0;
+}
+.footer a:hover {
+  color: #fff;
 }
 
 /* ---------- Hiện dần khi cuộn tới ---------- */

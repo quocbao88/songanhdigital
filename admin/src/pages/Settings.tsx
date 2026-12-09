@@ -389,6 +389,104 @@ function Appearance() {
   );
 }
 
+type Place = {name: string; lat: number; lon: number};
+type Found = Place & {region: string};
+
+/** Thành phố xem thời tiết ở trang đầu (chung cả nhà, tối đa 3). */
+function Places() {
+  const [places, setPlaces] = useState<Place[]>([]);
+  const [q, setQ] = useState('');
+  const [found, setFound] = useState<Found[] | null>(null);
+  const [msg, setMsg] = useState<{ok: boolean; text: string} | null>(null);
+
+  useEffect(() => {
+    api<{places: Place[]}>('/glance')
+      .then((r) => setPlaces(r.places))
+      .catch((e) => setMsg({ok: false, text: errText(e)}));
+  }, []);
+
+  const save = async (next: Place[]) => {
+    try {
+      setPlaces((await api<{places: Place[]}>('/places', {method: 'PUT', body: {places: next}})).places);
+      setMsg({ok: true, text: 'Đã lưu.'});
+    } catch (e) {
+      setMsg({ok: false, text: errText(e)});
+    }
+  };
+  const search = async (e: FormEvent) => {
+    e.preventDefault();
+    setMsg(null);
+    try {
+      setFound((await api<{results: Found[]}>(`/places/search?q=${encodeURIComponent(q)}`)).results);
+    } catch (err) {
+      setMsg({ok: false, text: errText(err)});
+    }
+  };
+
+  return (
+    <section className="card">
+      <h2>Thời tiết ở trang đầu</h2>
+      <p className="muted">Tối đa 3 thành phố, thành phố đầu tiên hiện mặc định và có trong bản tin sáng.</p>
+      <ul className="list">
+        {places.map((p, i) => (
+          <li key={p.name + i}>
+            <span className="list-main">
+              <strong>{p.name}</strong>
+              {i === 0 && <span className="muted">Mặc định</span>}
+            </span>
+            {i > 0 && (
+              <button className="btn btn-plain small" onClick={() => save([p, ...places.filter((_, j) => j !== i)])}>
+                Đặt mặc định
+              </button>
+            )}
+            {places.length > 1 && (
+              <button className="icon-btn" aria-label={`Bỏ ${p.name}`} onClick={() => save(places.filter((_, j) => j !== i))}>
+                ✕
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {places.length < 3 && (
+        <form className="row" onSubmit={search}>
+          <input className="grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm thành phố, ví dụ Đà Nẵng" aria-label="Tìm thành phố" maxLength={80} />
+          <button className="btn btn-secondary" disabled={q.trim().length < 2}>
+            Tìm
+          </button>
+        </form>
+      )}
+      {found && (
+        <ul className="list">
+          {found.map((f) => (
+            <li key={`${f.lat},${f.lon}`}>
+              <span className="list-main">
+                <strong>{f.name}</strong>
+                <span className="muted">{f.region}</span>
+              </span>
+              <button
+                className="btn btn-secondary small"
+                onClick={() => {
+                  setFound(null);
+                  setQ('');
+                  save([...places, {name: f.name, lat: f.lat, lon: f.lon}]);
+                }}
+              >
+                Thêm
+              </button>
+            </li>
+          ))}
+          {!found.length && <li className="muted">Không tìm thấy.</li>}
+        </ul>
+      )}
+      {msg && (
+        <p className={msg.ok ? 'ok' : 'error'} role="status">
+          {msg.text}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function Settings({user, onLogout}: {user: User; onLogout: () => void}) {
   return (
     <>
@@ -403,6 +501,7 @@ export function Settings({user, onLogout}: {user: User; onLogout: () => void}) {
       <Appearance />
       <CalendarLink />
       <MailDigest user={user} />
+      {user.role === 'admin' && <Places />}
       {user.role === 'admin' && <Members me={user} />}
       <button className="btn btn-secondary wide" onClick={onLogout}>
         Đăng xuất

@@ -2,6 +2,7 @@ import {learnImage} from './images';
 import {SESSION_COOKIE, SESSION_TTL, hashPassword, newToken, readCookie, sessionCookie, tokenId, verifyPassword} from './auth';
 import {events, icsFeed, icsManage} from './calendar';
 import {digestApi, scheduled} from './digest';
+import {glanceApi} from './glance';
 import {applyRules, budgets, ruleFromTx, txExport, txRules} from './finance';
 import {shop} from './shop';
 import {
@@ -641,6 +642,9 @@ async function api(req: Request, env: Env): Promise<Response> {
     case 'digest':
     case 'notify':
       return digestApi(req, env, user, parts);
+    case 'glance':
+    case 'places':
+      return glanceApi(req, env, user, parts);
     case 'links':
     case 'files':
       return docs(req, env, user, parts);

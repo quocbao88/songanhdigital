@@ -1,0 +1,261 @@
+/**
+ * Thông tin nhanh ở trang đầu: thời tiết, tỷ giá, giá vàng. Toàn nguồn miễn phí, không cần key:
+ *  - Thời tiết: Open-Meteo (CC BY 4.0, phi thương mại, < 10.000 lượt/ngày) và Open-Meteo Air Quality.
+ *  - Tỷ giá: bảng tỷ giá công khai trên vietinbank.vn; dự phòng API tỷ giá của Vietcombank.
+ *  - Vàng trong nước: bảng giá công khai của PNJ (có vàng miếng SJC, nhẫn trơn 999.9).
+ *  - Vàng thế giới: gold-api.com (USD/oz).
+ * Kết quả lưu trong D1 (ext_cache) vài chục phút, nên mỗi nguồn chỉ bị gọi vài chục lần/ngày.
+ * Nguồn lỗi thì trả kết quả cũ kèm cờ stale. Mỗi lần gọi tối đa 6 subrequest (giới hạn Free: 50).
+ */
+import {HttpError, body, isAdult, json, now, str, todayVN, dayVN, type Env, type User} from './http';
+
+const UA = 'Mozilla/5.0 (compatible; SongAnhFamily/1.0; +https://admin.songanhdigital.io.vn)';
+const TIMEOUT = 5000;
+const LUONG_OZ = 37.5 / 31.1034768; // 1 lượng = 37,5 g; 1 ounce vàng = 31,1035 g
+
+async function get(url: string, init: RequestInit = {}) {
+  const r = await fetch(url, {...init, headers: {'User-Agent': UA, Accept: '*/*', ...(init.headers ?? {})}, signal: AbortSignal.timeout(TIMEOUT)});
+  if (!r.ok) throw new Error(`${new URL(url).host} trả về ${r.status}`);
+  return r;
+}
+
+/* ---------------- Lưu tạm ---------------- */
+
+export type Cached<T> = {data: T; at: number; stale: boolean};
+
+/** Dùng kết quả đã lưu nếu còn hạn; hết hạn thì gọi nguồn, lỗi thì trả bản cũ (stale). */
+async function cached<T>(env: Env, key: string, ttl: number, load: () => Promise<T>, force = false): Promise<Cached<T> | null> {
+  const row = await env.DB.prepare('SELECT value, fetched_at FROM ext_cache WHERE key = ?').bind(key).first<{value: string; fetched_at: number}>();
+  if (row && !force && now() - row.fetched_at < ttl) return {data: JSON.parse(row.value) as T, at: row.fetched_at, stale: false};
+  try {
+    const data = await load();
+    const at = now();
+    await env.DB.prepare('INSERT INTO ext_cache (key, value, fetched_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, fetched_at = excluded.fetched_at')
+      .bind(key, JSON.stringify(data), at)
+      .run();
+    return {data, at, stale: false};
+  } catch (e) {
+    console.error(`glance ${key}`, e instanceof Error ? e.message : e);
+    return row ? {data: JSON.parse(row.value) as T, at: row.fetched_at, stale: true} : null;
+  }
+}
+
+/** Ghi giá chốt hôm nay (ghi đè trong ngày, nên giá cuối ngày là giá chốt). */
+function daily(env: Env, kind: string, value: number | undefined | null) {
+  if (!value || !Number.isFinite(value)) return null;
+  return env.DB.prepare('INSERT INTO ext_daily (kind, date, value) VALUES (?, ?, ?) ON CONFLICT(kind, date) DO UPDATE SET value = excluded.value').bind(kind, todayVN(), value);
+}
+
+/* ---------------- Thời tiết ---------------- */
+
+export type Place = {name: string; lat: number; lon: number};
+const DEFAULT_PLACES: Place[] = [{name: 'Hà Nội', lat: 21.0285, lon: 105.8542}];
+
+export type Weather = {
+  now: {temp: number; feels: number; humidity: number; wind: number; code: number; day: boolean};
+  days: {date: string; code: number; max: number; min: number; rain: number | null}[];
+  aqi: {us: number; pm25: number} | null;
+};
+
+async function loadWeather(p: Place): Promise<Weather> {
+  const q = `latitude=${p.lat}&longitude=${p.lon}`;
+  const [w, a] = await Promise.all([
+    get(
+      `https://api.open-meteo.com/v1/forecast?${q}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=3`,
+    ).then((r) => r.json<any>()),
+    get(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&current=us_aqi,pm2_5`)
+      .then((r) => r.json<any>())
+      .catch(() => null), // không có chất lượng không khí vẫn hiện thời tiết
+  ]);
+  const c = w?.current;
+  if (typeof c?.temperature_2m !== 'number') throw new Error('Open-Meteo: dữ liệu lạ');
+  const d = w.daily ?? {};
+  return {
+    now: {temp: c.temperature_2m, feels: c.apparent_temperature, humidity: c.relative_humidity_2m, wind: c.wind_speed_10m, code: c.weather_code, day: c.is_day === 1},
+    days: (d.time ?? []).map((date: string, i: number) => ({
+      date,
+      code: d.weather_code[i],
+      max: d.temperature_2m_max[i],
+      min: d.temperature_2m_min[i],
+      rain: d.precipitation_probability_max?.[i] ?? null,
+    })),
+    aqi: typeof a?.current?.us_aqi === 'number' ? {us: a.current.us_aqi, pm25: a.current.pm2_5} : null,
+  };
+}
+
+export async function getPlaces(env: Env): Promise<Place[]> {
+  const v = await env.DB.prepare("SELECT value FROM settings WHERE key = 'places'").first<string>('value');
+  try {
+    const p = v ? (JSON.parse(v) as Place[]) : [];
+    return p.length ? p : DEFAULT_PLACES;
+  } catch {
+    return DEFAULT_PLACES;
+  }
+}
+
+const weatherOf = (env: Env, p: Place, force = false) => cached(env, `wx:${p.lat.toFixed(2)},${p.lon.toFixed(2)}`, 30 * 60, () => loadWeather(p), force);
+
+/* ---------------- Tỷ giá ---------------- */
+
+export type Rate = {code: string; cash: number | null; transfer: number | null; sell: number | null; mid?: number | null};
+export type Fx = {source: string; url: string; time: string | null; rates: Rate[]};
+const CODES = ['EUR', 'USD'];
+
+/**
+ * VietinBank: trang tỷ giá dựng sẵn trên máy chủ, trong trang có dữ liệu dạng
+ * \"currency_code\":\"EUR\", ... \"cash_rate_big\":27425, \"transfer_rate\":27565, \"sell_rate\":29145.
+ */
+export function parseVietin(html: string): Fx {
+  const rates: Rate[] = [];
+  let time: string | null = null;
+  for (const code of CODES) {
+    const i = html.search(new RegExp(`\\\\?"currency_code\\\\?":\\\\?"${code}\\\\?"`));
+    if (i < 0) continue;
+    const seg = html.slice(i, i + 900);
+    const num = (k: string) => {
+      const m = seg.match(new RegExp(`\\\\?"${k}\\\\?":(-?[\\d.]+)`));
+      return m ? Number(m[1]) : null;
+    };
+    const t = seg.match(/\\?"apply_date\\?":\\?"([\d\-T:]+)/);
+    if (t && !time) time = t[1];
+    rates.push({code, cash: num('cash_rate_big'), transfer: num('transfer_rate'), sell: num('sell_rate'), mid: num('mid_rate')});
+  }
+  checkRates(rates);
+  return {source: 'VietinBank', url: 'https://www.vietinbank.vn/ca-nhan/ty-gia-khcn', time, rates};
+}
+
+/** Chặn số vô lý (trang đổi cấu trúc, đọc nhầm cột). */
+function checkRates(rates: Rate[]) {
+  const eur = rates.find((r) => r.code === 'EUR');
+  if (!eur?.sell || eur.sell < 10_000 || eur.sell > 100_000 || (eur.transfer && eur.transfer > eur.sell)) throw new Error('Tỷ giá EUR không hợp lý');
+}
+
+async function loadVietin(): Promise<Fx> {
+  return parseVietin(await (await get('https://www.vietinbank.vn/ca-nhan/ty-gia-khcn')).text());
+}
+
+async function loadVcb(): Promise<Fx> {
+  const r = await (await get(`https://www.vietcombank.com.vn/api/exchangerates?date=${todayVN()}`)).json<any>();
+  const n = (s: unknown) => {
+    const v = Number(String(s ?? '').replace(/,/g, ''));
+    return Number.isFinite(v) && v > 0 ? v : null;
+  };
+  const rates: Rate[] = CODES.flatMap((code) => {
+    const x = (r?.Data ?? []).find((d: any) => d.currencyCode === code);
+    return x ? [{code, cash: n(x.cash), transfer: n(x.transfer), sell: n(x.sell)}] : [];
+  });
+  checkRates(rates);
+  return {source: 'Vietcombank', url: 'https://www.vietcombank.com.vn/vi-VN/KHCN/Cong-cu-Tien-ich/Ty-gia', time: r?.UpdatedDate ?? null, rates};
+}
+
+const fxOf = (env: Env, force = false) => cached(env, 'fx', 60 * 60, () => loadVietin().catch(() => loadVcb()), force);
+
+/* ---------------- Giá vàng ---------------- */
+
+export type GoldItem = {code: string; name: string; buy: number; sell: number};
+export type Gold = {domestic: GoldItem[]; world: {usd: number; time: string | null} | null};
+const PNJ_PICK: Record<string, string> = {SJC: 'Vàng miếng SJC', N24K: 'Nhẫn trơn 999.9', '24K': 'Nữ trang 999.9'};
+
+/** PNJ báo giá theo nghìn đồng/chỉ: ×1.000 ra đồng, ×10 ra lượng. */
+export function parsePnj(r: any): GoldItem[] {
+  const items: GoldItem[] = Object.keys(PNJ_PICK).flatMap((code) => {
+    const x = (r?.data ?? []).find((d: any) => d.masp === code);
+    return x && x.giaban > 0 && x.giamua > 0 ? [{code, name: PNJ_PICK[code], buy: x.giamua * 10_000, sell: x.giaban * 10_000}] : [];
+  });
+  const sjc = items.find((i) => i.code === 'SJC');
+  if (!sjc || sjc.sell < 30e6 || sjc.sell > 1e9 || sjc.buy > sjc.sell) throw new Error('Giá vàng PNJ không hợp lý');
+  return items;
+}
+
+async function loadGold(): Promise<Gold> {
+  const [pnj, world] = await Promise.all([
+    get('https://edge-api.pnj.io/ecom-frontend/v1/get-gold-price?zone=00').then((r) => r.json<any>()),
+    get('https://api.gold-api.com/price/XAU')
+      .then((r) => r.json<any>())
+      .catch(() => null),
+  ]);
+  const usd = Number(world?.price);
+  return {domestic: parsePnj(pnj), world: usd > 500 && usd < 50_000 ? {usd, time: world.updatedAt ?? null} : null};
+}
+
+const goldOf = (env: Env, force = false) => cached(env, 'gold', 30 * 60, loadGold, force);
+
+/* ---------------- Gộp lại ---------------- */
+
+const KINDS = ['eur_sell', 'usd_sell', 'sjc_sell', 'ring_sell', 'xau_usd'];
+
+/** Lấy tất cả cho trang đầu. Trẻ em, khách chỉ cần thời tiết. */
+export async function glance(env: Env, u: User | null, placeIdx = 0, force = false) {
+  const places = await getPlaces(env);
+  const place = places[Math.min(Math.max(placeIdx, 0), places.length - 1)];
+  const adult = !u || isAdult(u);
+  const [weather, fx, gold] = await Promise.all([weatherOf(env, place, force), adult ? fxOf(env, force) : null, adult ? goldOf(env, force) : null]);
+  if (!adult) return {places, place: places.indexOf(place), weather};
+
+  const eur = fx?.data.rates.find((r) => r.code === 'EUR');
+  const usd = fx?.data.rates.find((r) => r.code === 'USD');
+  const sjc = gold?.data.domestic.find((g) => g.code === 'SJC');
+  const ring = gold?.data.domestic.find((g) => g.code === 'N24K');
+  // Giá thế giới quy ra đồng/lượng theo giá USD bán ra của ngân hàng.
+  const worldVnd = gold?.data.world && usd?.sell ? Math.round(gold.data.world.usd * LUONG_OZ * usd.sell) : null;
+
+  const today = todayVN();
+  const snaps = [
+    !fx?.stale && daily(env, 'eur_sell', eur?.sell),
+    !fx?.stale && daily(env, 'usd_sell', usd?.sell),
+    !gold?.stale && daily(env, 'sjc_sell', sjc?.sell),
+    !gold?.stale && daily(env, 'ring_sell', ring?.sell),
+    !gold?.stale && daily(env, 'xau_usd', gold?.data.world?.usd),
+  ].filter((s): s is D1PreparedStatement => !!s);
+  const [, hist] = await Promise.all([
+    snaps.length ? env.DB.batch(snaps) : null,
+    env.DB.prepare(`SELECT kind, date, value FROM ext_daily WHERE date >= ? AND kind IN (${KINDS.map(() => '?').join(',')}) ORDER BY date`)
+      .bind(dayVN(-30), ...KINDS)
+      .all<{kind: string; date: string; value: number}>(),
+  ]);
+  // Giá chốt gần nhất trước hôm nay, để hiện tăng/giảm.
+  const prev: Record<string, number> = {};
+  const series: Record<string, number[]> = {};
+  for (const h of hist.results) {
+    (series[h.kind] ??= []).push(h.value);
+    if (h.date < today) prev[h.kind] = h.value;
+  }
+  return {places, place: places.indexOf(place), weather, fx, gold, worldVnd, prev, series};
+}
+
+export type Glance = Awaited<ReturnType<typeof glance>>;
+
+/* ---------------- API ---------------- */
+
+const num = (v: unknown, min: number, max: number) => {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < min || n > max) throw new HttpError(400, 'Tọa độ không hợp lệ');
+  return Math.round(n * 10_000) / 10_000;
+};
+
+export async function glanceApi(req: Request, env: Env, u: User, parts: string[]) {
+  const url = new URL(req.url);
+  if (parts[0] === 'glance' && req.method === 'GET') {
+    return json(await glance(env, u, Number(url.searchParams.get('place') ?? 0) || 0));
+  }
+
+  // Thành phố xem thời tiết (chung cả nhà): quản trị viên chọn, tối đa 3.
+  if (parts[0] === 'places' && parts[1] === 'search' && req.method === 'GET') {
+    const q = (url.searchParams.get('q') ?? '').trim().slice(0, 80);
+    if (q.length < 2) return json({results: []});
+    const r = await (await get(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=vi&format=json`)).json<any>();
+    return json({
+      results: (r?.results ?? []).map((x: any) => ({name: x.name, region: [x.admin1, x.country].filter(Boolean).join(', '), lat: x.latitude, lon: x.longitude})),
+    });
+  }
+  if (parts[0] === 'places' && !parts[1] && req.method === 'PUT') {
+    if (u.role !== 'admin') throw new HttpError(403, 'Chỉ quản trị viên đổi được');
+    const b = await body<{places?: unknown}>(req, 5000);
+    const list = Array.isArray(b.places) ? b.places : [];
+    if (!list.length || list.length > 3) throw new HttpError(400, 'Chọn từ 1 đến 3 thành phố');
+    const places: Place[] = list.map((p: any) => ({name: str(p?.name, 60, 'tên thành phố', 1), lat: num(p?.lat, -90, 90), lon: num(p?.lon, -180, 180)}));
+    await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('places', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(places)).run();
+    return json({places});
+  }
+  throw new HttpError(404, 'Không tìm thấy');
+}

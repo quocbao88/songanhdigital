@@ -1,5 +1,6 @@
 import {isAdult, type User} from '../api';
 import {SpaceSwitch, useSpace} from '../shared';
+import {Glance} from './Glance';
 import {Notes} from './Notes';
 import {Shop} from './Shop';
 import {Today} from './Today';
@@ -12,6 +13,7 @@ export function Home({user}: {user: User}) {
     return (
       <>
         <h1 className="page-title">Việc của {user.display_name}</h1>
+        <Glance />
         <Today />
         <Todos user={user} space="family" />
         <Shop user={user} space="family" />
@@ -21,6 +23,7 @@ export function Home({user}: {user: User}) {
   return (
     <>
       <h1 className="page-title">Việc & ghi chú</h1>
+      <Glance />
       <Today />
       <SpaceSwitch space={space} onChange={setSpace} />
       <Todos user={user} space={space} />

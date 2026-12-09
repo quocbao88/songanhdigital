@@ -1,0 +1,306 @@
+/** Dải "thông tin nhanh" ở trang đầu: thời tiết, tỷ giá EUR/VND, giá vàng. Bấm một ô để xem chi tiết. */
+import {useCallback, useEffect, useState, type ReactNode} from 'react';
+import {api} from '../api';
+import {aqiLevel, wmoIcon, wmoText} from '../wmo';
+
+type Cached<T> = {data: T; at: number; stale: boolean} | null;
+type Place = {name: string; lat: number; lon: number};
+type Weather = {
+  now: {temp: number; feels: number; humidity: number; wind: number; code: number; day: boolean};
+  days: {date: string; code: number; max: number; min: number; rain: number | null}[];
+  aqi: {us: number; pm25: number} | null;
+};
+type Rate = {code: string; cash: number | null; transfer: number | null; sell: number | null};
+type Fx = {source: string; url: string; time: string | null; rates: Rate[]};
+type Gold = {domestic: {code: string; name: string; buy: number; sell: number}[]; world: {usd: number; time: string | null} | null};
+type Data = {
+  places: Place[];
+  place: number;
+  weather: Cached<Weather>;
+  fx?: Cached<Fx>;
+  gold?: Cached<Gold>;
+  worldVnd?: number | null;
+  prev?: Record<string, number>;
+  series?: Record<string, number[]>;
+};
+type Open = 'weather' | 'fx' | 'gold' | null;
+
+const vnd = (n: number) => n.toLocaleString('vi-VN', {maximumFractionDigits: 0});
+const tr = (n: number) => (n / 1e6).toLocaleString('vi-VN', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const deg = (n: number) => `${Math.round(n)}°`;
+/** Giờ Việt Nam từ giây Unix. */
+const hhmm = (sec: number) => new Date((sec + 7 * 3600) * 1000).toISOString().slice(11, 16);
+/** Giờ, kèm ngày nếu không phải hôm nay. */
+const when = (sec: number) => {
+  const t = new Date((sec + 7 * 3600) * 1000).toISOString();
+  const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+  return t.slice(0, 10) === today ? t.slice(11, 16) : `${t.slice(11, 16)} ${t.slice(8, 10)}/${t.slice(5, 7)}`;
+};
+const DAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+const dayName = (d: string, i: number) => (i === 0 ? 'Hôm nay' : i === 1 ? 'Ngày mai' : DAYS[new Date(`${d}T00:00:00Z`).getUTCDay()]);
+
+/** Tăng/giảm so với giá chốt hôm qua. */
+function Delta({cur, prev, fmt}: {cur?: number | null; prev?: number; fmt: (d: number) => string}) {
+  if (!cur || !prev) return null;
+  const d = cur - prev;
+  if (Math.abs(d) < 1e-9) return <span className="delta">= hôm qua</span>;
+  return (
+    <span className={`delta ${d > 0 ? 'up' : 'down'}`} aria-label={`${d > 0 ? 'tăng' : 'giảm'} ${fmt(Math.abs(d))} so với hôm qua`}>
+      {d > 0 ? '▲' : '▼'} {fmt(Math.abs(d))}
+    </span>
+  );
+}
+
+/** Biểu đồ đường nhỏ cho 30 ngày gần nhất. */
+function Spark({values, label}: {values?: number[]; label: string}) {
+  if (!values || values.length < 2) return null;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const pts = values.map((v, i) => `${(i / (values.length - 1)) * 120},${max === min ? 16 : 30 - ((v - min) / (max - min)) * 28}`).join(' ');
+  return (
+    <svg className="spark" viewBox="0 0 120 32" role="img" aria-label={label}>
+      <polyline points={pts} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+function Updated({c, src}: {c: NonNullable<Cached<unknown>>; src: ReactNode}) {
+  return (
+    <p className="glance-src muted small-text">
+      {c.stale ? <span className="warn-text">Chưa cập nhật được, đang hiện số lúc {when(c.at)}. </span> : `Cập nhật ${hhmm(c.at)} · `}
+      {src}
+    </p>
+  );
+}
+
+export function Glance() {
+  const [d, setD] = useState<Data | null>(null);
+  const [place, setPlace] = useState(() => Number(localStorage.getItem('place') ?? 0) || 0);
+  const [open, setOpen] = useState<Open>(null);
+  const [failed, setFailed] = useState(false);
+
+  const load = useCallback(async (p: number) => {
+    try {
+      setD(await api<Data>(`/glance?place=${p}`));
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  }, []);
+  useEffect(() => {
+    load(place);
+  }, [load, place]);
+
+  if (!d) return failed ? null : <section className="glance is-loading" aria-busy="true" aria-label="Đang tải thời tiết và giá" />;
+
+  const w = d.weather?.data;
+  const eur = d.fx?.data.rates.find((r) => r.code === 'EUR');
+  const sjc = d.gold?.data.domestic.find((g) => g.code === 'SJC');
+  const pl = d.places[d.place];
+  // Nguồn nào chưa từng lấy được (mới cài, nguồn lỗi) thì ẩn ô đó; không có ô nào thì ẩn cả dải.
+  const count = (w ? 1 : 0) + (d.fx ? 1 : 0) + (d.gold ? 1 : 0);
+  if (!count) return null;
+  const toggle = (o: Open) => setOpen(open === o ? null : o);
+  const tile = (id: NonNullable<Open>, label: string, children: ReactNode) => (
+    <button type="button" className={`glance-tile t-${id}`} aria-expanded={open === id} aria-controls="glance-more" onClick={() => toggle(id)} aria-label={label}>
+      {children}
+    </button>
+  );
+
+  return (
+    <section className="glance-wrap" aria-label="Thời tiết và giá">
+      <div className={`glance n${count}`}>
+        {w &&
+          tile(
+            'weather',
+            `Thời tiết ${pl?.name}: ${wmoText(w.now.code)}, ${deg(w.now.temp)}. Xem chi tiết`,
+            <>
+              <span className="g-label">{pl?.name}</span>
+              <span className="g-big">
+                <span aria-hidden="true">{wmoIcon(w.now.code, w.now.day)}</span> {deg(w.now.temp)}
+              </span>
+              <span className="g-sub">
+                {w.days[0] ? `${Math.round(w.days[0].min)}–${deg(w.days[0].max)}` : wmoText(w.now.code)}
+                {w.days[0]?.rain != null && <span className="nowrap"> · ☔{w.days[0].rain}%</span>}
+              </span>
+            </>,
+          )}
+        {d.fx &&
+          tile(
+            'fx',
+            `Tỷ giá EUR bán ra ${eur?.sell ? vnd(eur.sell) : 'chưa có'} đồng. Xem chi tiết`,
+            <>
+              <span className="g-label">EUR/VND</span>
+              <span className="g-big">{eur?.sell ? vnd(eur.sell) : '—'}</span>
+              <span className="g-sub">
+                bán <Delta cur={eur?.sell} prev={d.prev?.eur_sell} fmt={vnd} />
+              </span>
+            </>,
+          )}
+        {d.gold &&
+          tile(
+            'gold',
+            `Vàng SJC bán ra ${sjc ? `${tr(sjc.sell)} triệu một lượng` : 'chưa có'}. Xem chi tiết`,
+            <>
+              <span className="g-label">Vàng SJC</span>
+              <span className="g-big">{sjc ? `${tr(sjc.sell)} tr` : '—'}</span>
+              <span className="g-sub">
+                bán <Delta cur={sjc?.sell} prev={d.prev?.sjc_sell} fmt={tr} />
+              </span>
+            </>,
+          )}
+      </div>
+
+      <div id="glance-more" className="glance-more card" hidden={!open}>
+        {open === 'weather' && w && d.weather && (
+          <>
+            {d.places.length > 1 && (
+              <div className="chips" role="group" aria-label="Chọn thành phố">
+                {d.places.map((p, i) => (
+                  <button
+                    key={p.name + i}
+                    aria-pressed={i === d.place}
+                    onClick={() => {
+                      localStorage.setItem('place', String(i));
+                      setPlace(i);
+                    }}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            )}
+            <p className="g-now">
+              <strong>{wmoText(w.now.code)}</strong> · cảm giác {deg(w.now.feels)} · độ ẩm {w.now.humidity}% · gió {Math.round(w.now.wind)} km/h
+            </p>
+            {w.aqi && (
+              <p className={`g-aqi aqi-${aqiLevel(w.aqi.us).level}`}>
+                Không khí: <strong>{aqiLevel(w.aqi.us).label}</strong> (AQI {w.aqi.us}, PM2.5 {Math.round(w.aqi.pm25)}). {aqiLevel(w.aqi.us).tip}
+              </p>
+            )}
+            <ul className="g-days">
+              {w.days.map((x, i) => (
+                <li key={x.date}>
+                  <span>{dayName(x.date, i)}</span>
+                  <span aria-hidden="true">{wmoIcon(x.code)}</span>
+                  <span className="muted">{wmoText(x.code)}</span>
+                  <span className="num">
+                    {deg(x.min)}–{deg(x.max)}
+                  </span>
+                  <span className="num muted">{x.rain != null ? `☔ ${x.rain}%` : ''}</span>
+                </li>
+              ))}
+            </ul>
+            <Updated
+              c={d.weather}
+              src={
+                <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
+                  Dữ liệu Open-Meteo.com (CC BY 4.0)
+                </a>
+              }
+            />
+          </>
+        )}
+
+        {open === 'fx' && d.fx && (
+          <>
+            <table className="g-table">
+              <caption className="sr-only">Tỷ giá ngoại tệ (đồng)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Ngoại tệ</th>
+                  <th scope="col">Mua tiền mặt</th>
+                  <th scope="col">Mua CK</th>
+                  <th scope="col">Bán</th>
+                </tr>
+              </thead>
+              <tbody>
+                {d.fx.data.rates.map((r) => (
+                  <tr key={r.code}>
+                    <th scope="row">{r.code}</th>
+                    <td className="num">{r.cash ? vnd(r.cash) : '—'}</td>
+                    <td className="num">{r.transfer ? vnd(r.transfer) : '—'}</td>
+                    <td className="num">
+                      <strong>{r.sell ? vnd(r.sell) : '—'}</strong>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="g-trend">
+              <Spark values={d.series?.eur_sell} label="EUR bán ra 30 ngày gần đây" />
+              <Delta cur={eur?.sell} prev={d.prev?.eur_sell} fmt={(x) => `${vnd(x)} đ so với hôm qua`} />
+            </div>
+            <Updated
+              c={d.fx}
+              src={
+                <a href={d.fx.data.url} target="_blank" rel="noreferrer">
+                  Nguồn: {d.fx.data.source}
+                  {d.fx.data.time ? `, áp dụng ${d.fx.data.time.slice(11, 16)} ${d.fx.data.time.slice(8, 10)}/${d.fx.data.time.slice(5, 7)}` : ''}
+                </a>
+              }
+            />
+          </>
+        )}
+
+        {open === 'gold' && d.gold && (
+          <>
+            <table className="g-table">
+              <caption className="sr-only">Giá vàng trong nước (triệu đồng/lượng)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Loại (triệu/lượng)</th>
+                  <th scope="col">Mua vào</th>
+                  <th scope="col">Bán ra</th>
+                </tr>
+              </thead>
+              <tbody>
+                {d.gold.data.domestic.map((g) => (
+                  <tr key={g.code}>
+                    <th scope="row">{g.name}</th>
+                    <td className="num">{tr(g.buy)}</td>
+                    <td className="num">
+                      <strong>{tr(g.sell)}</strong>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {d.gold.data.world && (
+              <p className="g-world">
+                Thế giới: <strong>{d.gold.data.world.usd.toLocaleString('vi-VN', {maximumFractionDigits: 0})} USD/oz</strong>
+                {d.worldVnd ? ` ≈ ${tr(d.worldVnd)} tr/lượng` : ''} <Delta cur={d.gold.data.world.usd} prev={d.prev?.xau_usd} fmt={(x) => `${x.toLocaleString('vi-VN', {maximumFractionDigits: 0})} USD`} />
+                {d.worldVnd && sjc && (
+                  <>
+                    <br />
+                    <span className="muted small-text">SJC cao hơn giá thế giới quy đổi {tr(sjc.sell - d.worldVnd)} tr/lượng.</span>
+                  </>
+                )}
+              </p>
+            )}
+            <div className="g-trend">
+              <Spark values={d.series?.sjc_sell} label="Vàng SJC bán ra 30 ngày gần đây" />
+              <Delta cur={sjc?.sell} prev={d.prev?.sjc_sell} fmt={(x) => `${tr(x)} tr so với hôm qua`} />
+            </div>
+            <Updated
+              c={d.gold}
+              src={
+                <>
+                  Nguồn:{' '}
+                  <a href="https://www.pnj.com.vn/blog/gia-vang/" target="_blank" rel="noreferrer">
+                    PNJ
+                  </a>
+                  ,{' '}
+                  <a href="https://gold-api.com/" target="_blank" rel="noreferrer">
+                    gold-api.com
+                  </a>{' '}
+                  (quy đổi theo USD bán ra)
+                </>
+              }
+            />
+          </>
+        )}
+      </div>
+    </section>
+  );
+}

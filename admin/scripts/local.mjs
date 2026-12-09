@@ -11,6 +11,16 @@ import {pathToFileURL} from 'node:url';
 const root = new URL('..', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
 const PORT = Number(process.env.PORT ?? 8788);
 
+// Giả lập nguồn ngoài bị lỗi (thử phương án dự phòng): BLOCK_HOSTS=vietinbank.vn,pnj.io
+if (process.env.BLOCK_HOSTS) {
+  const blocked = process.env.BLOCK_HOSTS.split(',');
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (input, init) => {
+    const host = new URL(typeof input === 'string' ? input : input.url).host;
+    return blocked.some((b) => host.endsWith(b)) ? Promise.reject(new Error(`chặn thử ${host}`)) : realFetch(input, init);
+  };
+}
+
 // 1. Cơ sở dữ liệu + migrations
 mkdirSync(join(root, '.local'), {recursive: true});
 const sqlite = new DatabaseSync(join(root, '.local', process.env.LOCAL_DB ?? 'dev.sqlite'));

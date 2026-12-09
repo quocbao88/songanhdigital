@@ -7,6 +7,8 @@ import {dueTodos, visibleEvents} from './calendar';
 import {applyRules} from './finance';
 import {HttpError, USER_COLS, body, dayVN, isAdult, json, now, todayVN, type Env, type User} from './http';
 import {cleanShop} from './shop';
+import {glance, type Glance} from './glance';
+import {wmoText} from '../src/wmo';
 
 export const CRON_DAILY = '30 23 * * *'; // 6:30 sáng giờ Việt Nam
 export const CRON_WEEKLY = '0 13 * * SUN'; // 20:00 tối Chủ nhật giờ Việt Nam
@@ -182,10 +184,31 @@ ${s.rows.map((r) => `<div style="padding:8px 0;border-bottom:1px solid #e5eaf0;f
 
 const muted = (s: string) => (s ? ` <span style="color:#5a6a78">· ${esc(s)}</span>` : '');
 const line = (l: Line) => `<b>${esc(l.time ?? 'Cả ngày')}</b> ${esc(l.title)}${muted(l.sub)}`;
+/** Một dòng thời tiết, tỷ giá, giá vàng ở đầu bản tin sáng (trẻ em chỉ có thời tiết). */
+function glanceRows(g: Glance | null): string[] {
+  if (!g) return [];
+  const rows: string[] = [];
+  const w = g.weather?.data;
+  if (w) {
+    const d = w.days[0];
+    const p = g.places[g.place]?.name ?? '';
+    rows.push(`<b>${esc(p)}</b>: ${esc(wmoText(w.now.code))}, ${Math.round(w.now.temp)}°C${d ? ` · ${Math.round(d.min)}–${Math.round(d.max)}°C` : ''}${d?.rain != null ? ` · mưa ${d.rain}%` : ''}`);
+  }
+  if ('fx' in g) {
+    const eur = g.fx?.data.rates.find((r) => r.code === 'EUR');
+    const sjc = g.gold?.data.domestic.find((x) => x.code === 'SJC');
+    const bits = [eur?.sell && `EUR bán ${eur.sell.toLocaleString('vi-VN')} đ (${esc(g.fx!.data.source)})`, sjc && `Vàng SJC bán ${(sjc.sell / 1e6).toLocaleString('vi-VN', {maximumFractionDigits: 1})} tr/lượng`].filter(Boolean);
+    if (bits.length) rows.push(bits.join(' · '));
+  }
+  return rows;
+}
+
 const FOOT = 'Bạn nhận thư này vì đã bật bản tin trong Cài đặt của Song Anh. Tắt ở đó bất cứ lúc nào.';
 
-export function renderDaily(env: Env, d: Daily) {
+export function renderDaily(env: Env, d: Daily, g: Glance | null = null) {
   const s: {h: string; rows: string[]}[] = [];
+  const gl = glanceRows(g);
+  if (gl.length) s.push({h: 'Thời tiết & giá', rows: gl});
   if (d.events.length) s.push({h: 'Lịch hôm nay', rows: d.events.map(line)});
   if (d.overdue.length) s.push({h: `Quá hạn (${d.overdue.length})`, rows: d.overdue.map((t) => `<span style="color:#c4320a">●</span> ${esc(t.text)}${muted([`trễ ${t.late} ngày`, t.who].filter(Boolean).join(' · '))}`)});
   if (d.dueToday.length) s.push({h: `Đến hạn hôm nay (${d.dueToday.length})`, rows: d.dueToday.map((t) => `${esc(t.text)}${muted(t.who)}`)});
@@ -193,7 +216,7 @@ export function renderDaily(env: Env, d: Daily) {
   if (d.budgets.length)
     s.push({h: 'Ngân sách tháng này', rows: d.budgets.map((b) => `${esc(b.category)}: đã chi ${esc(fmtMoney(b.spent, b.currency))} / ${esc(fmtMoney(b.amount, b.currency))} <b style="color:${b.pct >= 100 ? '#c4320a' : '#b26a00'}">${b.pct}%</b>`)});
   if (d.tomorrow.length) s.push({h: 'Ngày mai', rows: d.tomorrow.map(line)});
-  if (!s.length) s.push({h: 'Hôm nay', rows: ['Không có lịch hay việc đến hạn. Chúc cả nhà một ngày nhẹ nhàng!']});
+  if (s.length === (gl.length ? 1 : 0)) s.push({h: 'Hôm nay', rows: ['Không có lịch hay việc đến hạn. Chúc cả nhà một ngày nhẹ nhàng!']});
   const title = `${d.weekday}, ${fmtDay(d.date)}`;
   const bits = [d.events.length && `${d.events.length} lịch`, d.overdue.length + d.dueToday.length && `${d.overdue.length + d.dueToday.length} việc`, d.shop.length && `${d.shop.length} món cần mua`].filter(Boolean);
   return {subject: `Hôm nay ${fmtDay(d.date)}${bits.length ? `: ${bits.join(', ')}` : ''}`, ...layout(env, title, s, FOOT)};
@@ -252,7 +275,7 @@ export async function digestApi(req: Request, env: Env, u: User, parts: string[]
     const b = await body<{kind?: string}>(req, 200);
     const email = await env.DB.prepare('SELECT email FROM users WHERE id = ?').bind(u.id).first<string>('email');
     if (!email) throw new HttpError(400, 'Hãy lưu địa chỉ email trước');
-    const mail = b.kind === 'weekly' && isAdult(u) ? renderWeekly(env, await buildWeekly(env, u)) : renderDaily(env, await buildDaily(env, u));
+    const mail = b.kind === 'weekly' && isAdult(u) ? renderWeekly(env, await buildWeekly(env, u)) : renderDaily(env, await buildDaily(env, u), await glance(env, u).catch(() => null));
     try {
       await sendMail(env, email, mail);
     } catch (e) {
@@ -275,6 +298,8 @@ export async function scheduled(cron: string, env: Env) {
     await cleanShop(env);
     await env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now()).run();
   }
+  // Làm mới thời tiết, tỷ giá, giá vàng một lần cho cả bản tin (và ghi giá chốt trong ngày).
+  const g = cron === CRON_WEEKLY ? null : await glance(env, null, 0, true).catch(() => null);
   const col = cron === CRON_WEEKLY ? 'mail_weekly' : 'mail_daily';
   const users = await env.DB.prepare(`SELECT ${USER_COLS}, u.email FROM users u WHERE u.${col} = 1 AND u.email IS NOT NULL`).all<User & {email: string}>();
   for (const u of users.results) {
@@ -284,7 +309,7 @@ export async function scheduled(cron: string, env: Env) {
       } else {
         const d = await buildDaily(env, u, today);
         // Không có gì thì không gửi, đỡ làm phiền.
-        if (!dailyIsEmpty(d)) await sendMail(env, u.email, renderDaily(env, d));
+        if (!dailyIsEmpty(d)) await sendMail(env, u.email, renderDaily(env, d, g && !isAdult(u) ? {places: g.places, place: g.place, weather: g.weather} : g));
       }
     } catch (e) {
       console.error(`digest mail to user ${u.id}`, e);

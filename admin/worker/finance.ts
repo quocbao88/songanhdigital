@@ -1,5 +1,5 @@
 /** Thu chi nâng cao: khoản định kỳ hằng tháng, ngân sách theo danh mục, xuất CSV. */
-import {HttpError, VISIBLE, body, int, json, needAdult, now, scopeOf, spaceParam, str, todayVN, type Env, type Scope, type User} from './http';
+import {HttpError, MONEY_SCOPE, VISIBLE, body, int, json, needAdult, now, str, todayVN, type Env, type Scope, type User} from './http';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const daysIn = (month: string) => {
@@ -50,7 +50,7 @@ export async function txRules(req: Request, env: Env, u: User, parts: string[]) 
   needAdult(u);
   const id = parts[1];
   if (req.method === 'GET' && !id) {
-    const space = spaceParam(req, u);
+    const space = MONEY_SCOPE;
     const r = await env.DB.prepare(`SELECT id, kind, amount, currency, category, note, day, active, last_month FROM tx_rules WHERE scope = ? AND ${VISIBLE()} ORDER BY active DESC, day`)
       .bind(space, u.id)
       .all();
@@ -81,7 +81,7 @@ const budgetOwner = (scope: Scope, u: User) => (scope === 'family' ? 0 : u.id);
 export async function budgets(req: Request, env: Env, u: User) {
   needAdult(u);
   if (req.method === 'GET') {
-    const space = spaceParam(req, u);
+    const space = MONEY_SCOPE;
     const r = await env.DB.prepare('SELECT category, currency, amount FROM budgets WHERE scope = ? AND owner_id = ? ORDER BY category')
       .bind(space, budgetOwner(space, u))
       .all();
@@ -89,7 +89,7 @@ export async function budgets(req: Request, env: Env, u: User) {
   }
   if (req.method === 'PUT') {
     const b = await body<Record<string, unknown>>(req, 1000);
-    const space = scopeOf(b.space);
+    const space = MONEY_SCOPE;
     const category = str(b.category, 40, 'danh mục', 1);
     const currency = String(b.currency ?? 'VND');
     if (!['VND', 'EUR', 'USD'].includes(currency)) throw new HttpError(400, 'Đơn vị tiền không hợp lệ');
@@ -113,7 +113,7 @@ export async function budgets(req: Request, env: Env, u: User) {
 /** Các khoản trong khoảng ngày, để trình duyệt tự làm file CSV. */
 export async function txExport(req: Request, env: Env, u: User) {
   needAdult(u);
-  const space = spaceParam(req, u);
+  const space = MONEY_SCOPE;
   const q = new URL(req.url).searchParams;
   const from = q.get('from') ?? '';
   const to = q.get('to') ?? '';

@@ -1,5 +1,5 @@
 /** Danh sách đi chợ chung: ai trong nhà cũng xem, thêm, đánh dấu "đã mua" được. */
-import {HttpError, body, int, isAdult, json, needAdult, now, scopeOf, str, todayVN, type Env, type User} from './http';
+import {HttpError, MONEY_SCOPE, body, int, isAdult, json, needAdult, now, str, todayVN, type Env, type User} from './http';
 
 const DAY = 86_400;
 /** So sánh tên món không phân biệt hoa thường, kể cả chữ có dấu (lower() của SQLite chỉ đổi chữ ASCII). */
@@ -57,7 +57,7 @@ export async function shop(req: Request, env: Env, u: User, parts: string[]) {
     const ids = (Array.isArray(b.ids) ? b.ids : []).map((x) => int(x, 'món', 1)).slice(0, 100);
     if (!ids.length) throw new HttpError(400, 'Chưa chọn món nào');
     const amount = int(b.amount, 'số tiền', 1, 1e15);
-    const scope = scopeOf(b.space);
+    const scope = MONEY_SCOPE;
     const items = await env.DB.prepare(`SELECT id, text FROM shop_items WHERE done = 1 AND tx_id IS NULL AND id IN (${ids.map(() => '?').join(',')})`)
       .bind(...ids)
       .all<{id: number; text: string}>();

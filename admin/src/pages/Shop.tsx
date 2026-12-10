@@ -2,7 +2,6 @@ import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {api, errText, isAdult, type User} from '../api';
 import {money, parseAmount, today} from '../moneyData';
 import {parseMoneySpeech} from '../moneySpeech';
-import type {Scope} from '../shared';
 import {Listening, MicButton, useDictation} from '../voice';
 
 type Item = {id: number; text: string; done: number; by_name?: string | null; done_name?: string | null; tx_id?: number | null; created_by?: number};
@@ -18,7 +17,7 @@ export function splitItems(text: string) {
     .slice(0, 30);
 }
 
-export function Shop({user, space}: {user: User; space: Scope}) {
+export function Shop({user}: {user: User}) {
   const adult = isAdult(user);
   const [open, setOpen] = useState<Item[]>([]);
   const [bought, setBought] = useState<Item[]>([]);
@@ -70,7 +69,7 @@ export function Shop({user, space}: {user: User; space: Scope}) {
     const amount = parseMoneySpeech(pay ?? '', today())[0]?.amount ?? parseAmount(pay ?? '', 'VND');
     if (!amount) return setError('Số tiền không hợp lệ');
     run(async () => {
-      await api('/shop/checkout', {body: {ids: unpaid.map((b) => b.id), amount, space}});
+      await api('/shop/checkout', {body: {ids: unpaid.map((b) => b.id), amount}});
       setPay(null);
       setNote(`Đã ghi ${money(amount, 'VND')} vào Thu chi (Ăn uống).`);
     });

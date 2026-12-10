@@ -16,7 +16,7 @@ export function Home({user}: {user: User}) {
         <Glance />
         <Today />
         <Todos user={user} space="family" />
-        <Shop user={user} space="family" />
+        <Shop user={user} />
       </>
     );
   }
@@ -28,7 +28,7 @@ export function Home({user}: {user: User}) {
       <SpaceSwitch space={space} onChange={setSpace} />
       <Todos user={user} space={space} />
       {/* Danh sách đi chợ là chung của cả nhà; chỉ hiện ở không gian Gia đình. */}
-      {space === 'family' && <Shop user={user} space="family" />}
+      {space === 'family' && <Shop user={user} />}
       <Notes space={space} />
     </>
   );

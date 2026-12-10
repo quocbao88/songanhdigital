@@ -2,7 +2,7 @@ import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
 import {api, errText} from '../api';
 import {CATS_IN, CATS_OUT, CURRENCIES, DIGITS, money, parseAmount, thisMonth, today} from '../moneyData';
 import {PhotoPick, Thumb, Viewer, type PhotoFile} from '../photos';
-import {compressImage, forgetPhoto, SpaceSwitch, uploadFile, useSpace} from '../shared';
+import {compressImage, forgetPhoto, uploadFile} from '../shared';
 import {Budgets, exportCsv, Rules, type Sum} from './MoneyExtras';
 import {VoiceTx} from './VoiceTx';
 
@@ -14,7 +14,6 @@ const blank = (): Form => ({date: today(), kind: 'out', amount: '', currency: 'V
 const MAX_RECEIPTS = 4;
 
 export function Money() {
-  const [space, setSpace] = useSpace();
   const [month, setMonth] = useState(thisMonth);
   const [items, setItems] = useState<Tx[]>([]);
   const [summary, setSummary] = useState<Sum[]>([]);
@@ -30,14 +29,14 @@ export function Money() {
 
   const load = useCallback(async () => {
     try {
-      const r = await api<{items: Tx[]; summary: Sum[]; photos: Photo[]}>(`/tx?month=${month}&space=${space}`);
+      const r = await api<{items: Tx[]; summary: Sum[]; photos: Photo[]}>(`/tx?month=${month}`);
       setItems(r.items);
       setSummary(r.summary);
       setPhotos(r.photos);
     } catch (e) {
       setError(errText(e));
     }
-  }, [month, space]);
+  }, [month]);
   useEffect(() => {
     load();
   }, [load]);
@@ -51,7 +50,7 @@ export function Money() {
       const b = {date: form.date, kind: form.kind, amount, currency: form.currency, category: form.category, note: form.note};
       if (form.id) await api(`/tx/${form.id}`, {method: 'PUT', body: b});
       else {
-        const {id} = await api<{id: number}>('/tx', {body: {...b, space, repeat_monthly: form.monthly}});
+        const {id} = await api<{id: number}>('/tx', {body: {...b, repeat_monthly: form.monthly}});
         if (form.monthly) setRulesV((v) => v + 1);
         if (pending.length) {
           setBusy('Đang tải ảnh hóa đơn…');
@@ -111,7 +110,7 @@ export function Money() {
     const y = month.slice(0, 4);
     const [from, to, file] = whole ? [`${y}-01-01`, `${y}-12-31`, `thu-chi-${y}.csv`] : [`${month}-01`, `${month}-31`, `thu-chi-${month}.csv`];
     try {
-      const n = await exportCsv(space, from, to, file);
+      const n = await exportCsv(from, to, file);
       setNote(n ? `Đã xuất ${n} khoản ra ${file}.` : 'Không có khoản nào để xuất.');
     } catch (e) {
       setError(errText(e));
@@ -158,7 +157,6 @@ export function Money() {
         <h1 className="page-title">Thu chi</h1>
         <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} aria-label="Chọn tháng" />
       </div>
-      <SpaceSwitch space={space} onChange={setSpace} />
       {error && (
         <p className="error" role="alert">
           {error}
@@ -198,10 +196,9 @@ export function Money() {
         </section>
       ))}
 
-      <Budgets space={space} summary={summary} />
+      <Budgets summary={summary} />
 
       <VoiceTx
-        space={space}
         onSaved={(dates) => {
           const m = dates[dates.length - 1].slice(0, 7);
           if (m !== month) setMonth(m);
@@ -339,7 +336,7 @@ export function Money() {
         </section>
       )}
 
-      <Rules space={space} version={rulesV} />
+      <Rules version={rulesV} />
 
       <section className="card export" aria-labelledby="export-h">
         <h2 id="export-h">Xuất ra bảng tính</h2>

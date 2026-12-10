@@ -2,7 +2,6 @@ import {useState, type FormEvent} from 'react';
 import {api, errText} from '../api';
 import {CATS_IN, CATS_OUT, CURRENCIES, DIGITS, money, parseAmount, today} from '../moneyData';
 import {parseMoneySpeech, type Kind} from '../moneySpeech';
-import type {Scope} from '../shared';
 import {Listening, MicButton, canDictate, useDictation} from '../voice';
 
 type Row = {kind: Kind; amount: string; currency: string; category: string; date: string; note: string; guessed: boolean};
@@ -10,7 +9,7 @@ type Row = {kind: Kind; amount: string; currency: string; category: string; date
 const amountText = (n: number, cur: string) => n.toLocaleString('vi-VN', {maximumFractionDigits: DIGITS[cur] ?? 0});
 
 /** Nói (hoặc gõ nhanh) một câu, xem lại các khoản đã hiểu, sửa nếu cần rồi lưu. */
-export function VoiceTx({space, onSaved}: {space: Scope; onSaved: (dates: string[]) => void}) {
+export function VoiceTx({onSaved}: {onSaved: (dates: string[]) => void}) {
   const dict = useDictation(60_000);
   const [typed, setTyped] = useState('');
   const [heard, setHeard] = useState('');
@@ -57,7 +56,7 @@ export function VoiceTx({space, onSaved}: {space: Scope; onSaved: (dates: string
     const saved: string[] = [];
     try {
       for (const {r, amount} of parsed) {
-        await api('/tx', {body: {date: r.date, kind: r.kind, amount, currency: r.currency, category: r.category, note: r.note, space}});
+        await api('/tx', {body: {date: r.date, kind: r.kind, amount, currency: r.currency, category: r.category, note: r.note}});
         saved.push(r.date);
         setRows((cur) => cur.slice(1));
       }

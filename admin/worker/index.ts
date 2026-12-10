@@ -20,6 +20,7 @@ import {
   needAdult,
   nextDate,
   now,
+  MONEY_SCOPE,
   scopeOf,
   spaceParam,
   str,
@@ -307,7 +308,7 @@ async function money(req: Request, env: Env, u: User, parts: string[]) {
   const m = req.method;
   if (m === 'GET' && id === 'export') return txExport(req, env, u);
   if (m === 'GET' && !id) {
-    const space = spaceParam(req, u);
+    const space = MONEY_SCOPE;
     const month = new URL(req.url).searchParams.get('month') ?? '';
     if (!/^\d{4}-\d{2}$/.test(month)) throw new HttpError(400, 'Tháng không hợp lệ');
     // Khoản định kỳ tới ngày mà cron chưa kịp tạo (ví dụ vừa thêm luật): tạo luôn.
@@ -336,11 +337,11 @@ async function money(req: Request, env: Env, u: User, parts: string[]) {
     if (!kind) throw new HttpError(400, 'Loại thu/chi không hợp lệ');
     const currency = String(b.currency ?? 'VND');
     if (!CURRENCIES.includes(currency)) throw new HttpError(400, 'Đơn vị tiền không hợp lệ');
-    return {v: [date, kind, int(b.amount, 'số tiền', 1, 1e15), currency, str(b.category, 40, 'danh mục', 1), str(b.note, 300, 'ghi chú')] as const, space: b.space, monthly: !!b.repeat_monthly};
+    return {v: [date, kind, int(b.amount, 'số tiền', 1, 1e15), currency, str(b.category, 40, 'danh mục', 1), str(b.note, 300, 'ghi chú')] as const, monthly: !!b.repeat_monthly};
   };
   if (m === 'POST' && !id) {
-    const {v, space, monthly} = await read();
-    const scope = scopeOf(space);
+    const {v, monthly} = await read();
+    const scope = MONEY_SCOPE;
     // "Lặp lại hằng tháng": khoản này là lần đầu, các tháng sau tự tạo vào cùng ngày.
     const rule = monthly ? await ruleFromTx(env, u, scope, v) : null;
     const r = await env.DB.prepare('INSERT INTO tx (date, kind, amount, currency, category, note, created_by, created_at, scope, owner_id, rule_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id')

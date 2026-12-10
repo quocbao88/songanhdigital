@@ -2,7 +2,6 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {api, errText} from '../api';
 import {CATS_OUT, CURRENCIES, DIGITS, money, parseAmount} from '../moneyData';
-import type {Scope} from '../shared';
 
 export type Sum = {currency: string; kind: 'in' | 'out'; category: string; total: number};
 type Budget = {category: string; currency: string; amount: number};
@@ -14,7 +13,7 @@ const plain = (minor: number, cur: string) => {
 };
 
 /** Ngân sách chi mỗi tháng theo danh mục, so với số đã chi trong tháng đang xem. */
-export function Budgets({space, summary}: {space: Scope; summary: Sum[]}) {
+export function Budgets({summary}: {summary: Sum[]}) {
   const [list, setList] = useState<Budget[]>([]);
   const [editing, setEditing] = useState(false);
   const [cur, setCur] = useState('VND');
@@ -23,11 +22,11 @@ export function Budgets({space, summary}: {space: Scope; summary: Sum[]}) {
 
   const load = useCallback(async () => {
     try {
-      setList((await api<{budgets: Budget[]}>(`/budgets?space=${space}`)).budgets);
+      setList((await api<{budgets: Budget[]}>('/budgets')).budgets);
     } catch (e) {
       setError(errText(e));
     }
-  }, [space]);
+  }, []);
   useEffect(() => {
     load();
   }, [load]);
@@ -51,7 +50,7 @@ export function Budgets({space, summary}: {space: Scope; summary: Sum[]}) {
         if (raw === plainOf(cat, cur)) continue;
         const amount = raw ? parseAmount(raw, cur) : 0;
         if (amount === null) throw new Error(`Số tiền cho “${cat}” không hợp lệ`);
-        await api('/budgets', {method: 'PUT', body: {space, category: cat, currency: cur, amount}});
+        await api('/budgets', {method: 'PUT', body: {category: cat, currency: cur, amount}});
       }
       setEditing(false);
       await load();
@@ -135,16 +134,16 @@ export function Budgets({space, summary}: {space: Scope; summary: Sum[]}) {
 }
 
 /** Các khoản tự ghi mỗi tháng (lương, tiền nhà, học phí…). */
-export function Rules({space, version}: {space: Scope; version: number}) {
+export function Rules({version}: {version: number}) {
   const [rules, setRules] = useState<Rule[]>([]);
   const [error, setError] = useState('');
   const load = useCallback(async () => {
     try {
-      setRules((await api<{rules: Rule[]}>(`/tx-rules?space=${space}`)).rules);
+      setRules((await api<{rules: Rule[]}>('/tx-rules')).rules);
     } catch (e) {
       setError(errText(e));
     }
-  }, [space]);
+  }, []);
   useEffect(() => {
     load();
   }, [load, version]);
@@ -206,8 +205,8 @@ type Row = {date: string; kind: 'in' | 'out'; amount: number; currency: string; 
 /** Ô CSV an toàn: bọc ngoặc kép, chặn công thức khi mở bằng Excel. */
 const cell = (v: string) => `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
 
-export async function exportCsv(space: Scope, from: string, to: string, file: string) {
-  const {items} = await api<{items: Row[]}>(`/tx/export?space=${space}&from=${from}&to=${to}`);
+export async function exportCsv(from: string, to: string, file: string) {
+  const {items} = await api<{items: Row[]}>(`/tx/export?from=${from}&to=${to}`);
   const head = ['Ngày', 'Loại', 'Số tiền', 'Đơn vị', 'Danh mục', 'Ghi chú', 'Người ghi'];
   const lines = items.map((r) => {
     const d = DIGITS[r.currency] ?? 0;

@@ -119,6 +119,9 @@ export function scopeOf(v: unknown): Scope {
 }
 
 /** Không gian đang xem, từ ?space=. Trẻ em và khách chỉ có không gian gia đình. */
+/** Thu chi chỉ có một sổ chung cho cả nhà (không chia gia đình / cá nhân / công việc). */
+export const MONEY_SCOPE: Scope = 'family';
+
 export function spaceParam(req: Request, u: User): Scope {
   const s = scopeOf(new URL(req.url).searchParams.get('space') ?? 'family');
   if (s !== 'family') needAdult(u);

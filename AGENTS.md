@@ -27,4 +27,5 @@ Khi một yêu cầu không làm được trong gói Free, nói rõ và đề xu
 - Ảnh và PDF của trường (đề cương học) là riêng tư: để trong `admin/private/` (đã gitignore), chỉ phục vụ qua API có đăng nhập. Không đưa vào `public/` hay GitHub (repo công khai).
 - Không đăng nhập vào bản chạy thật, không gõ mật khẩu hay token thật. Thông tin đăng nhập thử tạo trong `admin/.local/` (gitignore).
 - Chạy thử trên máy: `cd admin && npm run local` (D1 giả bằng SQLite, có `/__mails` và `/__cron?c=<cron>`).
+- Chỉ deploy (`wrangler deploy`, `wrangler d1 migrations apply --remote`) khi chủ dự án bảo deploy. Làm xong và kiểm thử trên máy hết các chức năng rồi deploy một lần.
 - Trước khi deploy: `npm run lint` và `npm run build` sạch.

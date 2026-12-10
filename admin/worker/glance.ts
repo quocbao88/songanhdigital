@@ -153,7 +153,7 @@ const fxOf = (env: Env, force = false) => cached(env, 'fx', 60 * 60, () => loadV
 /* ---------------- Giá vàng ---------------- */
 
 export type GoldItem = {code: string; name: string; buy: number; sell: number};
-export type Gold = {domestic: GoldItem[]; world: {usd: number; time: string | null} | null};
+export type Gold = {domestic: GoldItem[]; world: {usd: number; time: string | null; source?: string} | null};
 const PNJ_PICK: Record<string, string> = {SJC: 'Vàng miếng SJC', N24K: 'Nhẫn trơn 999.9', '24K': 'Nữ trang 999.9'};
 
 /** PNJ báo giá theo nghìn đồng/chỉ: ×1.000 ra đồng, ×10 ra lượng. */
@@ -167,22 +167,42 @@ export function parsePnj(r: any): GoldItem[] {
   return items;
 }
 
+const okUsd = (v: unknown) => {
+  const n = Number(v);
+  return n > 500 && n < 50_000 ? n : null;
+};
+
+/** Giá vàng thế giới: gold-api.com (cập nhật liên tục); dự phòng currency-api (mã nguồn mở, CC0, cập nhật hằng ngày). */
+async function loadWorld(): Promise<Gold['world']> {
+  try {
+    const w = await (await get('https://api.gold-api.com/price/XAU')).json<any>();
+    const usd = okUsd(w?.price);
+    if (usd) return {usd, time: w.updatedAt ?? null, source: 'gold-api.com'};
+  } catch {
+    /* thử nguồn dự phòng */
+  }
+  for (const url of ['https://latest.currency-api.pages.dev/v1/currencies/xau.json', 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/xau.json']) {
+    try {
+      const w = await (await get(url)).json<any>();
+      const usd = okUsd(w?.xau?.usd);
+      if (usd) return {usd, time: w.date ?? null, source: 'currency-api (giá ngày)'};
+    } catch {
+      /* thử địa chỉ kế tiếp */
+    }
+  }
+  return null;
+}
+
 async function loadGold(): Promise<Gold> {
-  const [pnj, world] = await Promise.all([
-    get('https://edge-api.pnj.io/ecom-frontend/v1/get-gold-price?zone=00').then((r) => r.json<any>()),
-    get('https://api.gold-api.com/price/XAU')
-      .then((r) => r.json<any>())
-      .catch(() => null),
-  ]);
-  const usd = Number(world?.price);
-  return {domestic: parsePnj(pnj), world: usd > 500 && usd < 50_000 ? {usd, time: world.updatedAt ?? null} : null};
+  const [pnj, world] = await Promise.all([get('https://edge-api.pnj.io/ecom-frontend/v1/get-gold-price?zone=00').then((r) => r.json<any>()), loadWorld()]);
+  return {domestic: parsePnj(pnj), world};
 }
 
 const goldOf = (env: Env, force = false) => cached(env, 'gold', 30 * 60, loadGold, force);
 
 /* ---------------- Gộp lại ---------------- */
 
-const KINDS = ['eur_sell', 'usd_sell', 'sjc_sell', 'ring_sell', 'xau_usd'];
+const KINDS = ['eur_transfer', 'eur_sell', 'usd_sell', 'sjc_sell', 'ring_sell', 'xau_usd'];
 
 /** Lấy tất cả cho trang đầu. Trẻ em, khách chỉ cần thời tiết. */
 export async function glance(env: Env, u: User | null, placeIdx = 0, force = false) {
@@ -201,6 +221,7 @@ export async function glance(env: Env, u: User | null, placeIdx = 0, force = fal
 
   const today = todayVN();
   const snaps = [
+    !fx?.stale && daily(env, 'eur_transfer', eur?.transfer),
     !fx?.stale && daily(env, 'eur_sell', eur?.sell),
     !fx?.stale && daily(env, 'usd_sell', usd?.sell),
     !gold?.stale && daily(env, 'sjc_sell', sjc?.sell),

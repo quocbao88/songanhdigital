@@ -12,7 +12,7 @@ type Weather = {
 };
 type Rate = {code: string; cash: number | null; transfer: number | null; sell: number | null};
 type Fx = {source: string; url: string; time: string | null; rates: Rate[]};
-type Gold = {domestic: {code: string; name: string; buy: number; sell: number}[]; world: {usd: number; time: string | null} | null};
+type Gold = {domestic: {code: string; name: string; buy: number; sell: number}[]; world: {usd: number; time: string | null; source?: string} | null};
 type Data = {
   places: Place[];
   place: number;
@@ -128,12 +128,12 @@ export function Glance() {
         {d.fx &&
           tile(
             'fx',
-            `Tỷ giá EUR bán ra ${eur?.sell ? vnd(eur.sell) : 'chưa có'} đồng. Xem chi tiết`,
+            `Tỷ giá EUR mua chuyển khoản ${eur?.transfer ? vnd(eur.transfer) : 'chưa có'} đồng. Xem chi tiết`,
             <>
               <span className="g-label">EUR/VND</span>
-              <span className="g-big">{eur?.sell ? vnd(eur.sell) : '—'}</span>
+              <span className="g-big">{eur?.transfer ? vnd(eur.transfer) : '—'}</span>
               <span className="g-sub">
-                bán <Delta cur={eur?.sell} prev={d.prev?.eur_sell} fmt={vnd} />
+                mua CK <Delta cur={eur?.transfer} prev={d.prev?.eur_transfer} fmt={vnd} />
               </span>
             </>,
           )}
@@ -219,17 +219,17 @@ export function Glance() {
                   <tr key={r.code}>
                     <th scope="row">{r.code}</th>
                     <td className="num">{r.cash ? vnd(r.cash) : '—'}</td>
-                    <td className="num">{r.transfer ? vnd(r.transfer) : '—'}</td>
                     <td className="num">
-                      <strong>{r.sell ? vnd(r.sell) : '—'}</strong>
+                      <strong>{r.transfer ? vnd(r.transfer) : '—'}</strong>
                     </td>
+                    <td className="num">{r.sell ? vnd(r.sell) : '—'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             <div className="g-trend">
-              <Spark values={d.series?.eur_sell} label="EUR bán ra 30 ngày gần đây" />
-              <Delta cur={eur?.sell} prev={d.prev?.eur_sell} fmt={(x) => `${vnd(x)} đ so với hôm qua`} />
+              <Spark values={d.series?.eur_transfer} label="EUR mua chuyển khoản 30 ngày gần đây" />
+              <Delta cur={eur?.transfer} prev={d.prev?.eur_transfer} fmt={(x) => `${vnd(x)} đ so với hôm qua`} />
             </div>
             <Updated
               c={d.fx}
@@ -291,9 +291,13 @@ export function Glance() {
                     PNJ
                   </a>
                   ,{' '}
-                  <a href="https://gold-api.com/" target="_blank" rel="noreferrer">
-                    gold-api.com
-                  </a>{' '}
+                  {d.gold.data.world?.source && !d.gold.data.world.source.startsWith('gold-api') ? (
+                    d.gold.data.world.source
+                  ) : (
+                    <a href="https://gold-api.com/" target="_blank" rel="noreferrer">
+                      gold-api.com
+                    </a>
+                  )}{' '}
                   (quy đổi theo USD bán ra)
                 </>
               }

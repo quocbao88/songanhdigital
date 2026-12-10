@@ -197,7 +197,7 @@ function glanceRows(g: Glance | null): string[] {
   if ('fx' in g) {
     const eur = g.fx?.data.rates.find((r) => r.code === 'EUR');
     const sjc = g.gold?.data.domestic.find((x) => x.code === 'SJC');
-    const bits = [eur?.sell && `EUR bán ${eur.sell.toLocaleString('vi-VN')} đ (${esc(g.fx!.data.source)})`, sjc && `Vàng SJC bán ${(sjc.sell / 1e6).toLocaleString('vi-VN', {maximumFractionDigits: 1})} tr/lượng`].filter(Boolean);
+    const bits = [eur?.transfer && `EUR mua CK ${eur.transfer.toLocaleString('vi-VN')} đ (${esc(g.fx!.data.source)})`, sjc && `Vàng SJC bán ${(sjc.sell / 1e6).toLocaleString('vi-VN', {maximumFractionDigits: 1})} tr/lượng`].filter(Boolean);
     if (bits.length) rows.push(bits.join(' · '));
   }
   return rows;

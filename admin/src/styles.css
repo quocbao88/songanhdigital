@@ -3161,3 +3161,42 @@ textarea:focus {
 .tx-main strong {
   font-weight: 500;
 }
+
+/* Giao diện tối kiểu iOS: không nền màu chuyển, không viền màu. Phân lớp bằng độ sáng
+   nền (đen → #1c1c1e → #2c2c2e), màu chỉ còn ở nhãn nhỏ của các ô ở trang đầu. */
+:root[data-theme='dark'] {
+  --card-2: #2c2c2e;
+}
+:root[data-theme='dark'] .glance-tile,
+:root[data-theme='dark'] .mod,
+:root[data-theme='dark'] .mods li:nth-child(n) .mod {
+  background: var(--card);
+  border-color: transparent;
+}
+:root[data-theme='dark'] .stats > div,
+:root[data-theme='dark'] .stats > div:nth-child(n),
+:root[data-theme='dark'] .gold-tiles > div {
+  background: var(--card-2);
+  border-color: transparent;
+}
+:root[data-theme='dark'] .glance-tile[aria-expanded='true'] {
+  border-color: var(--link);
+}
+/* Nhãn màu hệ thống iOS (tối), tương phản ≥ 7:1 trên #1c1c1e */
+:root[data-theme='dark'] .t-weather .g-label {
+  color: #64d2ff;
+}
+:root[data-theme='dark'] .t-fx .g-label {
+  color: #66d4cf;
+}
+:root[data-theme='dark'] .t-gold .g-label {
+  color: #ffd60a;
+}
+:root[data-theme='dark'] .t-fuel .g-label {
+  color: #30d158;
+}
+/* Nhãn dài (DOJI Hưng Thịnh Vượng): điện thoại hẹp thì xuống dòng thay vì bị cắt */
+.g-label.g-wrap {
+  white-space: normal;
+  line-height: 1.25;
+}

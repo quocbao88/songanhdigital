@@ -197,10 +197,13 @@ function glanceRows(g: Glance | null): string[] {
   if ('fx' in g) {
     const eur = g.fx?.data.rates.find((r) => r.code === 'EUR');
     const sjc = g.gold?.data.domestic.find((x) => x.code === 'SJC');
+    const doji = g.gold?.data.domestic.find((x) => x.code === 'DOJI');
     const fuel = fuelMain(g.fuel?.data);
     const bits = [
       eur?.transfer && `EUR mua CK ${eur.transfer.toLocaleString('vi-VN')} đ (${esc(g.fx!.data.source)})`,
-      sjc && `Vàng SJC bán ${(sjc.sell / 1e6).toLocaleString('vi-VN', {maximumFractionDigits: 1})} tr/lượng`,
+      doji
+        ? `Nhẫn DOJI Hưng Thịnh Vượng bán ${(doji.sell / 10).toLocaleString('vi-VN')} đ/chỉ`
+        : sjc && `Vàng SJC bán ${(sjc.sell / 1e6).toLocaleString('vi-VN', {maximumFractionDigits: 1})} tr/lượng`,
       fuel && `Xăng E10 ${fuel.r1.toLocaleString('vi-VN')} đ/lít`,
     ].filter(Boolean);
     if (bits.length) rows.push(bits.join(' · '));

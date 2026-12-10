@@ -278,12 +278,12 @@ export const fuelMain = (f: Fuel | undefined) => f?.items.find((i) => norm(i.nam
 function withDoji(g: Cached<Gold> | null, vn: VnBoards | undefined): Cached<Gold> | null {
   const d = brandPrice(vn, 'Vàng nhẫn Doji');
   if (!g || !d || g.data.domestic.some((x) => x.code === 'DOJI')) return g;
-  return {...g, data: {...g.data, domestic: [...g.data.domestic, {code: 'DOJI', name: 'Nhẫn tròn DOJI 9999', buy: d.buy * 10, sell: d.sell * 10}]}};
+  return {...g, data: {...g.data, domestic: [{code: 'DOJI', name: 'Nhẫn tròn 9999 Hưng Thịnh Vượng (DOJI)', buy: d.buy * 10, sell: d.sell * 10}, ...g.data.domestic]}};
 }
 
 /* ---------------- Gộp lại ---------------- */
 
-const KINDS = ['eur_transfer', 'eur_sell', 'usd_sell', 'sjc_sell', 'ring_sell', 'xau_usd'];
+const KINDS = ['eur_transfer', 'eur_sell', 'usd_sell', 'sjc_sell', 'ring_sell', 'doji_sell', 'xau_usd'];
 
 /** Lấy tất cả cho trang đầu. Trẻ em, khách chỉ cần thời tiết. */
 export async function glance(env: Env, u: User | null, placeIdx = 0, force = false) {
@@ -304,6 +304,8 @@ export async function glance(env: Env, u: User | null, placeIdx = 0, force = fal
   const usd = fx?.data.rates.find((r) => r.code === 'USD');
   const sjc = gold?.data.domestic.find((g) => g.code === 'SJC');
   const ring = gold?.data.domestic.find((g) => g.code === 'N24K');
+  // Nhẫn tròn Hưng Thịnh Vượng của DOJI, đồng/chỉ (giá dùng cho ô ở trang đầu và Sổ vàng).
+  const doji = gold?.data.domestic.find((g) => g.code === 'DOJI');
   // Giá thế giới quy ra đồng/lượng theo giá USD bán ra của ngân hàng.
   const worldVnd = gold?.data.world && usd?.sell ? Math.round(gold.data.world.usd * LUONG_OZ * usd.sell) : null;
 
@@ -314,6 +316,7 @@ export async function glance(env: Env, u: User | null, placeIdx = 0, force = fal
     !fx?.stale && daily(env, 'usd_sell', usd?.sell),
     !gold?.stale && daily(env, 'sjc_sell', sjc?.sell),
     !gold?.stale && daily(env, 'ring_sell', ring?.sell),
+    !vn?.stale && daily(env, 'doji_sell', doji && doji.sell / 10),
     !gold?.stale && daily(env, 'xau_usd', gold?.data.world?.usd),
     !fuel?.stale && daily(env, 'fuel_main', fuelMain(fuel?.data)?.r1),
   ].filter((s): s is D1PreparedStatement => !!s);

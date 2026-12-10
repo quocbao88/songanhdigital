@@ -34,6 +34,7 @@ const lower = (x: string) => x.normalize('NFC').toLowerCase();
 const dmy = (d: string) => d.split('-').reverse().join('/');
 
 const vnd = (n: number) => n.toLocaleString('vi-VN', {maximumFractionDigits: 0});
+const tr2 = (n: number) => (n / 1e6).toLocaleString('vi-VN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const tr = (n: number) => (n / 1e6).toLocaleString('vi-VN', {minimumFractionDigits: 1, maximumFractionDigits: 1});
 const deg = (n: number) => `${Math.round(n)}°`;
 /** Giờ Việt Nam từ giây Unix. */
@@ -104,6 +105,9 @@ export function Glance() {
   const w = d.weather?.data;
   const eur = d.fx?.data.rates.find((r) => r.code === 'EUR');
   const sjc = d.gold?.data.domestic.find((g) => g.code === 'SJC');
+  // Ô vàng: nhẫn tròn Hưng Thịnh Vượng của DOJI theo chỉ; chưa lấy được thì quay về SJC.
+  const doji = d.gold?.data.domestic.find((g) => g.code === 'DOJI');
+  const dojiChi = doji ? doji.sell / 10 : 0;
   const pl = d.places[d.place];
   const fuels = d.fuel?.data.items ?? [];
   const fuel = fuels.find((f) => lower(f.name) === FUEL_MAIN) ?? fuels[0];
@@ -149,6 +153,22 @@ export function Glance() {
             </>,
           )}
         {d.gold &&
+          doji &&
+          tile(
+            'gold',
+            `Nhẫn DOJI Hưng Thịnh Vượng bán ra ${vnd(dojiChi)} đồng một chỉ. Xem chi tiết`,
+            <>
+              <span className="g-label g-wrap">
+                DOJI <span className="nowrap">Hưng Thịnh Vượng</span>
+              </span>
+              <span className="g-big">{tr2(dojiChi)} tr</span>
+              <span className="g-sub">
+                bán ra/chỉ <Delta cur={dojiChi} prev={d.prev?.doji_sell} fmt={vnd} />
+              </span>
+            </>,
+          )}
+        {d.gold &&
+          !doji &&
           tile(
             'gold',
             `Vàng SJC bán ra ${sjc ? `${tr(sjc.sell)} triệu một lượng` : 'chưa có'}. Xem chi tiết`,
@@ -354,8 +374,17 @@ export function Glance() {
               </p>
             )}
             <div className="g-trend">
-              <Spark values={d.series?.sjc_sell} label="Vàng SJC bán ra 30 ngày gần đây" />
-              <Delta cur={sjc?.sell} prev={d.prev?.sjc_sell} fmt={(x) => `${tr(x)} tr so với hôm qua`} />
+              {doji ? (
+                <>
+                  <Spark values={d.series?.doji_sell} label="Nhẫn DOJI Hưng Thịnh Vượng bán ra 30 ngày gần đây" />
+                  <Delta cur={dojiChi} prev={d.prev?.doji_sell} fmt={(x) => `${vnd(x)} đ/chỉ so với hôm qua`} />
+                </>
+              ) : (
+                <>
+                  <Spark values={d.series?.sjc_sell} label="Vàng SJC bán ra 30 ngày gần đây" />
+                  <Delta cur={sjc?.sell} prev={d.prev?.sjc_sell} fmt={(x) => `${tr(x)} tr so với hôm qua`} />
+                </>
+              )}
             </div>
             <Updated
               c={d.gold}

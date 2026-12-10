@@ -1,6 +1,7 @@
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
-import '@fontsource-variable/lexend-deca';
+// Font: SF của máy trên iPhone/iPad/Mac; máy khác dùng Inter (gần SF nhất), chỉ tải khi máy không có SF.
+import '@fontsource-variable/inter/opsz.css';
 import App from './App';
 import './styles.css';
 import './theme'; // theo dõi máy đổi sáng/tối khi đang để "Theo máy"

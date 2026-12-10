@@ -1,56 +1,62 @@
-/* Trang admin gia đình: cùng hệ màu với trang chính, sáng/tối theo hệ thống. */
+/* Ứng dụng gia đình: phong cách iPhone (font hệ thống SF, màu hệ thống iOS, chữ mảnh, nút phẳng), sáng/tối. */
 :root {
-  --font: 'Lexend Deca Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --bg: #eef2f5;
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', 'Segoe UI Variable Text', 'Segoe UI', Roboto, system-ui, sans-serif;
+  --bg: #f2f2f7; /* iOS: nền nhóm */
   --card: #ffffff;
-  --fg: #082f32;
-  --fg-2: #5a6a78; /* 4,95:1 trên #eef2f5 */
-  --line: rgba(15, 30, 60, 0.1);
-  --field-line: #8592a3; /* 3,2:1 trên trắng */
-  --link: #1a63c4; /* 5,1:1 trên #eef2f5 */
-  --btn: #2172db; /* chữ trắng 4,7:1 */
-  --btn-hover: #1a5fbf;
+  --fg: #000000;
+  --fg-2: #6c6c70; /* 5,2:1 trên trắng, 4,6:1 trên #f2f2f7 */
+  --line: rgba(60, 60, 67, 0.16);
+  --field-line: #8e8e93; /* 3,3:1 trên trắng */
+  --link: #0066cc; /* 5,6:1 trên trắng */
+  --btn: #0071e3; /* chữ trắng 4,7:1 */
+  --btn-hover: #0062c4;
   --ok: #1d7d3a; /* 5,0:1 trên trắng */
   --bad: #d70015; /* 5,3:1 trên trắng */
   --warn: #a35200; /* 5,9:1 trên trắng */
   --ok-bg: rgba(52, 180, 120, 0.16);
   --bad-bg: rgba(239, 68, 68, 0.14);
-  --glass: rgba(255, 255, 255, 0.86);
+  --glass: rgba(249, 249, 249, 0.82);
   --navy: #0f1e3c;
-  --grad-primary: linear-gradient(135deg, #2172db 0%, #0a2d78 100%);
-  --grad-rail: linear-gradient(180deg, #0f1e3c 0%, #49619b 100%);
-  --tint-blue: rgba(33, 114, 219, 0.32);
-  --tint-green: rgba(52, 180, 120, 0.32);
-  --tint-orange: rgba(250, 172, 80, 0.38);
-  --tint-teal: rgba(6, 145, 169, 0.3);
-  --shadow: 0 2.5px 10px rgba(15, 30, 60, 0.1);
-  --shadow-hover: 0 10px 28px rgba(15, 30, 60, 0.14);
-  --r: 20px;
-  --r-sm: 12px;
+  --grad-primary: #0071e3;
+  --grad-rail: #0071e3;
+  --tint-blue: rgba(0, 113, 227, 0.14);
+  --tint-green: rgba(52, 199, 89, 0.16);
+  --tint-orange: rgba(255, 159, 10, 0.18);
+  --tint-teal: rgba(48, 176, 199, 0.16);
+  --shadow: none;
+  --shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --r: 16px;
+  --r-sm: 10px;
   --rail: 88px;
   color-scheme: light;
+  --tint-btn: rgba(0, 113, 227, 0.1);
+  --sep: rgba(60, 60, 67, 0.29); /* iOS: đường kẻ mảnh */
+  --fill: rgba(118, 118, 128, 0.12); /* iOS: nền ô, nút xám */
 }
 /* Giao diện tối: app đặt data-theme trên <html> (theo lựa chọn trong Cài đặt, hoặc theo máy). */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #0b1220;
-  --card: #141d2f;
-  --fg: #e8eef6;
-  --fg-2: #9aabc0;
-  --line: rgba(255, 255, 255, 0.1);
-  --field-line: #5f6f86;
-  --link: #6aa8ff;
-  --btn: #2172db;
+  --tint-btn: rgba(10, 132, 255, 0.2);
+  --sep: rgba(84, 84, 88, 0.65);
+  --fill: rgba(118, 118, 128, 0.24);
+  --bg: #000000;
+  --card: #1c1c1e;
+  --fg: #ffffff;
+  --fg-2: #98989f; /* 5,9:1 trên #1c1c1e */
+  --line: rgba(255, 255, 255, 0.12);
+  --field-line: #8e8e93;
+  --link: #3b9bff; /* 5,9:1 trên #1c1c1e */
+  --btn: #0071e3;
   --ok: #30d158;
-  --bad: #ff6961;
+  --bad: #ff453a;
   --warn: #ffb340;
-  --glass: rgba(20, 29, 47, 0.86);
-  --tint-blue: rgba(33, 114, 219, 0.34);
-  --tint-green: rgba(52, 180, 120, 0.3);
-  --tint-orange: rgba(250, 172, 80, 0.26);
-  --tint-teal: rgba(6, 145, 169, 0.3);
-  --shadow: 0 2.5px 10px rgba(0, 0, 0, 0.35);
-  --shadow-hover: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --glass: rgba(22, 22, 24, 0.82);
+  --tint-blue: rgba(10, 132, 255, 0.22);
+  --tint-green: rgba(48, 209, 88, 0.18);
+  --tint-orange: rgba(255, 159, 10, 0.2);
+  --tint-teal: rgba(64, 200, 224, 0.18);
+  --shadow: none;
+  --shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.5);
 }
 
 *,
@@ -77,6 +83,14 @@ h3,
 p,
 ul {
   margin: 0;
+}
+/* Trình duyệt mặc định in đậm 700; kiểu iPhone chỉ cần semibold cho số, medium cho tiêu đề bảng. */
+b,
+strong {
+  font-weight: 600;
+}
+th {
+  font-weight: 500;
 }
 ul {
   padding: 0;
@@ -166,7 +180,7 @@ a {
   text-overflow: ellipsis;
 }
 .brand {
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 .top .brand {
@@ -197,7 +211,7 @@ a {
   border-radius: 50%;
   background: var(--grad-primary);
   color: #fff;
-  font-weight: 600;
+  font-weight: 500;
 }
 .who-name {
   display: none;
@@ -210,9 +224,9 @@ a {
   padding: 24px 20px calc(88px + env(safe-area-inset-bottom));
 }
 .page-title {
-  font-size: clamp(1.625rem, 2vw + 1rem, 2.125rem);
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: clamp(1.75rem, 2vw + 1rem, 2.125rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
   line-height: 1.2;
 }
 h2 {
@@ -255,7 +269,7 @@ h3 {
   border-radius: 14px;
   background: #fff;
   color: var(--navy);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 .rail-item {
@@ -277,7 +291,7 @@ h3 {
 .rail-item[aria-current='page'] {
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
-  font-weight: 600;
+  font-weight: 500;
 }
 .rail-item:focus-visible {
   outline: 2px solid #fff;
@@ -315,7 +329,7 @@ h3 {
 .tabbar button[aria-current='page'] {
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
-  font-weight: 600;
+  font-weight: 500;
 }
 .tabbar button:focus-visible {
   outline: 2px solid #fff;
@@ -435,7 +449,7 @@ textarea::placeholder {
 }
 .field > span {
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 400;
 }
 .check {
   display: flex;
@@ -560,7 +574,7 @@ textarea::placeholder {
   margin-bottom: 16px;
 }
 .editor input:first-child {
-  font-weight: 600;
+  font-weight: 500;
   font-size: 1.125rem;
 }
 .note-grid {
@@ -819,7 +833,7 @@ progress::-moz-progress-bar {
   background: var(--btn);
 }
 .hint {
-  font-weight: 600;
+  font-weight: 500;
 }
 .ask,
 .reply {
@@ -828,7 +842,7 @@ progress::-moz-progress-bar {
   border-radius: 980px;
   background: var(--line);
   font-size: 1.25rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 .reply {
   background: var(--ok-bg);
@@ -853,7 +867,7 @@ progress::-moz-progress-bar {
   border-radius: var(--r);
   background: var(--card);
   font-size: 1.375rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 .opt .pic {
   font-size: 2rem;
@@ -895,7 +909,7 @@ progress::-moz-progress-bar {
 }
 .big {
   font-size: 1.375rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .quiz-end {
   justify-items: center;
@@ -979,7 +993,7 @@ progress::-moz-progress-bar {
 }
 .room-name {
   font-size: 1.375rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .room-items {
   display: flex;
@@ -1033,7 +1047,7 @@ progress::-moz-progress-bar {
 }
 .v-word .text {
   font-size: 2.75rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 .v-listen {
@@ -1322,7 +1336,7 @@ progress::-moz-progress-bar {
   border-radius: 980px;
   background: var(--bg);
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 .timer {
   font-variant-numeric: tabular-nums;
@@ -1354,7 +1368,7 @@ progress::-moz-progress-bar {
 }
 .bubble > p:first-child {
   font-size: 1.375rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.3;
 }
 .exam-status {
@@ -1371,7 +1385,7 @@ progress::-moz-progress-bar {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .mic-dot {
   width: 14px;
@@ -1439,7 +1453,7 @@ progress::-moz-progress-bar {
 }
 .exam-rows .mark {
   width: 1.5em;
-  font-weight: 700;
+  font-weight: 600;
 }
 .ok-row .mark {
   color: var(--ok);
@@ -1806,7 +1820,7 @@ textarea:focus {
   height: 72px;
   border-radius: var(--r-sm);
   background: var(--line);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-2);
 }
 .viewer {
@@ -1884,7 +1898,7 @@ textarea:focus {
   padding: 2px 0;
   text-align: center;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-2);
 }
 .cal-day {
@@ -2216,7 +2230,7 @@ textarea:focus {
 .today-sub {
   margin: 12px 0 4px;
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-2);
 }
 .today-list {
@@ -2264,7 +2278,7 @@ textarea:focus {
   background: var(--tint-orange);
   color: var(--fg);
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
   vertical-align: 2px;
 }
 .chips-label {
@@ -2771,7 +2785,7 @@ textarea:focus {
   text-align: right;
 }
 .rp-cat[aria-expanded='true'] {
-  font-weight: 600;
+  font-weight: 500;
 }
 .rp-items {
   display: grid;
@@ -2992,7 +3006,7 @@ textarea:focus {
 }
 .field > label {
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 400;
 }
 .gold-sell {
   display: grid;
@@ -3004,7 +3018,7 @@ textarea:focus {
 }
 .gold-sell legend {
   padding: 0 6px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .btn-plain.danger {
   color: var(--bad);
@@ -3025,4 +3039,125 @@ textarea:focus {
 .gold-card-row h3 {
   font-size: 0.9375rem;
   font-weight: 600;
+}
+
+/* =====================================================================
+   Phong cách iPhone: thanh tab trong mờ, cột bên sáng, nút phẳng,
+   ô chọn kiểu iOS. Đặt cuối file để thắng các lớp phía trên.
+   ===================================================================== */
+.top {
+  border-bottom: 0.5px solid var(--sep);
+}
+.card {
+  border: 0;
+  box-shadow: none;
+}
+.btn-primary,
+.btn-primary:hover:not(:disabled) {
+  background: var(--btn);
+  box-shadow: none;
+  filter: none;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--btn-hover);
+}
+.btn-secondary {
+  border: 0;
+  background: var(--tint-btn);
+  color: var(--link);
+}
+.avatar {
+  background: var(--btn);
+}
+
+/* Ô chọn: nền xám, mục đang chọn nổi lên như UISegmentedControl */
+.seg {
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--fill);
+  box-shadow: none;
+}
+.seg button {
+  border-radius: 8px;
+  color: var(--fg);
+}
+.seg button[aria-pressed='true'] {
+  background: var(--card);
+  color: var(--fg);
+  font-weight: 600;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+:root[data-theme='dark'] .seg button[aria-pressed='true'] {
+  background: #636366;
+}
+.chips button {
+  background: var(--fill);
+}
+.chips button[aria-pressed='true'] {
+  background: var(--btn);
+  color: #fff;
+}
+
+/* Thanh tab dưới: trong mờ, đường kẻ mảnh, mục đang chọn tô màu xanh */
+.tabbar {
+  padding-top: 4px;
+  border-radius: 0;
+  border-top: 0.5px solid var(--sep);
+  background: var(--glass);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: none;
+}
+.tabbar button {
+  color: var(--fg-2);
+}
+.tabbar button[aria-current='page'] {
+  background: none;
+  color: var(--link);
+}
+.tabbar button:focus-visible,
+.rail-item:focus-visible {
+  outline-color: var(--btn);
+}
+
+/* Cột bên trên máy tính: kiểu sidebar của iPad/Mac */
+@media (min-width: 860px) {
+  .rail {
+    border-radius: 0;
+    border-right: 0.5px solid var(--sep);
+    background: var(--card);
+  }
+}
+.rail-logo {
+  background: var(--btn);
+  color: #fff;
+}
+.rail-item {
+  color: var(--fg-2);
+}
+.rail-item:hover {
+  background: var(--fill);
+  color: var(--fg);
+}
+.rail-item[aria-current='page'] {
+  background: var(--tint-btn);
+  color: var(--link);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tabbar {
+    background: var(--card);
+    backdrop-filter: none;
+  }
+}
+
+/* Đăng nhập: nền nhóm iOS, thẻ trắng phẳng */
+.auth {
+  background: var(--bg);
+}
+.auth-card {
+  box-shadow: none;
+}
+/* Dòng danh sách: tên dòng medium như bảng iOS, số tiền giữ semibold */
+.tx-main strong {
+  font-weight: 500;
 }

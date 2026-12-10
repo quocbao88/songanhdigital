@@ -3,7 +3,7 @@ import {SESSION_COOKIE, SESSION_TTL, hashPassword, newToken, readCookie, session
 import {events, icsFeed, icsManage} from './calendar';
 import {digestApi, scheduled} from './digest';
 import {glanceApi} from './glance';
-import {applyRules, budgets, ruleFromTx, txExport, txRules} from './finance';
+import {applyRules, budgets, ruleFromTx, txExport, txReport, txRules} from './finance';
 import {shop} from './shop';
 import {
   HttpError,
@@ -307,6 +307,7 @@ async function money(req: Request, env: Env, u: User, parts: string[]) {
   const id = parts[1];
   const m = req.method;
   if (m === 'GET' && id === 'export') return txExport(req, env, u);
+  if (m === 'GET' && id === 'report') return txReport(req, env, u);
   if (m === 'GET' && !id) {
     const space = MONEY_SCOPE;
     const month = new URL(req.url).searchParams.get('month') ?? '';

@@ -2,7 +2,7 @@ import {useCallback, useEffect, useMemo, useState} from 'react';
 import {api, fmtDate} from '../api';
 import {speaking, type Word} from './data';
 import {modules, type Module, type Question} from './modules';
-import {canSpeak, speak} from './speech';
+import {canSpeak, isIOS, speak} from './speech';
 import {Visual} from './Visual';
 import {SceneTask} from './Scene';
 import {Exam} from './Exam';
@@ -272,7 +272,20 @@ export function Learn() {
         </h1>
         <p>Theo đề cương cuối học kỳ I, năm học 2026–2027. Mỗi bài 10 câu, máy đọc to câu hỏi và câu trả lời. Có bài thi thử nói với cô 5 phút.</p>
       </section>
-      {!canSpeak() && <p className="error">Trình duyệt này không đọc to được. Hãy dùng Chrome, Edge hoặc Safari.</p>}
+      {canSpeak() ? (
+        <div className="sound-check">
+          <button type="button" className="btn btn-secondary small" onClick={() => speak('Hello! Can you hear me?')}>
+            🔊 Thử loa
+          </button>
+          <span className="muted small-text">
+            {isIOS()
+              ? 'Không nghe thấy? Tắt chế độ Im lặng của iPhone/iPad (công tắc hoặc nút Tác vụ bên cạnh máy) rồi tăng âm lượng.'
+              : 'Không nghe thấy? Kiểm tra âm lượng và loa của máy.'}
+          </span>
+        </div>
+      ) : (
+        <p className="error">Trình duyệt này không đọc to được. Hãy dùng Chrome, Edge hoặc Safari.</p>
+      )}
 
       {groups.map(([g, ms]) => (
         <section key={g}>

@@ -1,4 +1,13 @@
-/** Đọc to tiếng Anh bằng giọng có sẵn của máy (Web Speech API): miễn phí, không cần mạng ở hầu hết thiết bị. */
+/** Đọc to tiếng Anh bằng giọng có sẵn của máy (Web Speech API): miễn phí, không cần mạng ở hầu hết thiết bị.
+ *
+ * Những chỗ làm máy im lặng mà phần dưới xử lý:
+ * - iPhone/iPad chỉ cho đọc sau khi trang đã đọc một lần ngay trong lần chạm của người dùng
+ *   (câu hỏi tự đọc khi sang câu mới không phải lần chạm), nên lần chạm đầu tiên mở khóa giọng đọc.
+ * - iPhone để im lặng (công tắc/nút Tác vụ) thì giọng đọc cũng im: lần chạm đầu phát một đoạn âm thanh
+ *   câm để trang được dùng loa như khi phát nhạc; trang Học vẫn nhắc tắt chế độ im lặng.
+ * - Sau khi chuyển sang app khác rồi quay lại, Safari/Chrome có thể kẹt ở trạng thái tạm dừng: gọi resume().
+ * - Chrome có lúc bỏ câu đọc ngay sau cancel(), và dọn mất câu đang đọc nếu không còn ai giữ:
+ *   giữ tham chiếu, và chưa bắt đầu sau 1 giây thì đọc lại một lần. */
 
 let voice: SpeechSynthesisVoice | null = null;
 
@@ -8,41 +17,106 @@ function chooseVoice() {
   // Ưu tiên giọng tự nhiên (Edge/Chrome/Safari), rồi tới en-US / en-GB bất kỳ.
   voice =
     en.find((v) => /natural|samantha|aria|jenny|google us/i.test(v.name)) ??
-    en.find((v) => v.lang === 'en-US') ??
-    en.find((v) => v.lang === 'en-GB') ??
+    en.find((v) => norm(v.lang) === 'en-US') ??
+    en.find((v) => norm(v.lang) === 'en-GB') ??
     en[0] ??
     null;
 }
-
-if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-  chooseVoice();
-  window.speechSynthesis.addEventListener?.('voiceschanged', chooseVoice);
-}
+// Android có máy báo 'en_US'.
+const norm = (lang: string) => lang.replace('_', '-');
 
 export const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
 
-export function speak(text: string, rate = 0.85) {
-  if (!canSpeak()) return;
-  const synth = window.speechSynthesis;
-  synth.cancel();
+export const isIOS = () =>
+  typeof navigator !== 'undefined' && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
+/** 0,2 giây âm thanh câm (WAV 8 kHz, 8 bit). */
+function silence(): string {
+  const n = 1600;
+  const b = new DataView(new ArrayBuffer(44 + n));
+  const str = (o: number, t: string) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  str(0, 'RIFF');
+  b.setUint32(4, 36 + n, true);
+  str(8, 'WAVEfmt ');
+  b.setUint32(16, 16, true);
+  b.setUint16(20, 1, true);
+  b.setUint16(22, 1, true);
+  b.setUint32(24, 8000, true);
+  b.setUint32(28, 8000, true);
+  b.setUint16(32, 1, true);
+  b.setUint16(34, 8, true);
+  str(36, 'data');
+  b.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) b.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([b.buffer], {type: 'audio/wav'}));
+}
+
+let unlocked = false;
+/** Gọi trong một lần chạm/bấm của người dùng. */
+export function unlockSpeech() {
+  if (unlocked || !canSpeak()) return;
+  unlocked = true;
+  const u = new SpeechSynthesisUtterance(' ');
+  u.volume = 0;
+  window.speechSynthesis.speak(u);
+  if (isIOS()) {
+    const a = new Audio(silence());
+    a.setAttribute('playsinline', '');
+    a.play().catch(() => {});
+  }
+}
+
+if (canSpeak()) {
+  chooseVoice();
+  window.speechSynthesis.addEventListener?.('voiceschanged', chooseVoice);
+  for (const ev of ['pointerdown', 'keydown'] as const) document.addEventListener(ev, unlockSpeech, {capture: true, once: true});
+}
+
+// Giữ câu đang đọc để trình duyệt không dọn mất giữa chừng.
+const keep = new Set<SpeechSynthesisUtterance>();
+let talking: SpeechSynthesisUtterance | null = null;
+
+function utter(text: string, rate: number) {
   // Dấu … và ’ đọc không tự nhiên: thay bằng khoảng lặng ngắn và dấu nháy thường.
   const u = new SpeechSynthesisUtterance(text.replace(/…/g, ', ').replace(/’/g, "'"));
-  u.lang = voice?.lang ?? 'en-US';
+  if (!voice) chooseVoice();
+  u.lang = voice ? norm(voice.lang) : 'en-US';
   if (voice) u.voice = voice;
   u.rate = rate;
+  keep.add(u);
+  const drop = () => keep.delete(u);
+  u.addEventListener('end', drop);
+  u.addEventListener('error', drop);
+  return u;
+}
+
+function start(u: SpeechSynthesisUtterance) {
+  const synth = window.speechSynthesis;
+  talking = u;
+  if (synth.speaking || synth.pending) synth.cancel();
+  synth.resume();
   synth.speak(u);
+  let started = false;
+  u.addEventListener('start', () => (started = true));
+  setTimeout(() => {
+    if (started || talking !== u || synth.speaking) return;
+    synth.cancel();
+    synth.resume();
+    synth.speak(u);
+  }, 1000);
+}
+
+export function speak(text: string, rate = 0.85) {
+  if (!canSpeak()) return;
+  if (!text.trim()) return unlockSpeech();
+  start(utter(text, rate));
 }
 
 /** Đọc to và chờ đọc xong (có hạn giờ phòng khi trình duyệt không báo "đã xong"). */
 export function say(text: string, rate = 0.85): Promise<void> {
   if (!canSpeak() || !text.trim()) return Promise.resolve();
   return new Promise((resolve) => {
-    const synth = window.speechSynthesis;
-    synth.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/…/g, ', ').replace(/’/g, "'"));
-    u.lang = voice?.lang ?? 'en-US';
-    if (voice) u.voice = voice;
-    u.rate = rate;
+    const u = utter(text, rate);
     let done = false;
     const finish = () => {
       if (done) return;
@@ -50,14 +124,15 @@ export function say(text: string, rate = 0.85): Promise<void> {
       clearTimeout(timer);
       resolve();
     };
-    const timer = setTimeout(finish, 1500 + text.length * 110);
-    u.onend = finish;
-    u.onerror = finish;
-    synth.speak(u);
+    const timer = setTimeout(finish, 2500 + text.length * 110);
+    u.addEventListener('end', finish);
+    u.addEventListener('error', finish);
+    start(u);
   });
 }
 
 export function hush() {
+  talking = null;
   if (canSpeak()) window.speechSynthesis.cancel();
 }
 

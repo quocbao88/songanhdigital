@@ -2357,6 +2357,28 @@ textarea:focus {
 .glance.n2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+/* 4 ô: 2×2 trên điện thoại, một hàng trên màn hình rộng. */
+.glance.n4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 720px) {
+  .glance.n4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.glance-tile.t-fuel {
+  background: linear-gradient(160deg, var(--tint-green), transparent 70%), var(--card);
+}
+/* Xăng tăng là bất lợi: đỏ; giảm: xanh. */
+.delta.fuel-up {
+  color: var(--bad);
+}
+.delta.fuel-down {
+  color: var(--ok);
+}
+.g-strong {
+  font-weight: 600;
+}
 .glance.is-loading {
   height: 96px;
   border-radius: var(--r);
@@ -2881,4 +2903,126 @@ textarea:focus {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+}
+
+/* ---------- Sổ vàng ---------- */
+:root {
+  --gold-bg: linear-gradient(135deg, rgba(250, 196, 60, 0.28) 0%, rgba(250, 196, 60, 0.1) 100%);
+  --gold-line: rgba(196, 140, 10, 0.35);
+}
+:root[data-theme='dark'] {
+  --gold-bg: linear-gradient(135deg, rgba(250, 196, 60, 0.2) 0%, rgba(250, 196, 60, 0.06) 100%);
+  --gold-line: rgba(250, 196, 60, 0.3);
+}
+.gold {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.gold-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (min-width: 720px) {
+  .gold .gold-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.gold-tiles > div {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--gold-line);
+  background: var(--gold-bg);
+}
+.gold-tiles span {
+  font-size: 0.8125rem;
+  color: var(--fg-2);
+}
+.gold-tiles strong {
+  font-size: clamp(1.0625rem, 1.4vw + 0.75rem, 1.375rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.gold-tiles em {
+  font-style: normal;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.gold-gain {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.gold-silver .field {
+  flex: 1 1 180px;
+}
+.gold-silver {
+  align-items: end;
+}
+.file-btn {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.file-btn input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.file-btn:focus-within {
+  outline: 2px solid var(--btn);
+  outline-offset: 2px;
+}
+.gold-price {
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+.gold-price input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.gold-price .btn {
+  flex: none;
+  white-space: nowrap;
+}
+.field > label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.gold-sell {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+.gold-sell legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+.btn-plain.danger {
+  color: var(--bad);
+}
+.gold-table td {
+  white-space: nowrap;
+}
+.gold-val {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  text-align: right;
+}
+.gold-card-row {
+  display: grid;
+  gap: 8px;
+}
+.gold-card-row h3 {
+  font-size: 0.9375rem;
+  font-weight: 600;
 }

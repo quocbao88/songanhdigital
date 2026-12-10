@@ -3,6 +3,7 @@ import {SESSION_COOKIE, SESSION_TTL, hashPassword, newToken, readCookie, session
 import {events, icsFeed, icsManage} from './calendar';
 import {digestApi, scheduled} from './digest';
 import {glanceApi} from './glance';
+import {goldApi} from './gold';
 import {applyRules, budgets, ruleFromTx, txExport, txReport, txRules} from './finance';
 import {shop} from './shop';
 import {
@@ -427,7 +428,7 @@ async function docs(req: Request, env: Env, u: User, parts: string[]) {
       ]);
       const r = await env.DB.prepare(
         `SELECT f.id, f.name, f.type, f.size, f.chunks, f.created_at, u.display_name AS by_name FROM files f LEFT JOIN users u ON u.id = f.created_by
-         WHERE f.complete = 1 AND f.note_id IS NULL AND f.tx_id IS NULL AND f.scope = ? AND ${VISIBLE('f.')} ORDER BY f.created_at DESC`,
+         WHERE f.complete = 1 AND f.note_id IS NULL AND f.tx_id IS NULL AND f.gold_id IS NULL AND f.scope = ? AND ${VISIBLE('f.')} ORDER BY f.created_at DESC`,
       )
         .bind(space, u.id)
         .all();
@@ -441,7 +442,15 @@ async function docs(req: Request, env: Env, u: User, parts: string[]) {
       // Ảnh của ghi chú: theo không gian của ghi chú đó.
       const noteId = intOrNull(b.note_id, 'ghi chú', 1);
       const txId = intOrNull(b.tx_id, 'khoản thu chi', 1);
+      const goldId = noteId === null && txId === null ? intOrNull(b.gold_id, 'lần tích lũy vàng', 1) : null;
       let scope = scopeOf(b.space);
+      if (goldId !== null) {
+        // Ảnh sổ vàng: chỉ người lớn, nằm trong sổ chung.
+        needAdult(u);
+        if (!type.startsWith('image/')) throw new HttpError(400, 'Chỉ gắn được ảnh');
+        if (!(await env.DB.prepare('SELECT 1 FROM gold_lots WHERE id = ?').bind(goldId).first())) throw new HttpError(404, 'Không tìm thấy lần tích lũy này');
+        scope = MONEY_SCOPE;
+      }
       if (noteId !== null || txId !== null) {
         if (!type.startsWith('image/')) throw new HttpError(400, 'Chỉ gắn được ảnh');
         const owner = noteId !== null
@@ -450,16 +459,18 @@ async function docs(req: Request, env: Env, u: User, parts: string[]) {
         if (!owner) throw new HttpError(404, noteId !== null ? 'Không tìm thấy ghi chú' : 'Không tìm thấy khoản thu chi');
         scope = owner.scope;
       }
-      const r = await env.DB.prepare('INSERT INTO files (name, type, size, chunks, created_by, created_at, scope, owner_id, note_id, tx_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id')
-        .bind(str(b.name, 200, 'tên file', 1), type, size, chunks, u.id, now(), scope, u.id, noteId, noteId === null ? txId : null)
+      const r = await env.DB.prepare('INSERT INTO files (name, type, size, chunks, created_by, created_at, scope, owner_id, note_id, tx_id, gold_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id')
+        .bind(str(b.name, 200, 'tên file', 1), type, size, chunks, u.id, now(), scope, u.id, noteId, noteId === null ? txId : null, goldId)
         .first<number>('id');
       return json({id: r}, 201);
     }
     const fid = int(id, 'id', 1);
-    const file = await env.DB.prepare(`SELECT id, name, type, size, chunks, complete FROM files WHERE id = ? AND ${VISIBLE()}`)
+    const file = await env.DB.prepare(`SELECT id, name, type, size, chunks, complete, tx_id, gold_id FROM files WHERE id = ? AND ${VISIBLE()}`)
       .bind(fid, u.id)
-      .first<{id: number; name: string; type: string; size: number; chunks: number; complete: number}>();
+      .first<{id: number; name: string; type: string; size: number; chunks: number; complete: number; tx_id: number | null; gold_id: number | null}>();
     if (!file) throw new HttpError(404, 'Không tìm thấy file');
+    // Ảnh hóa đơn thu chi và sổ vàng: chỉ người lớn (trẻ em, khách không xem được dù biết số file).
+    if (file.tx_id !== null || file.gold_id !== null) needAdult(u);
     if (sub === 'chunks') {
       const i = int(idx, 'mảnh', 0, file.chunks - 1);
       if (m === 'PUT') {
@@ -635,6 +646,8 @@ async function api(req: Request, env: Env): Promise<Response> {
       break;
     case 'tx':
       return money(req, env, user, parts);
+    case 'gold':
+      return goldApi(req, env, user, parts);
     case 'tx-rules':
       return txRules(req, env, user, parts);
     case 'budgets':

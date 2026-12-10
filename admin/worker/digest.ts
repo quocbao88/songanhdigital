@@ -7,7 +7,7 @@ import {dueTodos, visibleEvents} from './calendar';
 import {applyRules} from './finance';
 import {HttpError, USER_COLS, body, dayVN, isAdult, json, now, todayVN, type Env, type User} from './http';
 import {cleanShop} from './shop';
-import {glance, type Glance} from './glance';
+import {fuelMain, glance, type Glance} from './glance';
 import {wmoText} from '../src/wmo';
 
 export const CRON_DAILY = '30 23 * * *'; // 6:30 sáng giờ Việt Nam
@@ -197,7 +197,12 @@ function glanceRows(g: Glance | null): string[] {
   if ('fx' in g) {
     const eur = g.fx?.data.rates.find((r) => r.code === 'EUR');
     const sjc = g.gold?.data.domestic.find((x) => x.code === 'SJC');
-    const bits = [eur?.transfer && `EUR mua CK ${eur.transfer.toLocaleString('vi-VN')} đ (${esc(g.fx!.data.source)})`, sjc && `Vàng SJC bán ${(sjc.sell / 1e6).toLocaleString('vi-VN', {maximumFractionDigits: 1})} tr/lượng`].filter(Boolean);
+    const fuel = fuelMain(g.fuel?.data);
+    const bits = [
+      eur?.transfer && `EUR mua CK ${eur.transfer.toLocaleString('vi-VN')} đ (${esc(g.fx!.data.source)})`,
+      sjc && `Vàng SJC bán ${(sjc.sell / 1e6).toLocaleString('vi-VN', {maximumFractionDigits: 1})} tr/lượng`,
+      fuel && `Xăng E10 ${fuel.r1.toLocaleString('vi-VN')} đ/lít`,
+    ].filter(Boolean);
     if (bits.length) rows.push(bits.join(' · '));
   }
   return rows;

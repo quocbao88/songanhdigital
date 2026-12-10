@@ -8,6 +8,7 @@
  * Nguồn lỗi thì trả kết quả cũ kèm cờ stale. Mỗi lần gọi tối đa 6 subrequest (giới hạn Free: 50).
  */
 import {HttpError, body, isAdult, json, now, str, todayVN, dayVN, type Env, type User} from './http';
+import {BRANDS, norm, type Board} from '../src/goldData';
 
 const UA = 'Mozilla/5.0 (compatible; SongAnhFamily/1.0; +https://admin.songanhdigital.io.vn)';
 const TIMEOUT = 5000;
@@ -200,6 +201,86 @@ async function loadGold(): Promise<Gold> {
 
 const goldOf = (env: Env, force = false) => cached(env, 'gold', 30 * 60, loadGold, force);
 
+/* ---------------- Bảng giá vàng trong nước (DOJI, SJC, PNJ, Bảo Tín Minh Châu) ---------------- */
+
+export type VnRow = {name: string; buy: number; sell: number};
+export type VnBoards = {time: string | null; source: string; url: string; boards: Partial<Record<Board, VnRow[]>>};
+const BAOMOI = 'https://baomoi.com/tien-ich-gia-vang-doji.epi';
+
+/**
+ * Báo Mới (baomoi.com) tổng hợp bảng giá của các hãng vàng; trang công khai, robots.txt cho phép.
+ * Dữ liệu nằm sẵn trong thẻ __NEXT_DATA__ của trang. Không dùng địa chỉ /_next/data/<mã build>/… vì mã build đổi mỗi lần họ cập nhật web.
+ * Giá đưa về đồng/chỉ: bảng DOJI báo theo chỉ, các bảng khác theo lượng.
+ */
+/** Phần nội dung (content) trong thẻ __NEXT_DATA__ của một trang tiện ích Báo Mới. */
+function baomoiContent(html: string): any {
+  const m = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(html);
+  if (!m) throw new Error('Không thấy dữ liệu trên trang Báo Mới');
+  return JSON.parse(m[1])?.props?.pageProps?.resp?.data?.content;
+}
+/** "10-12-2026 22:33" → "2026-12-10T22:33:00". */
+function baomoiTime(v: unknown) {
+  const t = /^(\d{2})-(\d{2})-(\d{4})\s+(\d{2}:\d{2})/.exec(String(v ?? ''));
+  return t ? `${t[3]}-${t[2]}-${t[1]}T${t[4]}:00` : null;
+}
+
+export function parseBaomoi(html: string): VnBoards {
+  const c = baomoiContent(html);
+  const boards: VnBoards['boards'] = {};
+  for (const b of c?.boards ?? []) {
+    const code = String(b?.shortName ?? '').toLowerCase() as Board;
+    if (!['sjc', 'doji', 'pnj', 'btmc'].includes(code)) continue;
+    const rows: VnRow[] = (b.entries ?? []).map((e: any) => ({name: String(e?.name ?? '').trim(), buy: Number(e?.buy) || 0, sell: Number(e?.sell) || 0})).filter((e: VnRow) => e.name && (e.buy > 0 || e.sell > 0));
+    const sorted = rows.map((r) => r.sell || r.buy).sort((x, y) => x - y);
+    const perLuong = (sorted[Math.floor(sorted.length / 2)] ?? 0) > 40e6;
+    boards[code] = perLuong ? rows.map((r) => ({...r, buy: Math.round(r.buy / 10), sell: Math.round(r.sell / 10)})) : rows;
+  }
+  const ring = boards.doji?.find((r) => norm(r.name).startsWith('nhẫn tròn 9999'));
+  if (!ring || ring.buy < 1e6 || ring.buy > 1e8 || (ring.sell && ring.sell < ring.buy)) throw new Error('Giá vàng Báo Mới không hợp lý');
+  return {time: baomoiTime(c?.lastUpdateTime), source: 'Báo Mới (baomoi.com)', url: BAOMOI, boards};
+}
+
+const loadBaomoi = async () => parseBaomoi(await (await get(BAOMOI)).text());
+export const vnBoardsOf = (env: Env, force = false) => cached(env, 'gold_vn', 30 * 60, loadBaomoi, force);
+
+/** Giá một thương hiệu trong sổ vàng (đồng/chỉ), nếu có trên bảng giá. */
+export function brandPrice(b: VnBoards | undefined, brand: string) {
+  const def = BRANDS.find((x) => norm(x.name) === norm(brand));
+  if (!b || !def?.board || !def.match) return null;
+  const row = b.boards[def.board]?.find((r) => norm(r.name).startsWith(def.match!));
+  return row ? {buy: row.buy, sell: row.sell} : null;
+}
+
+/* ---------------- Giá xăng E10 (giá bán lẻ trong nước, vùng 1 và vùng 2) ---------------- */
+
+export type FuelRow = {name: string; r1: number; r2: number};
+export type Fuel = {time: string | null; source: string; url: string; items: FuelRow[]};
+const XANG = 'https://baomoi.com/tien-ich-gia-xang-dau.epi';
+/** Dòng hiện ở ô trên trang đầu và được lưu giá chốt hằng ngày. */
+export const FUEL_MAIN = 'xăng e10 ron 95 mức 3';
+
+/** Báo Mới, trang "Giá xăng dầu trong nước": chỉ giữ xăng E10 (RON 95 mức 3, mức 5), đồng/lít, vùng 1 (thành phố lớn) và vùng 2 (vùng xa). */
+export function parseFuel(html: string): Fuel {
+  const c = baomoiContent(html);
+  const items: FuelRow[] = (c?.entries ?? [])
+    .map((e: any) => ({name: String(e?.name ?? '').trim(), r1: Number(e?.priceRegionOne) || 0, r2: Number(e?.priceRegionTwo) || 0}))
+    .filter((e: FuelRow) => e.r1 > 0 && norm(e.name).startsWith('xăng e10'));
+  const main = items.find((i) => norm(i.name) === FUEL_MAIN) ?? items[0];
+  if (!main || main.r1 < 5_000 || main.r1 > 100_000) throw new Error('Giá xăng Báo Mới không hợp lý');
+  return {time: baomoiTime(c?.lastUpdateTime), source: 'Báo Mới (baomoi.com)', url: XANG, items};
+}
+const loadFuel = async () => parseFuel(await (await get(XANG)).text());
+// Giá xăng chỉ đổi theo kỳ điều chỉnh (thường chiều thứ Năm), nên giữ 3 giờ.
+const fuelOf = (env: Env, force = false) => cached(env, 'fuel', 3 * 60 * 60, loadFuel, force);
+export const fuelMain = (f: Fuel | undefined) => f?.items.find((i) => norm(i.name) === FUEL_MAIN) ?? f?.items[0] ?? null;
+
+/** Thêm dòng nhẫn tròn DOJI vào bảng giá trong nước (đồng/lượng như các dòng khác). */
+function withDoji(g: Cached<Gold> | null, vn: VnBoards | undefined): Cached<Gold> | null {
+  const d = brandPrice(vn, 'Vàng nhẫn Doji');
+  if (!g || !d || g.data.domestic.some((x) => x.code === 'DOJI')) return g;
+  return {...g, data: {...g.data, domestic: [...g.data.domestic, {code: 'DOJI', name: 'Nhẫn tròn DOJI 9999', buy: d.buy * 10, sell: d.sell * 10}]}};
+}
+
 /* ---------------- Gộp lại ---------------- */
 
 const KINDS = ['eur_transfer', 'eur_sell', 'usd_sell', 'sjc_sell', 'ring_sell', 'xau_usd'];
@@ -209,8 +290,15 @@ export async function glance(env: Env, u: User | null, placeIdx = 0, force = fal
   const places = await getPlaces(env);
   const place = places[Math.min(Math.max(placeIdx, 0), places.length - 1)];
   const adult = !u || isAdult(u);
-  const [weather, fx, gold] = await Promise.all([weatherOf(env, place, force), adult ? fxOf(env, force) : null, adult ? goldOf(env, force) : null]);
+  const [weather, fx, pnjGold, vn, fuel] = await Promise.all([
+    weatherOf(env, place, force),
+    adult ? fxOf(env, force) : null,
+    adult ? goldOf(env, force) : null,
+    adult ? vnBoardsOf(env, force) : null,
+    adult ? fuelOf(env, force) : null,
+  ]);
   if (!adult) return {places, place: places.indexOf(place), weather};
+  const gold = withDoji(pnjGold, vn?.data);
 
   const eur = fx?.data.rates.find((r) => r.code === 'EUR');
   const usd = fx?.data.rates.find((r) => r.code === 'USD');
@@ -227,12 +315,16 @@ export async function glance(env: Env, u: User | null, placeIdx = 0, force = fal
     !gold?.stale && daily(env, 'sjc_sell', sjc?.sell),
     !gold?.stale && daily(env, 'ring_sell', ring?.sell),
     !gold?.stale && daily(env, 'xau_usd', gold?.data.world?.usd),
+    !fuel?.stale && daily(env, 'fuel_main', fuelMain(fuel?.data)?.r1),
   ].filter((s): s is D1PreparedStatement => !!s);
-  const [, hist] = await Promise.all([
+  const fuelNow = fuelMain(fuel?.data)?.r1 ?? 0;
+  const [, hist, fuelBefore] = await Promise.all([
     snaps.length ? env.DB.batch(snaps) : null,
     env.DB.prepare(`SELECT kind, date, value FROM ext_daily WHERE date >= ? AND kind IN (${KINDS.map(() => '?').join(',')}) ORDER BY date`)
       .bind(dayVN(-30), ...KINDS)
       .all<{kind: string; date: string; value: number}>(),
+    // Giá kỳ trước: giá chốt gần nhất khác giá hiện tại.
+    env.DB.prepare("SELECT value, date FROM ext_daily WHERE kind = 'fuel_main' AND value != ? ORDER BY date DESC LIMIT 1").bind(fuelNow).first<{value: number; date: string}>(),
   ]);
   // Giá chốt gần nhất trước hôm nay, để hiện tăng/giảm.
   const prev: Record<string, number> = {};
@@ -241,7 +333,7 @@ export async function glance(env: Env, u: User | null, placeIdx = 0, force = fal
     (series[h.kind] ??= []).push(h.value);
     if (h.date < today) prev[h.kind] = h.value;
   }
-  return {places, place: places.indexOf(place), weather, fx, gold, worldVnd, prev, series};
+  return {places, place: places.indexOf(place), weather, fx, gold, worldVnd, prev, series, fuel, fuelPrev: fuelBefore ?? null};
 }
 
 export type Glance = Awaited<ReturnType<typeof glance>>;

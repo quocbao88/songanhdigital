@@ -4,6 +4,7 @@ import {CATS_IN, CATS_OUT, CURRENCIES, DIGITS, money, parseAmount, thisMonth, to
 import {PhotoPick, Thumb, Viewer, type PhotoFile} from '../photos';
 import {compressImage, forgetPhoto, uploadFile} from '../shared';
 import {Budgets, exportCsv, Rules, type Sum} from './MoneyExtras';
+import {GoldBook} from './Gold';
 import {MoneyReport} from './MoneyReport';
 import {VoiceTx} from './VoiceTx';
 
@@ -53,7 +54,10 @@ export function Money() {
   const [rulesV, setRulesV] = useState(0);
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
-  const [tab, setTab] = useState<'book' | 'report'>(() => (sessionStorage.getItem('moneyTab') === 'report' ? 'report' : 'book'));
+  const [tab, setTab] = useState<'book' | 'report' | 'gold'>(() => {
+    const t = sessionStorage.getItem('moneyTab');
+    return t === 'report' || t === 'gold' ? t : 'book';
+  });
 
   const load = useCallback(async () => {
     try {
@@ -206,13 +210,14 @@ export function Money() {
     <>
       <div className="section-head">
         <h1 className="page-title">Thu chi</h1>
-        <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} aria-label="Chọn tháng" />
+        {tab !== 'gold' && <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} aria-label="Chọn tháng" />}
       </div>
       <div className="seg money-tabs no-print" role="group" aria-label="Xem">
         {(
           [
             ['book', 'Sổ thu chi'],
             ['report', 'Báo cáo'],
+            ['gold', 'Sổ vàng'],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -227,7 +232,9 @@ export function Money() {
           </button>
         ))}
       </div>
-      {tab === 'report' ? (
+      {tab === 'gold' ? (
+        <GoldBook />
+      ) : tab === 'report' ? (
         <MoneyReport month={month} />
       ) : (
         <>

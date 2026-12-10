@@ -106,8 +106,14 @@ export default function App() {
   useEffect(() => {
     loadMe();
     const lost = () => setUser(null);
+    // Trang con mở tab khác (ví dụ thẻ Sổ vàng ở trang đầu mở Thu chi): window.dispatchEvent(new CustomEvent('app:tab', {detail: 'money'})).
+    const go = (e: Event) => setTab((e as CustomEvent<Tab>).detail);
     window.addEventListener('auth:lost', lost);
-    return () => window.removeEventListener('auth:lost', lost);
+    window.addEventListener('app:tab', go);
+    return () => {
+      window.removeEventListener('auth:lost', lost);
+      window.removeEventListener('app:tab', go);
+    };
   }, [loadMe]);
 
   useEffect(() => {

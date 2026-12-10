@@ -1,6 +1,7 @@
 import {isAdult, type User} from '../api';
 import {SpaceSwitch, useSpace} from '../shared';
 import {Glance} from './Glance';
+import {GoldCard} from './Gold';
 import {Notes} from './Notes';
 import {Shop} from './Shop';
 import {Today} from './Today';
@@ -25,6 +26,7 @@ export function Home({user}: {user: User}) {
       <h1 className="page-title">Việc & ghi chú</h1>
       <Glance />
       <Today />
+      <GoldCard />
       <SpaceSwitch space={space} onChange={setSpace} />
       <Todos user={user} space={space} />
       {/* Danh sách đi chợ là chung của cả nhà; chỉ hiện ở không gian Gia đình. */}

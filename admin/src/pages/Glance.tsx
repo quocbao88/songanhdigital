@@ -1,4 +1,4 @@
-/** Dải "thông tin nhanh" ở trang đầu: thời tiết, tỷ giá EUR/VND, giá vàng. Bấm một ô để xem chi tiết. */
+/** Dải "thông tin nhanh" ở trang đầu: thời tiết, tỷ giá EUR/VND, giá vàng, giá xăng E10. Bấm một ô để xem chi tiết. */
 import {useCallback, useEffect, useState, type ReactNode} from 'react';
 import {api} from '../api';
 import {aqiLevel, wmoIcon, wmoText} from '../wmo';
@@ -13,6 +13,8 @@ type Weather = {
 type Rate = {code: string; cash: number | null; transfer: number | null; sell: number | null};
 type Fx = {source: string; url: string; time: string | null; rates: Rate[]};
 type Gold = {domestic: {code: string; name: string; buy: number; sell: number}[]; world: {usd: number; time: string | null; source?: string} | null};
+type FuelRow = {name: string; r1: number; r2: number};
+type Fuel = {time: string | null; source: string; url: string; items: FuelRow[]};
 type Data = {
   places: Place[];
   place: number;
@@ -22,8 +24,14 @@ type Data = {
   worldVnd?: number | null;
   prev?: Record<string, number>;
   series?: Record<string, number[]>;
+  fuel?: Cached<Fuel>;
+  fuelPrev?: {value: number; date: string} | null;
 };
-type Open = 'weather' | 'fx' | 'gold' | null;
+type Open = 'weather' | 'fx' | 'gold' | 'fuel' | null;
+/** Dòng xăng hiện ở ô: E10 RON 95 mức 3 (loại bán phổ biến). */
+const FUEL_MAIN = 'xăng e10 ron 95 mức 3';
+const lower = (x: string) => x.normalize('NFC').toLowerCase();
+const dmy = (d: string) => d.split('-').reverse().join('/');
 
 const vnd = (n: number) => n.toLocaleString('vi-VN', {maximumFractionDigits: 0});
 const tr = (n: number) => (n / 1e6).toLocaleString('vi-VN', {minimumFractionDigits: 1, maximumFractionDigits: 1});
@@ -97,8 +105,11 @@ export function Glance() {
   const eur = d.fx?.data.rates.find((r) => r.code === 'EUR');
   const sjc = d.gold?.data.domestic.find((g) => g.code === 'SJC');
   const pl = d.places[d.place];
+  const fuels = d.fuel?.data.items ?? [];
+  const fuel = fuels.find((f) => lower(f.name) === FUEL_MAIN) ?? fuels[0];
+  const fuelDelta = fuel && d.fuelPrev ? fuel.r1 - d.fuelPrev.value : 0;
   // Nguồn nào chưa từng lấy được (mới cài, nguồn lỗi) thì ẩn ô đó; không có ô nào thì ẩn cả dải.
-  const count = (w ? 1 : 0) + (d.fx ? 1 : 0) + (d.gold ? 1 : 0);
+  const count = (w ? 1 : 0) + (d.fx ? 1 : 0) + (d.gold ? 1 : 0) + (fuel ? 1 : 0);
   if (!count) return null;
   const toggle = (o: Open) => setOpen(open === o ? null : o);
   const tile = (id: NonNullable<Open>, label: string, children: ReactNode) => (
@@ -146,6 +157,23 @@ export function Glance() {
               <span className="g-big">{sjc ? `${tr(sjc.sell)} tr` : '—'}</span>
               <span className="g-sub">
                 bán <Delta cur={sjc?.sell} prev={d.prev?.sjc_sell} fmt={tr} />
+              </span>
+            </>,
+          )}
+        {fuel &&
+          tile(
+            'fuel',
+            `${fuel.name}: ${vnd(fuel.r1)} đồng một lít${fuelDelta ? `, ${fuelDelta > 0 ? 'tăng' : 'giảm'} ${vnd(Math.abs(fuelDelta))} so với kỳ trước` : ''}. Xem chi tiết`,
+            <>
+              <span className="g-label">Xăng E10 RON95</span>
+              <span className="g-big">{vnd(fuel.r1)}</span>
+              <span className="g-sub">
+                đ/lít{' '}
+                {fuelDelta !== 0 && (
+                  <span className={`delta ${fuelDelta > 0 ? 'fuel-up' : 'fuel-down'}`} aria-hidden="true">
+                    {fuelDelta > 0 ? '▲' : '▼'} {vnd(Math.abs(fuelDelta))}
+                  </span>
+                )}
               </span>
             </>,
           )}
@@ -243,6 +271,53 @@ export function Glance() {
           </>
         )}
 
+        {open === 'fuel' && d.fuel && (
+          <>
+            <table className="g-table">
+              <caption className="sr-only">Giá bán lẻ xăng E10, đồng một lít</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Đ/lít</th>
+                  <th scope="col">Vùng 1</th>
+                  <th scope="col">Vùng 2</th>
+                </tr>
+              </thead>
+              <tbody>
+                {fuels.map((f) => (
+                  <tr key={f.name}>
+                    <th scope="row">{f.name}</th>
+                    <td className={f === fuel ? 'g-strong' : ''}>{vnd(f.r1)}</td>
+                    <td>{f.r2 ? vnd(f.r2) : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="small-text">
+              {d.fuel.data.time && (
+                <>
+                  Kỳ điều chỉnh {d.fuel.data.time.slice(11, 16)} {dmy(d.fuel.data.time.slice(0, 10))}.{' '}
+                </>
+              )}
+              {fuel && d.fuelPrev && fuelDelta !== 0 && (
+                <span className={`delta ${fuelDelta > 0 ? 'fuel-up' : 'fuel-down'}`}>
+                  {fuel.name} {fuelDelta > 0 ? 'tăng' : 'giảm'} {vnd(Math.abs(fuelDelta))} đ so với kỳ trước ({vnd(d.fuelPrev.value)} đ).
+                </span>
+              )}
+            </p>
+            <p className="muted small-text">Vùng 1: các thành phố lớn, vùng thuận lợi; vùng 2: vùng xa kho, giá cao hơn chút.</p>
+            <Updated
+              c={d.fuel}
+              src={
+                <>
+                  Nguồn:{' '}
+                  <a href={d.fuel.data.url} target="_blank" rel="noreferrer">
+                    Báo Mới
+                  </a>
+                </>
+              }
+            />
+          </>
+        )}
         {open === 'gold' && d.gold && (
           <>
             <table className="g-table">
@@ -291,6 +366,14 @@ export function Glance() {
                     PNJ
                   </a>
                   ,{' '}
+                  {d.gold.data.domestic.some((g) => g.code === 'DOJI') && (
+                    <>
+                      <a href="https://baomoi.com/tien-ich-gia-vang-doji.epi" target="_blank" rel="noreferrer">
+                        Báo Mới
+                      </a>{' '}
+                      (DOJI),{' '}
+                    </>
+                  )}
                   {d.gold.data.world?.source && !d.gold.data.world.source.startsWith('gold-api') ? (
                     d.gold.data.world.source
                   ) : (

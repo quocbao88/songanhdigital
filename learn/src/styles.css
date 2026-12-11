@@ -1537,3 +1537,285 @@ textarea:focus {
   font-size: 0.9375rem;
   padding: 0 4px;
 }
+
+/* ---------- Hình minh họa môn Toán, Tiếng Việt ---------- */
+.v-expr {
+  font-size: clamp(2rem, 9vw, 3rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+.v-img {
+  display: block;
+  width: min(220px, 60vw);
+  height: auto;
+  margin: 0 auto;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.v-img.wide {
+  width: min(340px, 86vw);
+}
+.v-groups,
+.v-two {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  font-size: 2rem;
+  line-height: 1.2;
+}
+.v-groups .grp {
+  padding: 4px 10px;
+  border-radius: var(--r-sm);
+  background: var(--fill);
+  letter-spacing: 0.08em;
+}
+.v-groups .grp.gone {
+  text-decoration: line-through;
+  text-decoration-thickness: 3px;
+  text-decoration-color: var(--bad);
+  opacity: 0.75;
+}
+.v-two {
+  flex-direction: column;
+  align-items: flex-start;
+  width: fit-content;
+  margin: 0 auto;
+  letter-spacing: 0.25em;
+}
+.v-tens {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  max-width: 420px;
+  margin: 0 auto;
+}
+.v-tens .bundle,
+.v-tens .stick {
+  display: inline-block;
+  height: 64px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(90deg, #f2a516 0 4px, #c97c00 4px 5px);
+}
+.v-tens .bundle {
+  width: 50px;
+  box-shadow: inset 0 26px 0 -22px #e8453c;
+}
+.v-tens .stick {
+  width: 5px;
+  background: #f2a516;
+}
+.v-bars {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 460px);
+  margin: 0 auto;
+  padding-bottom: 6px;
+}
+.bar-row {
+  display: grid;
+  grid-template-columns: 1.5em 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.bar-row .bar {
+  display: block;
+  height: 22px;
+  border-radius: 4px;
+}
+.v-bars .ruler {
+  position: relative;
+  height: 30px;
+  margin-left: calc(1.5em + 8px);
+  border-top: 2px solid var(--fg);
+}
+.v-bars .ruler span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  padding-top: 8px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.v-bars .ruler span::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1px;
+  height: 7px;
+  background: var(--fg);
+}
+.v-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  font-size: 2rem;
+  font-weight: 700;
+}
+.v-row > span {
+  display: grid;
+  place-items: center;
+  min-width: 52px;
+  min-height: 52px;
+  padding: 0 6px;
+  border-radius: var(--r-sm);
+  background: var(--fill);
+}
+.v-row small {
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.v-row.vertical {
+  flex-direction: column;
+  align-items: center;
+}
+.v-balances {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+.v-balance {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-bottom: 4px solid var(--fg-2);
+  font-size: 2rem;
+}
+.v-balance .pan {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.v-balance b {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--fg);
+  color: var(--card);
+  font-size: 1.375rem;
+}
+.v-balance .eq {
+  color: var(--fg-2);
+  font-weight: 700;
+}
+.v-grid {
+  display: grid;
+  gap: 4px;
+  width: min(260px, 70vw);
+  margin: 0 auto;
+}
+.v-grid span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  background: var(--fill);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.v-grid span.hole,
+.v-pyramid span.hole {
+  background: var(--tint-orange);
+  outline: 2px dashed var(--warn);
+}
+.v-pyramid {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+.v-pyramid div {
+  display: flex;
+  gap: 4px;
+}
+.v-pyramid span {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 44px;
+  border-radius: 8px;
+  background: var(--fill);
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+.v-cal {
+  display: grid;
+  justify-items: center;
+  width: 150px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fff;
+  color: #1d2433;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.v-cal .m {
+  width: 100%;
+  padding: 4px;
+  background: #e8453c;
+  color: #fff;
+  text-align: center;
+  font-weight: 600;
+}
+.v-cal b {
+  font-size: 3.5rem;
+  line-height: 1.2;
+}
+.v-cal .w {
+  padding-bottom: 8px;
+  font-weight: 600;
+}
+.v-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 1.75rem;
+  font-weight: 600;
+  text-align: center;
+}
+.v-text.big {
+  font-size: clamp(2.25rem, 11vw, 3.5rem);
+}
+.v-text .pic {
+  font-size: 3rem;
+}
+.v-passage {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 14px 16px;
+  border-radius: var(--r-sm);
+  background: var(--fill);
+  font-size: 1.25rem;
+  line-height: 1.7;
+}
+.v-passage h3 {
+  margin: 0 0 6px;
+  text-align: center;
+}
+.v-passage p {
+  margin: 0;
+}
+.mod.locked {
+  opacity: 0.6;
+}
+.mod.locked .name {
+  color: var(--fg-2);
+}
+.opt img {
+  max-width: 100%;
+}
+.order,
+.fill {
+  width: 100%;
+}

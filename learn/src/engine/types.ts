@@ -23,21 +23,19 @@ export type Visual =
   | {kind: 'place'; demo: {item: Item; place: Place}; task: {item: Item; place: Place}}
   /* ---- Toán ---- */
   | {kind: 'expr'; text: string}
+  | {kind: 'img'; src: string; alt: string; wide?: boolean}
   | {kind: 'groups'; pic: string; a: number; b: number; op: '+' | '-'}
+  | {kind: 'two'; left: {pic: string; n: number}; right: {pic: string; n: number}}
   | {kind: 'tens'; tens: number; ones: number}
-  | {kind: 'shapes'; items: Shape[]}
-  | {kind: 'clock'; h: number; m?: number}
-  | {kind: 'ruler'; cm: number; pic?: string}
-  | {kind: 'row'; items: string[]}
-  | {kind: 'balance'; left: string[]; right: string[]}
+  | {kind: 'bars'; items: {label: string; cm: number; color: string}[]; ruler?: boolean}
+  | {kind: 'row'; items: string[]; vertical?: boolean; labels?: string[]}
+  | {kind: 'balance'; pans: {left: string[]; right: string[]}[]}
   | {kind: 'grid'; cells: (string | null)[]; cols: number}
   | {kind: 'pyramid'; rows: (number | null)[][]}
-  | {kind: 'calendar'; month: number; year: number; mark?: number}
+  | {kind: 'calpage'; weekday: string; day: number; month: number}
   /* ---- Tiếng Việt ---- */
   | {kind: 'text'; text: string; pic?: string; big?: boolean}
   | {kind: 'passage'; title: string; text: string};
-
-export type Shape = {s: 'square' | 'circle' | 'triangle' | 'rect' | 'cube' | 'box' | 'cylinder' | 'sphere'; color?: string};
 
 export type Option = {text?: string; pic?: string; img?: string};
 
@@ -85,6 +83,8 @@ export type Module = {
   exam?: boolean;
   /** Bài có màn hình riêng (đề thi, luyện đọc…) */
   view?: string;
+  /** Khóa tới khi bài này (cùng môn) đạt 2 sao */
+  needs?: string;
 };
 
 export type Subject = {

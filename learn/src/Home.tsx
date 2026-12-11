@@ -76,7 +76,7 @@ function ModulePage({s, m, record, onBack}: {s: Subject; m: Module; record: Reco
 /* ---------- Nhiệm vụ hôm nay ---------- */
 function suggestFor(s: Subject, best: Map<string, number>, doneToday: Set<string>, semester: 1 | 2): Suggest[] {
   if (s.daily) return s.daily({best: new Map([...best].filter(([k]) => k.startsWith(`${s.id}:`)).map(([k, v]) => [k.slice(s.id.length + 1), v])), doneToday, semester});
-  const list = s.modules.filter((m) => (m.semester ?? 1) === semester && (m.make || m.view) && !m.exam && !m.speaking);
+  const list = s.modules.filter((m) => (!m.semester || m.semester === semester) && (m.make || m.view) && !m.exam && !m.speaking);
   const fresh = list.find((m) => (best.get(`${s.id}:${m.id}`) ?? 0) < 2 && !doneToday.has(`${s.id}:${m.id}`));
   const m = fresh ?? list.find((x) => doneToday.has(`${s.id}:${x.id}`)) ?? list[0];
   return m ? [{module: m, why: fresh ? 'Bài con chưa được 2 sao' : 'Ôn lại cho nhớ'}] : [];
@@ -224,7 +224,7 @@ export function Home({user}: {user: User}) {
   if (open && open !== 'review') return <ModulePage s={open.s} m={open.m} record={P.record} onBack={() => setOpen(null)} />;
 
   const s = subjectById(subj);
-  const mods = s.modules.filter((m) => (m.semester ?? 1) === sem);
+  const mods = s.modules.filter((m) => !m.semester || m.semester === sem);
   const groups = [...new Map(mods.map((m) => [m.group, mods.filter((x) => x.group === m.group)])).entries()];
   const recent = (P.data?.results ?? []).slice(0, 12);
 
@@ -282,17 +282,20 @@ export function Home({user}: {user: User}) {
         <section key={g}>
           <h2 className="group-title">{g}</h2>
           <ul className="mods">
-            {ms.map((m) => (
-              <li key={m.id}>
-                <button className="mod" onClick={() => go(s, m)}>
-                  <span className="icon" aria-hidden="true">
-                    {m.icon}
-                  </span>
-                  <span className="name">{m.title}</span>
-                  {!m.speaking && <Stars n={best.get(`${s.id}:${m.id}`) ?? 0} />}
-                </button>
-              </li>
-            ))}
+            {ms.map((m) => {
+              const locked = !!m.needs && (best.get(`${s.id}:${m.needs}`) ?? 0) < 2;
+              return (
+                <li key={m.id}>
+                  <button className={`mod${locked ? ' locked' : ''}`} onClick={() => go(s, m)} disabled={locked}>
+                    <span className="icon" aria-hidden="true">
+                      {locked ? '🔒' : m.icon}
+                    </span>
+                    <span className="name">{m.title}</span>
+                    {locked ? <span className="muted small-text">Đạt 2 sao cấp trước để mở</span> : !m.speaking && <Stars n={best.get(`${s.id}:${m.id}`) ?? 0} />}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </section>
       ))}

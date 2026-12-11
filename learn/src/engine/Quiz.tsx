@@ -96,7 +96,7 @@ function FillInput({inp, done, onSubmit}: {inp: Extract<Input, {kind: 'fill'}>; 
 /** Đáp án đúng viết thành chữ (để báo khi bé sai). */
 export function rightText(q: Question): string {
   if (q.input?.kind === 'order') return q.input.tokens.join(q.input.join);
-  if (q.input?.kind === 'fill') return `${q.input.before ?? ''}${q.input.answer}${q.input.after ?? ''}`.trim();
+  if (q.input?.kind === 'fill') return [q.input.before, q.input.answer, q.input.after].filter(Boolean).join(' ');
   const o = q.options[q.answer];
   return o?.text ?? o?.pic ?? '';
 }

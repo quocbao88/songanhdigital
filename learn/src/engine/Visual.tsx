@@ -139,7 +139,134 @@ export function Visual({v}: {v: V}) {
     case 'find':
     case 'place':
       return null;
-    default:
-      return null;
+    /* ---------- Toán ---------- */
+    case 'expr':
+      return <div className="v-expr">{v.text}</div>;
+    case 'img':
+      return <img className={`v-img${v.wide ? ' wide' : ''}`} src={v.src} alt={v.alt} draggable={false} />;
+    case 'groups':
+      return (
+        <div className="v-groups" aria-hidden="true">
+          <span className="grp">{Array.from({length: v.a}, () => v.pic).join('')}</span>
+          <b>{v.op === '+' ? '+' : '−'}</b>
+          <span className={`grp${v.op === '-' ? ' gone' : ''}`}>{Array.from({length: v.b}, () => v.pic).join('')}</span>
+        </div>
+      );
+    case 'two':
+      return (
+        <div className="v-two" aria-hidden="true">
+          <span>{Array.from({length: v.left.n}, () => v.left.pic).join('')}</span>
+          <span>{Array.from({length: v.right.n}, () => v.right.pic).join('')}</span>
+        </div>
+      );
+    case 'tens':
+      return (
+        <div className="v-tens" aria-hidden="true">
+          {Array.from({length: v.tens}, (_, i) => (
+            <span key={i} className="bundle" />
+          ))}
+          {Array.from({length: v.ones}, (_, i) => (
+            <span key={`o${i}`} className="stick" />
+          ))}
+        </div>
+      );
+    case 'bars': {
+      const max = Math.max(...v.items.map((x) => x.cm), 10);
+      return (
+        <div className="v-bars">
+          {v.items.map((x, i) => (
+            <div key={i} className="bar-row">
+              <b>{x.label}</b>
+              <span className="bar" style={{width: `${(x.cm / max) * 100}%`, background: x.color}} />
+            </div>
+          ))}
+          {v.ruler && (
+            <div className="ruler" aria-hidden="true">
+              {Array.from({length: max + 1}, (_, i) => (
+                <span key={i} style={{left: `${(i / max) * 100}%`}}>
+                  {i}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+    case 'row':
+      return (
+        <div className={`v-row${v.vertical ? ' vertical' : ''}`} aria-hidden="true">
+          {v.items.map((x, i) => (
+            <span key={i}>
+              {x}
+              {v.labels?.[i] && <small>{v.labels[i]}</small>}
+            </span>
+          ))}
+        </div>
+      );
+    case 'balance':
+      return (
+        <div className="v-balances" aria-hidden="true">
+          {v.pans.map((p, i) => (
+            <div key={i} className="v-balance">
+              <span className="pan">{p.left.map((x, k) => (/^\d+$/.test(x) ? <b key={k}>{x}</b> : <span key={k}>{x}</span>))}</span>
+              <span className="eq">=</span>
+              <span className="pan">{p.right.map((x, k) => (/^\d+$/.test(x) ? <b key={k}>{x}</b> : <span key={k}>{x}</span>))}</span>
+            </div>
+          ))}
+        </div>
+      );
+    case 'grid':
+      return (
+        <div className="v-grid" style={{gridTemplateColumns: `repeat(${v.cols}, 1fr)`}} aria-hidden="true">
+          {v.cells.map((c, i) => (
+            <span key={i} className={c === null ? 'hole' : ''}>
+              {c ?? '?'}
+            </span>
+          ))}
+        </div>
+      );
+    case 'pyramid':
+      return (
+        <div className="v-pyramid" aria-hidden="true">
+          {v.rows.map((r, i) => (
+            <div key={i}>
+              {r.map((c, k) => (
+                <span key={k} className={c === null ? 'hole' : ''}>
+                  {c ?? '?'}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      );
+    case 'calpage':
+      return (
+        <div className="v-cal" aria-hidden="true">
+          <span className="m">Tháng {v.month}</span>
+          <b>{v.day}</b>
+          <span className="w">{v.weekday}</span>
+        </div>
+      );
+    /* ---------- Tiếng Việt ---------- */
+    case 'text':
+      return (
+        <div className={`v-text${v.big ? ' big' : ''}`}>
+          {v.pic && (
+            <span className="pic" aria-hidden="true">
+              {v.pic}
+            </span>
+          )}
+          <span>{v.text}</span>
+        </div>
+      );
+    case 'passage':
+      return (
+        <article className="v-passage">
+          <h3>{v.title}</h3>
+          {v.text.split('\n').map((l, i) => (
+            <p key={i}>{l}</p>
+          ))}
+        </article>
+      );
   }
 }

@@ -73,6 +73,8 @@ export type Module = {
   icon: string;
   /** Học kỳ 1 hay 2 */
   semester?: 1 | 2;
+  /** Đề thi thử: số phút làm bài */
+  minutes?: number;
   /** Cấp toán tư duy (1–3) */
   level?: number;
   /** Thẻ từ để học trước khi làm bài */

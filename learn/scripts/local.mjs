@@ -2,7 +2,7 @@
 // - file tĩnh trong dist (giống Static Assets: SPA fallback, 404 cho tranh/asset thiếu),
 // - Worker /api/* đóng gói bằng esbuild,
 // - D1 giả dùng CHUNG file với admin (admin/.local/<LOCAL_DB>) nên tài khoản tạo ở admin đăng nhập được ở đây,
-// - Workers AI giả: đổi chế độ bằng /__ai?mode=ok|wrong|fail|bad (&llm=<chữ trả về>), xem các lần gọi ở GET /__ai.
+// - Workers AI giả: đổi chế độ bằng /__ai?mode=ok|wrong|fail|bad (&llm=<chữ trả về>, &say=<chữ Whisper nghe được>), xem các lần gọi ở GET /__ai.
 // Dùng: npm run build && node scripts/local.mjs   → http://localhost:8789
 import {build} from 'esbuild';
 import {existsSync, mkdirSync, readFileSync} from 'node:fs';
@@ -30,7 +30,7 @@ const ASSETS = {
 };
 
 // Workers AI giả
-const ai = {mode: 'ok', llm: null, calls: []};
+const ai = {mode: 'ok', llm: null, say: null, calls: []};
 const AI = {
   async run(model, input) {
     ai.calls.push({model, at: Date.now(), input: model.includes('whisper') ? {language: input.language, initial_prompt: input.initial_prompt, bytes: input.audio?.length} : input});
@@ -38,10 +38,12 @@ const AI = {
     if (ai.mode === 'fail') throw new Error('AI giả: lỗi');
     if (ai.mode === 'bad') return {};
     if (model.includes('whisper')) {
+      if (ai.say) return {text: ai.say};
       const said = String(input.initial_prompt ?? '');
       if (ai.mode === 'wrong') return {text: said.split(' ').slice(0, -1).concat('banana').join(' ')};
       return {text: said};
     }
+    if (!ai.llm && String(input.messages?.[0]?.content).includes('Mia')) return {response: '{"reply": "Nice! I like that too."}', usage: {prompt_tokens: 150, completion_tokens: 12}};
     return {response: ai.llm ?? '{"khen": "Con làm bài rất chăm chỉ!", "meo": "Con đọc chậm từng từ nhé."}', usage: {prompt_tokens: 300, completion_tokens: 40}};
   },
 };
@@ -57,6 +59,7 @@ createServer(async (req, res) => {
   if (url.pathname === '/__ai') {
     if (url.searchParams.has('mode')) ai.mode = url.searchParams.get('mode');
     if (url.searchParams.has('llm')) ai.llm = url.searchParams.get('llm') || null;
+    if (url.searchParams.has('say')) ai.say = url.searchParams.get('say') || null;
     if (url.searchParams.has('reset')) ai.calls = [];
     return res.writeHead(200, {'content-type': 'application/json'}).end(JSON.stringify(ai));
   }

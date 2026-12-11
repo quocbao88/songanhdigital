@@ -165,3 +165,32 @@ export function safeVi(v: unknown, facts: string, max: number): string | null {
   if ((t.match(/\d+/g) ?? []).some((n) => !known.has(n))) return null;
   return t;
 }
+
+/** Từ rất đơn giản mà cô Mia được dùng trong lời đáp, ngoài từ vựng của chủ đề đang nói. */
+const EN_BASIC = new Set(
+  `i you me my we he she it is am are do does like love want have can too also and very so nice good great cool wow yes no ok okay oh really thanks thank please try again say let's lets that this the a an what how well done job super fun favorite your name hello hi yummy pretty beautiful big small happy best same here there look see fine wonderful excellent perfect right correct awesome lovely me too one two three four five six seven eight nine ten`.split(' '),
+);
+
+const stem = (w: string) => (w.endsWith('ies') ? `${w.slice(0, -3)}y` : w.endsWith('es') ? w.slice(0, -2) : w.endsWith('s') ? w.slice(0, -1) : w);
+
+/**
+ * Kiểm một câu tiếng Anh cô Mia nói với bé: tối đa maxWords từ, chỉ chữ và dấu câu thường, và mọi từ đều
+ * thuộc nhóm từ cho phép (từ rất đơn giản, từ vựng chủ đề, từ trong câu hỏi). Không đạt thì null (dùng câu soạn sẵn).
+ */
+export function safeEn(v: unknown, allowed: Set<string>, maxWords = 8): string | null {
+  if (typeof v !== 'string') return null;
+  const t = v.replace(/\s+/g, ' ').trim();
+  if (t.length < 2 || t.length > 70 || !/^[A-Za-z' ,.!?’-]+$/.test(t)) return null;
+  const words = t
+    .toLowerCase()
+    .replace(/’/g, "'")
+    .replace(/[.,!?]/g, ' ')
+    .split(' ')
+    .filter(Boolean);
+  if (!words.length || words.length > maxWords) return null;
+  for (const w of words) {
+    const base = w.replace(/'(s|m|re|ll|d)$/, '');
+    if (!(EN_BASIC.has(w) || EN_BASIC.has(base) || allowed.has(w) || allowed.has(base) || allowed.has(stem(base)) || allowed.has(`${base}s`))) return null;
+  }
+  return t;
+}

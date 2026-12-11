@@ -1982,3 +1982,26 @@ textarea:focus {
   margin: 0;
   line-height: 1.5;
 }
+
+/* ---------- Cô Mia ---------- */
+.chat-says {
+  display: grid;
+  gap: 8px;
+}
+.chat-says .btn {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+/* ---------- Đề thi thử ---------- */
+.mock-clock {
+  margin: 0 0 8px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-2);
+}
+.mock-clock.over {
+  color: var(--warn);
+}
+.mock-score {
+  margin: 0;
+}

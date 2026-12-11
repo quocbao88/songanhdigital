@@ -1,6 +1,7 @@
 import type {Module, Subject, Suggest} from '../../engine/types';
 import {series} from '../../engine/util';
 import * as G from './gen';
+import {mockExam} from '../../engine/MockExam';
 import {mathGuides} from './guide';
 import {TUDUY, type Level} from './tuduy';
 
@@ -75,6 +76,10 @@ export const mathModules: Module[] = [
   {id: 'b40', semester: 2, group: C10, title: 'Bài 40 · Ôn tập hình học và đo lường', icon: '📐', make: () => series(N, [...HK1.c2, ...HK1.c4, ...HK2.c7, ...HK2.c9])},
   {id: 'b41', semester: 2, group: C10, title: 'Bài 41 · Ôn tập chung', icon: '🏆', make: () => series(15, [...HK2.c6, ...HK2.c7, ...HK2.c8, ...HK2.c8, ...HK2.c9, G.word(10)])},
 
+  // Đề thi thử cuối kỳ: 10 câu trộn các chủ đề của học kỳ, bấm giờ, thang điểm 10.
+  {id: 'thi-1', semester: 1, group: 'Đề thi thử cuối học kỳ I', title: 'Đề thi thử Toán cuối học kỳ I', icon: '📝', view: 'mock', minutes: 35, make: () => [...series(3, HK1.c1), ...series(1, HK1.c2), ...series(4, HK1.c3), ...series(2, HK1.c4)]},
+  {id: 'thi-2', semester: 2, group: 'Đề thi thử cuối học kỳ II', title: 'Đề thi thử Toán cuối học kỳ II', icon: '📝', view: 'mock', minutes: 35, make: () => [...series(3, HK2.c6), ...series(1, HK2.c7), ...series(4, HK2.c8), ...series(2, HK2.c9)]},
+
   // Toán tư duy (nâng cao, ngoài sách): hiện ở cả hai học kỳ. Cấp sau mở khi cấp trước đạt 2 sao.
   {id: 'td-1', group: TD, title: 'Cấp 1 · Trong phạm vi 10', icon: '🧠', level: 1, make: () => series(8, TUDUY[1])},
   {id: 'td-2', group: TD, title: 'Cấp 2 · Trong phạm vi 20', icon: '🚀', level: 2, needs: 'td-1', make: () => series(8, TUDUY[2])},
@@ -93,11 +98,12 @@ export const math: Subject = {
   lang: 'vi',
   intro: 'Theo Toán 1 bộ Kết nối tri thức với cuộc sống, kèm toán tư duy 3 cấp. Đề sinh tự động nên mỗi lần làm là một đề mới.',
   modules: mathModules,
+  views: {mock: mockExam('math', 'vi')},
   guides: mathGuides,
   // Mỗi ngày: một bài theo sách (bài đầu tiên chưa được 2 sao) và một bài toán tư duy ở cấp cao nhất đã mở.
   daily: ({best, doneToday, semester}) => {
     const out: Suggest[] = [];
-    const book = mathModules.filter((m) => m.semester === semester);
+    const book = mathModules.filter((m) => m.semester === semester && m.view !== 'mock');
     const next = book.find((m) => (best.get(m.id) ?? 0) < 2 && !doneToday.has(`math:${m.id}`)) ?? book.find((m) => doneToday.has(`math:${m.id}`)) ?? book[book.length - 1];
     if (next) out.push({module: next, why: (best.get(next.id) ?? 0) < 2 ? 'Bài theo sách con chưa được 2 sao' : 'Ôn tổng hợp cho nhớ'});
     const lv = (best.get('td-2') ?? 0) >= 2 ? 3 : (best.get('td-1') ?? 0) >= 2 ? 2 : 1;

@@ -5,6 +5,7 @@
 import {HttpError, body, json, str, type User} from '../../admin/worker/http';
 import {currentUser, login, logout} from '../../admin/worker/session';
 import {remaining, transcribe} from '../../admin/worker/ai';
+import {chat} from './chat';
 import {coach} from './coach';
 import {progress} from './progress';
 
@@ -55,6 +56,9 @@ async function api(req: Request, env: LearnEnv): Promise<Response> {
       return progress(req, env, user, parts);
     case 'speech':
       if (m === 'POST') return speech(req, env, user);
+      break;
+    case 'chat':
+      if (m === 'POST') return chat(req, env, user);
       break;
     case 'coach':
       if (m === 'POST') return coach(req, env, user);

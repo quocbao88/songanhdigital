@@ -3,7 +3,7 @@
 Repo gồm ba phần:
 - Trang giới thiệu (`/`, Worker `polished-field-21af`).
 - Ứng dụng gia đình (`admin/`, Worker `songanh-admin`, D1 `songanh-admin`, admin.songanhdigital.io.vn).
-- Trang học tiếng Anh cho bé (`learn/`, `songanh-learn`, songanh.ap.vn): chỉ có file tĩnh, KHÔNG có Worker, không đăng nhập, không D1; bé nhập tên và kết quả lưu ngay trên máy (localStorage). Tranh đề cương được chép vào `dist/img/` lúc build.
+- Trang học lớp 1 cho bé (`learn/`, `songanh-learn`, songanh.ap.vn): ba môn Tiếng Anh (Our World 1), Tiếng Việt và Toán (Kết nối tri thức) cả năm 2026–2027. Giao diện là file tĩnh; chỉ `/api/*` chạy Worker (`learn/worker/`). Đăng nhập chung tài khoản với admin (cùng D1 `songanh-admin`, cookie `__Host-sid`), tiến độ và thẻ ôn tập lưu ở D1. Có Workers AI (xem mục riêng). Tranh đề cương tiếng Anh được chép vào `dist/img/` lúc build.
 
 ## Bắt buộc: mọi thứ nằm trong gói MIỄN PHÍ của Cloudflare
 
@@ -13,32 +13,46 @@ Giới hạn gói Free cần thiết kế theo (kiểm tra lại tại https://d
 
 | Hạng mục | Giới hạn Free | Cách giữ trong giới hạn |
 |---|---|---|
-| Request Worker | 100.000/ngày | Tài nguyên tĩnh do Static Assets phục vụ (không tính vào giới hạn này); chỉ `/api/*` chạy Worker. Xem mục chống cạn bên dưới |
+| Request Worker | 100.000/ngày | Tài nguyên tĩnh do Static Assets phục vụ (không tính vào giới hạn này); chỉ `/api/*` chạy Worker (cả admin và trang học). Xem mục chống cạn bên dưới |
 | CPU mỗi request | 10 ms | Không xử lý nặng trong Worker; nén ảnh, tạo CSV, phân tích giọng nói làm ở trình duyệt |
 | Subrequest (fetch ra ngoài) | 50 mỗi request | Gộp, lưu tạm kết quả nguồn ngoài trong D1, không gọi lặp |
 | Cron Triggers | 5 mỗi tài khoản | Đang dùng 2; ưu tiên ghép việc vào cron có sẵn thay vì thêm cron |
+| Workers AI | 10.000 neuron/ngày (tính theo ngày UTC) | Mọi lời gọi qua `spend()` trong `admin/worker/ai.ts` (xem mục Workers AI) |
 | D1 | 5 triệu dòng đọc, 100.000 dòng ghi/ngày; 500 MB mỗi database | Có index cho truy vấn thường dùng; dọn dữ liệu cũ; file lưu thành mảnh nhỏ |
 | Kích thước Worker | 64 MiB (tài liệu 12/2026; trước đây ghi 3 MB) | Không nhét thư viện lớn vào Worker |
 | Email | Email Routing miễn phí, chỉ gửi tới địa chỉ đã xác minh | Không dùng dịch vụ email trả phí |
 
-Không dùng: Durable Objects, Queues, R2 trả phí, Workers AI vượt hạn mức free, Images, Browser Rendering, Logpush, hay bất cứ thứ gì cần thẻ thanh toán. Nguồn dữ liệu bên ngoài (API thời tiết, tỷ giá, giá vàng…) cũng phải miễn phí và được phép dùng; không dùng API key không cấp cho dự án này.
+Không dùng: Durable Objects, Queues, R2 trả phí, Workers AI vượt hạn mức free (chỉ dùng trong hạn mức, không bật gói trả phí), Images, Browser Rendering, Logpush, hay bất cứ thứ gì cần thẻ thanh toán. Nguồn dữ liệu bên ngoài (API thời tiết, tỷ giá, giá vàng…) cũng phải miễn phí và được phép dùng; không dùng API key không cấp cho dự án này.
 
 Khi một yêu cầu không làm được trong gói Free, nói rõ và đề xuất cách khác thay vì âm thầm dùng tính năng trả phí.
+
+## Workers AI (trang học và bản tin tuần)
+
+Chỉ dùng trong hạn mức Free 10.000 neuron/ngày. Quy tắc cứng:
+- Mọi lời gọi AI phải đi qua `spend()` (`admin/worker/ai.ts`): kiểm hạn mức cả nhà và từng người, ghi sổ `ai_usage`, rồi mới gọi. Không gọi `env.AI.run` ở chỗ khác. Mô hình đặt một chỗ (`MODELS`).
+- Hạn mức mỗi ngày: nghe giọng (Whisper) 5.000 neuron cả nhà, 20 phút mỗi bé; LLM 2.000 neuron cả nhà, 40 lượt mỗi bé; còn 3.000 neuron dự phòng cho sai số ước tính.
+- Máy chấm đúng/sai bằng mã. AI chỉ làm hai việc: nghe giọng bé (Whisper) và viết lời (nhận xét cuối bài `/api/coach`, lời đáp cô Mia `/api/chat`, đoạn nhận xét trong thư tuần `admin/worker/learnweek.ts`).
+- Khuôn mẫu chặt: dữ kiện gửi AI có cấu trúc, không có tên bé; đầu ra phải qua `safeVi()` / `safeEn()` / kiểm JSON, không đạt thì dùng câu soạn sẵn. Hết hạn mức, AI lỗi hay mất mạng thì giao diện vẫn chạy (câu soạn sẵn, nhận giọng của trình duyệt, bố mẹ chấm); không có chức năng nào được kẹt vì AI.
+- Chất lượng AI thật (giọng trẻ em, tiếng Việt có dấu) chưa kiểm chứng đầy đủ; bố mẹ luôn là người chấm cuối cùng cho phần đọc/nói.
+- Thêm lời gọi AI mới thì thêm vào cả bộ AI giả của máy chạy thử (`learn/scripts/local.mjs`, `admin/scripts/local.mjs`) và thử các nhánh lỗi: hết hạn mức, AI lỗi, đầu ra xấu.
 
 ## Chống cạn 100.000 request Worker mỗi ngày
 
 Hạn mức này tính chung cả tài khoản; cạn thì `/api/*` của admin lỗi tới 7 giờ sáng hôm sau.
 
-- Thứ gì phục vụ được như file tĩnh thì phải là file tĩnh: không thêm `run_worker_first` hay Worker mới cho trang công khai (trang học hiện không có Worker).
+- Thứ gì phục vụ được như file tĩnh thì phải là file tĩnh: nội dung bài học, bài đọc, cẩm nang bố mẹ đều nằm trong gói giao diện, không gọi API. Trang học chỉ gọi Worker khi đăng nhập, tải/lưu tiến độ (mỗi bài một lần khi kết thúc), nghe giọng và lời cô; không thêm polling.
 - Đường Worker không cần đăng nhập phải rẻ: từ chối trước khi đụng D1, không ghi D1 cho request chưa xác thực (trừ bộ đếm đăng nhập sai).
 - Không thêm polling định kỳ ở giao diện; không thêm cron khi chưa cần.
 - Bảng sinh dữ liệu từ request công khai (như `login_fails`) phải được dọn trong cron sáng (`scheduled` ở `admin/worker/digest.ts`).
-- Lớp chặn ở rìa Cloudflare (WAF) do chủ dự án bật trên dashboard: thử thách ngoài Việt Nam cho host admin, giới hạn tốc độ `/api/*` theo IP, Bot Fight Mode. Khi nghi bị dội: bật Under Attack Mode, xem Workers → Metrics.
+- Lớp chặn ở rìa Cloudflare (WAF) do chủ dự án bật trên dashboard: thử thách ngoài Việt Nam cho host admin và host trang học, giới hạn tốc độ `/api/*` theo IP, Bot Fight Mode. Khi nghi bị dội: bật Under Attack Mode, xem Workers → Metrics.
 
 ## Quy tắc khác
 
-- Ảnh và PDF của trường (đề cương học) để trong `learn/private/` (đã gitignore), chép vào `dist/img/` lúc build (`learn/scripts/copy-private.mjs`). Không đưa vào `public/` hay GitHub (repo công khai). Trang học không có đăng nhập (chủ dự án chọn vậy), nên ai có địa chỉ trang đều xem được tranh khi học; không thêm các ảnh khác của trường vào đây nếu chưa hỏi.
+- Ảnh và PDF của trường (đề cương học) để trong `learn/private/` (đã gitignore), chép vào `dist/img/` lúc build (`learn/scripts/copy-private.mjs`). Không đưa vào `public/` hay GitHub (repo công khai). Trang học nay có đăng nhập nhưng `dist/img/` vẫn là file tĩnh ai biết địa chỉ cũng mở được; không thêm các ảnh khác của trường vào đây nếu chưa hỏi.
+- Tên trường của bé và tài liệu của trường (đề cương, `K1_ND ôn tập…pdf`) là riêng tư: không viết vào code, bình luận, commit hay tài liệu trong repo công khai.
+- Sách giáo khoa (các file `sach-giao-khoa-*.pdf` để ở thư mục ngoài repo) có bản quyền: không commit, không chép văn bản bài đọc. Chỉ dùng danh sách bài, vần và tên chủ đề làm khung; bài đọc, câu ví dụ, câu hỏi đều tự viết (`learn/src/subjects/vi/words.ts`, `hk2.ts`, `en/data2.ts`…).
+- Nội dung học sinh gen tự động phải qua `cd learn && node scripts/check-content.mjs` (500 đề mỗi bộ sinh: một đáp án đúng, đúng phạm vi số, tiếng Việt chỉ dùng âm vần đã học tới bài đó, ngữ pháp tiếng Anh ghép chuỗi). Thêm bộ sinh đề mới thì thêm vào kiểm này.
 - Không đăng nhập vào bản chạy thật, không gõ mật khẩu hay token thật. Thông tin đăng nhập thử tạo trong `admin/.local/` (gitignore).
-- Chạy thử trên máy: `cd admin && npm run local` (D1 giả bằng SQLite, có `/__mails` và `/__cron?c=<cron>`). Trang học: `cd learn && npm run local` (cổng 8789).
+- Chạy thử trên máy: `cd admin && npm run local` (D1 giả bằng SQLite, có `/__mails`, `/__cron?c=<cron>` và `/__ai` để đổi chế độ AI giả). Trang học: `cd learn && npm run local` (cổng 8789; cần `npm run build` trước, dùng chung file SQLite với admin qua `LOCAL_DB`; `/__ai?mode=ok|wrong|fail|bad&llm=…&say=…` điều khiển Workers AI giả).
 - Chỉ deploy (`wrangler deploy`, `wrangler d1 migrations apply --remote`) khi chủ dự án bảo deploy. Làm xong và kiểm thử trên máy hết các chức năng rồi deploy một lần.
-- Trước khi deploy: `npm run lint` và `npm run build` sạch.
+- Trước khi deploy: `npm run lint` và `npm run build` sạch ở `admin/` và `learn/`, `node scripts/check-content.mjs` đạt, sao lưu D1 (`wrangler d1 export`), rồi áp migration trước khi deploy Worker mới (admin trước, trang học sau).

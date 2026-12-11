@@ -1938,3 +1938,23 @@ textarea:focus {
   color: var(--fg-2);
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Tiếng Anh học kỳ II ---------- */
+.read-tip {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  background: var(--tint-orange);
+  color: var(--fg-2);
+  line-height: 1.5;
+}
+.exam-pic {
+  font-size: 4rem;
+  line-height: 1.2;
+  text-align: center;
+  letter-spacing: 0.1em;
+}
+.exam .opts.pics .pic {
+  font-size: 3rem;
+  line-height: 1;
+}

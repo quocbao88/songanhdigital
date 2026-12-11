@@ -63,9 +63,9 @@ function ModulePage({s, m, record, onBack}: {s: Subject; m: Module; record: Reco
         </div>
       )}
       {m.speaking ? (
-        <Speaking />
+        <Speaking semester={m.semester ?? 1} />
       ) : m.exam ? (
-        <Exam onSaved={(score, total) => record(s.id, m.id, [], score, total)} />
+        <Exam semester={m.semester ?? 1} onSaved={(score, total) => record(s.id, m.id, [], score, total)} />
       ) : View ? (
         <View module={m} record={(answers, score, total) => record(s.id, m.id, answers, score, total)} />
       ) : mode === 'cards' && m.words ? (

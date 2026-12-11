@@ -1,6 +1,7 @@
 /** Màn hình riêng của môn Tiếng Anh: thẻ từ, luyện nói theo đề. */
 import {useState} from 'react';
 import {speaking, type Word} from './data';
+import {speaking2} from './data2';
 import {speak} from '../../engine/speech';
 
 /* ---------- Thẻ từ ---------- */
@@ -25,12 +26,13 @@ export function Cards({words}: {words: Word[]}) {
 }
 
 /* ---------- Luyện nói ---------- */
-export function Speaking() {
+export function Speaking({semester = 1}: {semester?: 1 | 2}) {
+  const parts = semester === 2 ? speaking2 : speaking;
   const [shown, setShown] = useState<Record<string, boolean>>({});
   return (
     <div className="speak">
       <p className="muted">Bấm 🔊 để nghe câu hỏi, con trả lời to, rồi bấm "Xem câu mẫu" để so sánh.</p>
-      {speaking.map((part) => (
+      {parts.map((part) => (
         <section key={part.title}>
           <h3>{part.title}</h3>
           <ul className="speak-cards">

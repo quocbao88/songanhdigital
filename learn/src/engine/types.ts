@@ -90,7 +90,7 @@ export type Module = {
 };
 
 /** Một mục luyện đọc to. review: câu ôn tập khi bé đọc chưa đúng (không có thì không tạo thẻ ôn). */
-export type ReadItem = {text: string; kind: 'word' | 'sentence' | 'para'; title?: string; pic?: string; review?: Question};
+export type ReadItem = {text: string; kind: 'word' | 'sentence' | 'para'; title?: string; pic?: string; review?: Question; /** mẹo phát âm cho bố mẹ */ tip?: string};
 
 export type Subject = {
   id: SubjectId;

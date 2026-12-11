@@ -2,12 +2,15 @@ import {useEffect, useRef, useState} from 'react';
 import {pick, shuffle, whereTapOf, whichIs, placeIt, type Question} from './modules';
 import {askable, cards, img} from './sceneData';
 import {SceneTask} from './Scene';
-import {canListen, canSpeak, finishListening, hush, listen, say, speak, stopListening} from '../../engine/speech';
+import {canSpeak, hush, say, speak} from '../../engine/speech';
+import {finishHearing, hear, hearMode, prepareHear, releaseHear, stopHearing} from '../../engine/hear';
+import * as H from './data2';
+import {hearPickOf} from './modules2';
 
 /* ---------- Kịch bản thi (đúng các câu trong đề cương) ---------- */
 
 type Photo = {src: string; alt: string};
-type Base = {part: 1 | 2 | 3; photo?: Photo};
+type Base = {part: 1 | 2 | 3; photo?: Photo; /** tranh emoji khi không có ảnh */ pic?: string};
 type Say = Base & {type: 'say'; text: string};
 type Oral = Base & {type: 'oral'; ask: string; model: string; keys: string[] | 'any'; vi: string};
 type Act = Base & {type: 'act'; q: Question};
@@ -17,9 +20,68 @@ const NUMS = ['one', 'two', 'three', 'four', 'for', 'five', 'six', 'seven', 'eig
 const AGES = ['five', 'six', 'seven', 'eight', '5', '6', '7', '8'];
 const COLORS = ['red', 'blue', 'yellow', 'green', 'orange', 'pink', 'purple', 'black', 'white', 'brown', 'gray', 'grey'];
 
-const PART_NAME = {1: 'Part I · Chào hỏi', 2: 'Part II · Tranh phòng khách', 3: 'Part III · Thẻ tranh'};
+const PART_NAME: Record<1 | 2, Record<1 | 2 | 3, string>> = {
+  1: {1: 'Part I · Chào hỏi', 2: 'Part II · Tranh phòng khách', 3: 'Part III · Thẻ tranh'},
+  2: {1: 'Part I · Chào hỏi', 2: 'Part II · Chỉ vào hình', 3: 'Part III · Thẻ tranh'},
+};
 
-function buildExam(): Step[] {
+/** Gợi ý cho Whisper: một câu trung tính, KHÔNG có từ trả lời (Whisper đôi khi lặp lại gợi ý khi không nghe rõ, lặp thì bị loại). */
+const PROMPT = 'A young child answers an English teacher.';
+
+const FOODS = ['apple', 'banana', 'cookie', 'chicken', 'egg', 'fish', 'orange', 'pizza', 'rice', 'salad', 'sandwich', 'soup', 'milk', 'juice', 'water', 'tea', 'lemonade', 'noodle', 'bread', 'cake', 'ice cream', 'candy', 'mango'];
+const TOYS = ['ball', 'bike', 'car', 'drum', 'game', 'kite', 'truck', 'puppet', 'top', 'train', 'doll', 'puzzle', 'robot', 'teddy', 'bear', 'lego', 'block'];
+const CLOTHES = ['dress', 'glove', 'hat', 'jacket', 'shirt', 'shoe', 'skirt', 'sock', 'pants', 't shirt', 'tshirt', 'shorts'];
+
+function buildExam2(): Step[] {
+  const toy = pick(H.toys.filter((t) => t.pic));
+  const cloth = pick(H.clothes.filter((t) => t.pic));
+  const flyer = H.animals.find((a) => a.en === 'a duck')!;
+  const walkers = H.animals.filter((a) => a.pic && H.animalCan[a.en.slice(2)]?.no.includes('fly'));
+  const flyQ: Question = {...hearPickOf(flyer, [flyer, ...shuffle(walkers).slice(0, 2)]), ask: 'Which animal can fly?', reply: 'The duck can fly.'};
+  const foodQ: Question = {...hearPickOf(pick(H.food.filter((f) => f.pic)), [...H.toys, ...H.clothes]), ask: 'Show me something you can eat.'};
+  const card = (pic: string, rows: [string, string, string[], string][]): Step[] => [
+    {part: 3, type: 'say', text: 'Look at this card.', pic},
+    ...rows.map(([ask, model, keys, vi]): Step => ({part: 3, type: 'oral', pic, ask, model, keys, vi})),
+  ];
+  const part3 = [
+    card('👧👗', [
+      ['What’s she wearing?', 'She’s wearing a dress.', ['dress'], 'Bạn ấy đang mặc gì?'],
+      ['Is she wearing a hat?', 'No, she isn’t.', ['no', 'nope'], 'Bạn ấy có đội mũ không?'],
+    ]),
+    card('👦💭🪁', [['What does he want?', 'He wants a kite.', ['kite'], 'Bạn ấy muốn gì?']]),
+    card('🦆🦆🌊', [
+      ['What are they?', 'They’re ducks.', ['duck'], 'Đây là con gì?'],
+      ['What are they doing?', 'They’re swimming.', ['swim'], 'Chúng đang làm gì?'],
+    ]),
+    card('👧🍎😋', [
+      ['Does she like apples?', 'Yes, she does.', ['yes', 'yeah'], 'Bạn ấy có thích táo không?'],
+      ['What’s this?', 'It’s an apple.', ['apple'], '(Cô chỉ vào quả táo)'],
+    ]),
+    card('🐸', [
+      ['Can a frog jump?', 'Yes, it can.', ['yes', 'yeah'], 'Con ếch có nhảy được không?'],
+      ['Can a frog fly?', 'No, it can’t.', ['no', 'nope'], 'Con ếch có bay được không?'],
+    ]),
+  ];
+  return [
+    {part: 1, type: 'say', text: 'Hello! I’m your teacher. Let’s start the speaking test. Part one.'},
+    {part: 1, type: 'oral', ask: 'What’s your name?', model: 'My name’s …', keys: 'any', vi: 'Con tên là gì?'},
+    {part: 1, type: 'oral', ask: 'How old are you?', model: 'I’m six years old.', keys: AGES, vi: 'Con mấy tuổi?'},
+    {part: 1, type: 'oral', ask: 'What’s your favorite toy?', model: 'My favorite toy is my teddy bear.', keys: TOYS, vi: 'Đồ chơi con thích nhất là gì?'},
+    {part: 1, type: 'oral', ask: 'What do you like to eat?', model: 'I like bananas.', keys: FOODS, vi: 'Con thích ăn gì?'},
+    {part: 1, type: 'oral', ask: 'What are you wearing today?', model: 'I’m wearing a T-shirt.', keys: [...CLOTHES, ...COLORS], vi: 'Hôm nay con mặc gì?'},
+    {part: 2, type: 'say', text: 'Part two. Look and point.'},
+    {part: 2, type: 'act', q: {...hearPickOf(toy, H.toys), ask: `Point to the ${toy.en.replace(/^an? /, '')}.`}},
+    {part: 2, type: 'act', q: {...hearPickOf(cloth, H.clothes), ask: `Point to the ${cloth.en.replace(/^an? /, '')}.`}},
+    {part: 2, type: 'act', q: flyQ},
+    {part: 2, type: 'act', q: foodQ},
+    {part: 3, type: 'say', text: 'Part three.'},
+    ...shuffle(part3).slice(0, 4).flat(),
+    {part: 3, type: 'say', text: 'That’s the end of the test. Well done! Goodbye!'},
+  ];
+}
+
+function buildExam(sem: 1 | 2 = 1): Step[] {
+  if (sem === 2) return buildExam2();
   const scene: Photo = {src: img('scene.jpg'), alt: 'Tranh phòng khách trong đề'};
   const first = pick(['tv', 'sofa']);
   const second = pick(askable.filter((a) => a !== first));
@@ -117,9 +179,10 @@ const mmss = (ms: number) => {
 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function Exam({onSaved}: {onSaved: (score: number, total: number) => void}) {
+export function Exam({onSaved, semester = 1}: {onSaved: (score: number, total: number) => void; semester?: 1 | 2}) {
   const [phase, setPhase] = useState<'intro' | 'run' | 'end'>('intro');
-  const [mic, setMic] = useState(canListen());
+  const mode = hearMode();
+  const [mic, setMic] = useState(mode !== null);
   const [micNote, setMicNote] = useState('');
   const [steps, setSteps] = useState<Step[]>([]);
   const [idx, setIdx] = useState(0);
@@ -150,7 +213,7 @@ export function Exam({onSaved}: {onSaved: (score: number, total: number) => void
     () => () => {
       token.current++;
       hush();
-      stopListening();
+      releaseHear();
     },
     [],
   );
@@ -210,7 +273,7 @@ export function Exam({onSaved}: {onSaved: (score: number, total: number) => void
           }
           setStage('listen');
           setHeard('');
-          const r = await listen(setHeard, 8000);
+          const r = await hear(setHeard, 8000, 'en', PROMPT, true);
           if (!alive()) return;
           if (r.error && !['no-speech', 'aborted'].includes(r.error)) {
             // Không dùng được micro (chưa cho phép, không có micro, mất mạng…): chuyển sang bố mẹ chấm.
@@ -219,7 +282,9 @@ export function Exam({onSaved}: {onSaved: (score: number, total: number) => void
             setMicNote(
               r.error === 'not-allowed' || r.error === 'service-not-allowed'
                 ? 'Trình duyệt chưa cho dùng micro, nên chuyển sang bố mẹ chấm.'
-                : 'Không nghe được qua micro, nên chuyển sang bố mẹ chấm.',
+                : r.error === 'ai'
+                  ? 'Hôm nay máy đã hết lượt nghe (hoặc mất mạng), nên chuyển sang bố mẹ chấm.'
+                  : 'Không nghe được qua micro, nên chuyển sang bố mẹ chấm.',
             );
             continue;
           }
@@ -264,7 +329,7 @@ export function Exam({onSaved}: {onSaved: (score: number, total: number) => void
   async function finish(complete: boolean) {
     token.current++;
     hush();
-    stopListening();
+    stopHearing();
     resolve(false);
     setNow(Date.now());
     setFinished(complete);
@@ -279,7 +344,8 @@ export function Exam({onSaved}: {onSaved: (score: number, total: number) => void
     // Gọi đọc ngay trong lần bấm để Safari trên iPhone cho phép đọc tiếp về sau.
     speak(' ');
     micOn.current = mic;
-    const list = buildExam();
+    if (mic) prepareHear();
+    const list = buildExam(semester);
     setSteps(list);
     setRows([]);
     setMicNote('');
@@ -305,22 +371,25 @@ export function Exam({onSaved}: {onSaved: (score: number, total: number) => void
         </div>
         <h2>Thi thử nói tiếng Anh với cô</h2>
         <p className="muted">
-          Khoảng 5 phút, đủ 3 phần như đề: chào hỏi, tranh phòng khách, thẻ tranh. Cô đọc câu hỏi, con trả lời to. Ở Part II con chạm vào tranh.
+          {semester === 2
+            ? 'Khoảng 5 phút, 3 phần theo Unit 5–9: chào hỏi, chỉ vào hình, thẻ tranh. Cô đọc câu hỏi, con trả lời to. Ở Part II con chạm vào hình đúng.'
+            : 'Khoảng 5 phút, đủ 3 phần như đề: chào hỏi, tranh phòng khách, thẻ tranh. Cô đọc câu hỏi, con trả lời to. Ở Part II con chạm vào tranh.'}
         </p>
         {!canSpeak() && <p className="error">Trình duyệt này không đọc to được. Hãy dùng Chrome, Edge hoặc Safari.</p>}
-        {canListen() ? (
+        {mode ? (
           <label className="switch-row">
             <input type="checkbox" checked={mic} onChange={(e) => setMic(e.target.checked)} />
             <span>
               <strong>Cô nghe con nói qua micro</strong>
               <span className="muted small">
-                Giọng con được gửi tới dịch vụ nhận giọng nói của trình duyệt (Google trên Chrome, Microsoft trên Edge, Apple trên Safari) để chuyển thành
-                chữ. Tắt đi thì bố mẹ nghe và chấm.
+                {mode === 'browser'
+                  ? 'Giọng con được gửi tới dịch vụ nhận giọng nói của trình duyệt (Google trên Chrome, Microsoft trên Edge, Apple trên Safari) để chuyển thành chữ. Tắt đi thì bố mẹ nghe và chấm.'
+                  : 'Giọng con được gửi tới AI nhận giọng nói của Cloudflare (Whisper) để chuyển thành chữ, không lưu bản ghi. Tắt đi thì bố mẹ nghe và chấm.'}
               </span>
             </span>
           </label>
         ) : (
-          <p className="muted small">Trình duyệt này không nghe được giọng nói, nên bố mẹ nghe con trả lời và bấm chấm. Chrome hoặc Edge nghe được.</p>
+          <p className="muted small">Trình duyệt này không dùng được micro, nên bố mẹ nghe con trả lời và bấm chấm.</p>
         )}
         <p className="muted small">Bố mẹ ngồi cạnh con. Máy nghe giọng trẻ con đôi khi nhầm, bố mẹ có thể chấm lại sau mỗi câu.</p>
         <button className="btn btn-primary big-btn" onClick={start}>
@@ -348,7 +417,7 @@ export function Exam({onSaved}: {onSaved: (score: number, total: number) => void
             const r = rows.filter((x) => x.part === p);
             return (
               <div key={p}>
-                <span className="muted small">{PART_NAME[p]}</span>
+                <span className="muted small">{PART_NAME[semester][p]}</span>
                 <strong>
                   {r.filter((x) => x.ok).length}/{r.length}
                 </strong>
@@ -395,7 +464,7 @@ export function Exam({onSaved}: {onSaved: (score: number, total: number) => void
   return (
     <div className="card exam">
       <div className="exam-top">
-        <span className="chip">{PART_NAME[s.part]}</span>
+        <span className="chip">{PART_NAME[semester][s.part]}</span>
         <progress value={rows.length} max={graded} aria-label="Tiến độ" />
         <span className="timer" aria-label="Thời gian">
           ⏱ {mmss(now - t0)} / 5:00
@@ -421,6 +490,11 @@ export function Exam({onSaved}: {onSaved: (score: number, total: number) => void
       </div>
 
       {s.photo && !sceneV && <img className="exam-photo" src={s.photo.src} alt={s.photo.alt} />}
+      {s.pic && !s.photo && (
+        <div className="exam-pic" aria-hidden="true">
+          {s.pic}
+        </div>
+      )}
       {sceneV && <SceneTask key={idx} v={sceneV} done={stage === 'feedback'} locked={stage !== 'act'} onDone={resolve} />}
       {q && !sceneV && (
         <div className="opts pics">
@@ -437,6 +511,11 @@ export function Exam({onSaved}: {onSaved: (score: number, total: number) => void
                 }}
               >
                 {o.img && <img src={o.img} alt="" draggable={false} />}
+                {o.pic && (
+                  <span className="pic" aria-hidden="true">
+                    {o.pic}
+                  </span>
+                )}
                 <span className="sr-only">Hình {k + 1}</span>
               </button>
             );
@@ -451,7 +530,7 @@ export function Exam({onSaved}: {onSaved: (score: number, total: number) => void
               <span className="mic-dot" aria-hidden="true" /> Cô đang nghe con nói…
             </p>
             <p className="heard">{heard || ' '}</p>
-            <button className="btn btn-plain" onClick={finishListening}>
+            <button className="btn btn-plain" onClick={finishHearing}>
               Con nói xong
             </button>
           </>

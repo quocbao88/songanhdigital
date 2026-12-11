@@ -13,6 +13,7 @@ export const enGuides: Guide[] = [
       'Dùng tiếng Anh trong việc hằng ngày: đếm bậc thang "one, two, three", hỏi màu áo "What color is it?".',
       'Không dịch từng từ: chỉ vào đồ vật và nói tiếng Anh, để con gắn từ với vật.',
       'Bố mẹ phát âm chưa chuẩn thì dùng nút 🔊 làm mẫu. Quan trọng là bố mẹ học cùng và khen con.',
+      'Bài "Nhại theo cô" (mỗi Unit học kỳ II): con nghe 🔊 rồi bấm 🎤 nói theo. Máy tô xanh từ nghe khớp, cam từ nghi sai; ô vàng là mẹo phát âm để bố mẹ nhắc con. Máy nghe giọng trẻ em có thể nhầm, bố mẹ là người chấm cuối cùng.',
     ],
     tricks: [
       {name: 'Âm cuối', how: 'Người Việt hay bỏ âm cuối. Nhắc con nói rõ âm cuối: book (k), desk (k), red (d), bus (s).'},
@@ -26,7 +27,7 @@ export const enGuides: Guide[] = [
     id: 'e-noi',
     title: 'Chuẩn bị bài thi nói',
     groups: [],
-    goal: 'Con trả lời tự tin các câu hỏi cá nhân, nói về tranh, trả lời câu hỏi với thẻ tranh như trong đề ôn tập của trường.',
+    goal: 'Con trả lời tự tin các câu hỏi cá nhân, nói về tranh, trả lời câu hỏi với thẻ tranh như trong đề ôn tập của trường. Học kỳ II có bài thi thử riêng theo Unit 5–9 (quần áo, đồ chơi, cơ thể, đồ ăn, con vật).',
     steps: [
       'Luyện từng phần: Part I (chào hỏi, tên, tuổi, màu yêu thích), Part II (tranh cảnh, vị trí đồ vật), Part III (thẻ tranh: ai, đang làm gì, ở đâu).',
       'Đóng vai cô giáo: bố mẹ hỏi đúng câu trong đề, con trả lời. Đổi vai để con hỏi lại.',

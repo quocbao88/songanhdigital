@@ -9,7 +9,7 @@ const root = new URL('..', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
 mkdirSync(join(root, '.local'), {recursive: true});
 const out = join(root, '.local', 'content.mjs');
 await build({
-  stdin: {contents: `export {GENS as MATH} from './src/subjects/math'; export * as VI from './src/subjects/vi/check';`, resolveDir: root, loader: 'ts'},
+  stdin: {contents: `export {GENS as MATH} from './src/subjects/math'; export * as VI from './src/subjects/vi/check'; export {english as EN} from './src/subjects/en';`, resolveDir: root, loader: 'ts'},
   bundle: true,
   format: 'esm',
   platform: 'node',
@@ -113,6 +113,40 @@ M.HK2.c9.forEach((g, i) => run(`toán HK2 c9#${i}`, g, [(n, q) => range(n, q, 31
 for (const [lv, max] of [[1, 10], [2, 20], [3, 100]]) M.TUDUY[lv].forEach((g, i) => run(`tư duy ${lv}#${i}`, g, [(n, q) => range(n, q, max)]));
 
 if (mod.VI?.checks) for (const [name, gen, check] of mod.VI.checks()) run(name, gen, check ? [check] : []);
+
+/* Tiếng Anh học kỳ II: mỗi bài sinh nhiều lượt, kiểm ngữ pháp thường sai khi ghép câu tự động. */
+const EN_BAD = [
+  [/\ba [aeiou]/i, 'a + nguyên âm'],
+  [/\ban [^aeiou\s]/i, 'an + phụ âm'],
+  [/\b(sheeps|fishs|foots|feets|pantss|shoess|sockss|glovess|dresss|a pants|a shoes|a socks|a gloves)\b/i, 'số nhiều sai'],
+  [/\b(he|she) want\b.*\./i, null],
+  [/\b(an? an?|the an?)\b /i, 'mạo từ lặp'],
+  [/undefined|NaN|\[object/, 'lỗi ghép chuỗi'],
+];
+const enText = (q) => [q.ask, q.reply ?? '', ...q.options.map((o) => o.text ?? '')];
+for (const m of mod.EN.modules.filter((x) => x.semester === 2)) {
+  if (m.make)
+    run(`tiếng Anh ${m.id}`, (() => {
+      let buf = [];
+      return () => (buf.length ? buf.pop() : ((buf = m.make()), buf.pop()));
+    })(), [
+      (n, q) => {
+        const right = q.options[q.answer]?.text;
+        for (const t of [q.ask, q.reply ?? '', right ?? ''].filter((x) => !/^(A or an\?|[A-Z] [a-z])$/.test(x))) for (const [re, why] of EN_BAD) if (why && re.test(t)) bad(n, `${why}: "${t}"`, q);
+        if (q.options.some((o) => !o.text && !o.pic)) bad(n, 'lựa chọn rỗng', q);
+        for (const t of enText(q)) if (/undefined|NaN/.test(t)) bad(n, 'lỗi ghép chuỗi', q);
+      },
+    ]);
+  if (m.read)
+    for (let i = 0; i < 50; i++) {
+      const items = m.read();
+      if (items.length < 5) bad(m.id, 'ít mục nhại', items);
+      for (const it of items) {
+        if (!it.text || /undefined/.test(it.text)) bad(m.id, 'mục nhại rỗng', it);
+        if (it.review) generic(m.id + ' review', it.review);
+      }
+    }
+}
 
 console.log(fails ? `\n${fails} lỗi` : '\nNội dung đạt: không lỗi.');
 process.exit(fails ? 1 : 0);

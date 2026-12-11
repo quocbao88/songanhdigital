@@ -12,15 +12,28 @@ export const canRecord = () => typeof navigator !== 'undefined' && !!navigator.m
 
 export type Recording = {stop: () => Promise<{wav: string; secs: number}>; cancel: () => void; level: () => number};
 
+let shared: AudioContext | null = null;
+/** Mở sẵn AudioContext trong lúc bấm nút, để thu âm về sau (không do bấm nút) vẫn chạy được (bài thi nói). */
+export function warmAudio() {
+  if (!canRecord() || (shared && shared.state !== 'closed')) return;
+  shared = new AudioContext();
+  void shared.resume().catch(() => {});
+}
+export function coolAudio() {
+  void shared?.close().catch(() => {});
+  shared = null;
+}
+
 export async function record(maxSecs = MAX_SECS): Promise<Recording> {
   // Tạo AudioContext ngay trong lúc bé bấm nút (trước mọi await): Safari iOS và Chrome chỉ cho chạy âm thanh khi có thao tác.
-  const ctx = new AudioContext();
+  const own = !shared || shared.state === 'closed';
+  const ctx = own ? new AudioContext() : shared!;
   const resumed = ctx.resume();
   let stream: MediaStream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true}});
   } catch (e) {
-    void ctx.close();
+    if (own) void ctx.close();
     throw e;
   }
   await resumed.catch(() => {});
@@ -45,7 +58,7 @@ export async function record(maxSecs = MAX_SECS): Promise<Recording> {
     node.disconnect();
     src.disconnect();
     stream.getTracks().forEach((t) => t.stop());
-    void ctx.close();
+    if (own) void ctx.close();
   };
   return {
     level: () => peak,

@@ -12,6 +12,11 @@ import type {ReadItem, ViewProps} from './types';
 
 const SECS: Record<ReadItem['kind'], number> = {word: 5, sentence: 12, para: 30};
 const RATE: Record<Lang, number> = {vi: 0.8, en: 0.75};
+/** Tiếng Việt: bé đọc chữ. Tiếng Anh: bé nghe cô rồi nói theo. */
+const L = {
+  vi: {listen: '🔊 Nghe cô đọc', go: '🎤 Con đọc', stop: '⏹ Đọc xong', ok: '✅ Đọc đúng', again: '🔁 Cần đọc lại', score: 'Con đọc đúng'},
+  en: {listen: '🔊 Nghe cô nói', go: '🎤 Con nói theo', stop: '⏹ Nói xong', ok: '✅ Nói đúng', again: '🔁 Cần nói lại', score: 'Con nói đúng'},
+};
 
 type Phase = 'idle' | 'rec' | 'wait' | 'done';
 type Heard = {marks: Mark[] | null; text: string | null; secs: number};
@@ -32,6 +37,7 @@ export function readAloud(lang: Lang): ComponentType<ViewProps> {
     useEffect(() => () => (rec.current?.cancel(), hush()), []);
 
     const item = items[i];
+    const t = L[lang];
     const finished = i >= items.length;
     const canMic = canRecord() && !micError;
 
@@ -97,7 +103,7 @@ export function readAloud(lang: Lang): ComponentType<ViewProps> {
         <div className="card read-end">
           <Stars n={score >= items.length * 0.9 ? 3 : score >= items.length * 0.6 ? 2 : score ? 1 : 0} />
           <p className="big">
-            Con đọc đúng {score}/{items.length}
+            {L[lang].score} {score}/{items.length}
           </p>
           {wpm.length > 0 && <p className="muted">Tốc độ đọc đoạn văn: khoảng {Math.round(wpm.reduce((a, b) => a + b, 0) / wpm.length)} tiếng mỗi phút (chỉ để bố mẹ theo dõi).</p>}
           <button
@@ -141,20 +147,22 @@ export function readAloud(lang: Lang): ComponentType<ViewProps> {
           )}
         </div>
 
+        {item.tip && <p className="read-tip small-text">💡 {item.tip}</p>}
+
         <div className="read-actions">
           {voice && (
             <button className="btn btn-plain" onClick={() => speak(item.text, RATE[lang], lang)} disabled={phase === 'rec' || phase === 'wait'}>
-              🔊 Nghe cô đọc
+              {t.listen}
             </button>
           )}
           {canMic && phase === 'idle' && (
             <button className="btn btn-primary" onClick={start}>
-              🎤 Con đọc
+              {t.go}
             </button>
           )}
           {phase === 'rec' && (
             <button className="btn btn-primary rec" onClick={() => void stop()}>
-              ⏹ Đọc xong ({left}s)
+              {t.stop} ({left}s)
               <span className="meter" style={{transform: `scaleX(${Math.min(1, level * 3)})`}} />
             </button>
           )}
@@ -174,10 +182,10 @@ export function readAloud(lang: Lang): ComponentType<ViewProps> {
           <div className="read-judge">
             <span className="muted small-text">Bố mẹ chấm:</span>
             <button className="btn btn-plain" onClick={() => judge(true)}>
-              ✅ Đọc đúng
+              {t.ok}
             </button>
             <button className="btn btn-plain" onClick={() => judge(false)}>
-              🔁 Cần đọc lại
+              {t.again}
             </button>
             {canMic && (
               <button className="btn btn-plain" onClick={() => (setHeard(null), setPhase('idle'))}>

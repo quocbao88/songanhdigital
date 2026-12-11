@@ -7,5 +7,5 @@ dist
 .env.*
 .local
 
-# Tranh ôn tập cắt từ đề cương của trường: chỉ dùng trong trang admin
-admin/private
+# Tranh ôn tập cắt từ đề cương của trường (trang học tiếng Anh): không đưa lên GitHub
+learn/private

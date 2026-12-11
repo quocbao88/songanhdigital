@@ -1,6 +1,5 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {api, errText, type Role, type User} from './api';
-import {Learn} from './learn/Learn';
 import {Calendar} from './pages/Calendar';
 import {Docs} from './pages/Docs';
 import {Home} from './pages/Home';
@@ -8,7 +7,7 @@ import {Money} from './pages/Money';
 import {PasswordForm, Settings} from './pages/Settings';
 import {Icon} from './icons';
 
-type Tab = 'notes' | 'calendar' | 'money' | 'docs' | 'learn' | 'settings';
+type Tab = 'notes' | 'calendar' | 'money' | 'docs' | 'settings';
 type TabDef = {id: Tab; label: string; short?: string; roles: Role[]};
 const ALL: Role[] = ['admin', 'adult', 'child', 'guest'];
 const ADULTS: Role[] = ['admin', 'adult'];
@@ -17,7 +16,6 @@ const TABS: TabDef[] = [
   {id: 'calendar', label: 'Lịch', roles: ALL},
   {id: 'money', label: 'Thu chi', roles: ADULTS},
   {id: 'docs', label: 'Tài liệu', roles: ADULTS},
-  {id: 'learn', label: 'Học tiếng Anh', short: 'Học', roles: ['admin', 'adult', 'child']},
   {id: 'settings', label: 'Cài đặt', roles: ALL},
 ];
 
@@ -172,7 +170,6 @@ export default function App() {
         {current === 'calendar' && <Calendar user={user} />}
         {current === 'money' && <Money />}
         {current === 'docs' && <Docs />}
-        {current === 'learn' && <Learn />}
         {current === 'settings' && <Settings user={user} onLogout={logout} />}
       </main>
 

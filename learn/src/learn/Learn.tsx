@@ -1,13 +1,11 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
-import {api, fmtDate} from '../api';
+import {fmtDate, getName, loadResults, saveResult, setName, type Result} from '../kid';
 import {speaking, type Word} from './data';
 import {modules, type Module, type Question} from './modules';
 import {canSpeak, isIOS, speak} from './speech';
 import {Visual} from './Visual';
 import {SceneTask} from './Scene';
 import {Exam} from './Exam';
-
-type Result = {module: string; score: number; total: number; created_at: number; by_name: string; user_id: number};
 
 const stars = (score: number, total: number) => {
   const r = score / total;
@@ -64,7 +62,7 @@ function Quiz({mod, onSaved}: {mod: Module; onSaved: () => void}) {
     speak(k === q.answer ? (q.reply ?? 'Good job!') : (q.reply ?? ''));
   };
 
-  const next = async () => {
+  const next = () => {
     if (i + 1 < qs.length) {
       setI(i + 1);
       setPicked(null);
@@ -72,12 +70,8 @@ function Quiz({mod, onSaved}: {mod: Module; onSaved: () => void}) {
     }
     setDone(true);
     speak(score >= qs.length * 0.7 ? 'Great job!' : 'Good try! Let’s practice again.');
-    try {
-      await api('/learn', {body: {module: mod.id, score, total: qs.length}});
-      onSaved();
-    } catch {
-      /* không lưu được kết quả thì vẫn cho bé xem điểm */
-    }
+    saveResult(mod.id, score, qs.length);
+    onSaved();
   };
 
   const again = () => {
@@ -202,22 +196,61 @@ function Speaking() {
   );
 }
 
+/* ---------- Tên bé ---------- */
+function WhoAmI({name, onChange}: {name: string; onChange: (n: string) => void}) {
+  const [edit, setEdit] = useState(!name);
+  const [text, setText] = useState(name);
+  const save = () => {
+    onChange(text);
+    setEdit(false);
+  };
+  if (!edit)
+    return (
+      <div className="who-row">
+        <span>
+          Xin chào, <strong>{name || 'bạn nhỏ'}</strong>! 👋
+        </span>
+        <button className="btn btn-plain small" onClick={() => setEdit(true)}>
+          Đổi tên
+        </button>
+      </div>
+    );
+  return (
+    <form
+      className="who-row"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save();
+      }}
+    >
+      <label className="grow">
+        <span className="sr-only">Tên của con</span>
+        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={30} placeholder="Con tên là gì?" autoComplete="given-name" />
+      </label>
+      <button type="submit" className="btn btn-primary small">
+        Lưu
+      </button>
+      {name && (
+        <button type="button" className="btn btn-plain small" onClick={() => (setText(name), setEdit(false))}>
+          Hủy
+        </button>
+      )}
+    </form>
+  );
+}
+
 /* ---------- Trang chính ---------- */
 export function Learn() {
   const [open, setOpen] = useState<Module | null>(null);
   const [mode, setMode] = useState<'cards' | 'quiz' | 'speak' | 'exam'>('quiz');
-  const [results, setResults] = useState<Result[]>([]);
-
-  const load = useCallback(async () => {
-    try {
-      setResults((await api<{results: Result[]}>('/learn')).results);
-    } catch {
-      /* bỏ qua: vẫn học được khi không tải được lịch sử */
-    }
-  }, []);
-  useEffect(() => {
+  const [name, setNameState] = useState(getName);
+  const [results, setResults] = useState<Result[]>(() => loadResults(getName()));
+  const load = useCallback(() => setResults(loadResults(getName())), []);
+  const rename = (n: string) => {
+    setName(n);
+    setNameState(getName());
     load();
-  }, [load]);
+  };
 
   const best = useMemo(() => {
     const m = new Map<string, number>();
@@ -272,6 +305,7 @@ export function Learn() {
         </h1>
         <p>Theo đề cương cuối học kỳ I, năm học 2026–2027. Mỗi bài 10 câu, máy đọc to câu hỏi và câu trả lời. Có bài thi thử nói với cô 5 phút.</p>
       </section>
+      <WhoAmI name={name} onChange={rename} />
       {canSpeak() ? (
         <div className="sound-check">
           <button type="button" className="btn btn-secondary small" onClick={() => speak('Hello! Can you hear me?')}>
@@ -317,7 +351,7 @@ export function Learn() {
                     {modules.find((m) => m.id === r.module)?.title ?? r.module} · {r.score}/{r.total}
                   </strong>
                   <span className="muted">
-                    {r.by_name} · {fmtDate(r.created_at)}
+                    {fmtDate(r.created_at)}
                   </span>
                 </span>
                 <Stars n={stars(r.score, r.total)} />

@@ -20,13 +20,6 @@ database_name = "songanh-admin"
 database_id = "ba684111-e54c-4d9f-bc98-5d4cd2b005c7"
 migrations_dir = "migrations"
 
-# Tranh ôn tập (thư mục private/, không lên GitHub) được đóng gói vào Worker,
-# chỉ trả về qua /api/learn/img/* khi đã đăng nhập.
-[[rules]]
-type = "Data"
-globs = ["**/*.jpg", "**/*.png"]
-fallthrough = false
-
 # Bản tin 6:30 sáng (23:30 UTC) và tổng kết tối Chủ nhật 20:00 (13:00 UTC). Cron Triggers miễn phí.
 [triggers]
 crons = ["30 23 * * *", "0 13 * * SUN"]

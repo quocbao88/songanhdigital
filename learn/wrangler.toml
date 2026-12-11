@@ -1,0 +1,21 @@
+# Trang học tiếng Anh cho bé: Worker + trang tĩnh (React). Không đăng nhập, không D1.
+name = "songanh-learn"
+main = "worker/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+routes = [{ pattern = "songanh.ap.vn", custom_domain = true }]
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+# Chỉ /img/* chạy qua Worker (tranh của đề cương). Còn lại do Static Assets phục vụ, không tính vào hạn mức request.
+run_worker_first = ["/img/*"]
+
+# Tranh ôn tập (thư mục private/, không lên GitHub) được đóng gói vào Worker.
+[[rules]]
+type = "Data"
+globs = ["**/*.jpg", "**/*.png"]
+fallthrough = false

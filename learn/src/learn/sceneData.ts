@@ -3,7 +3,7 @@
  * Vị trí đồ vật tính theo % chiều rộng/cao của tranh, đo trên chính bức tranh.
  */
 
-export const img = (name: string) => `/api/learn/img/${name}`;
+export const img = (name: string) => `/img/${name}`;
 
 export type Rect = {x: number; y: number; w: number; h: number};
 

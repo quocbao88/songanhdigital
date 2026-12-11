@@ -83,7 +83,7 @@ const ASSETS = {
 
 // 3. Đóng gói Worker rồi nạp
 const out = join(root, '.local', 'worker.mjs');
-await build({entryPoints: [join(root, 'worker', 'index.ts')], bundle: true, format: 'esm', platform: 'neutral', outfile: out, logLevel: 'warning', loader: {'.jpg': 'binary', '.png': 'binary'}});
+await build({entryPoints: [join(root, 'worker', 'index.ts')], bundle: true, format: 'esm', platform: 'neutral', outfile: out, logLevel: 'warning'});
 const worker = (await import(pathToFileURL(out).href + `?t=${Date.now()}`)).default;
 // Hộp thư giả: thư "gửi đi" được giữ lại, xem ở /__mails. Chạy cron bằng /__cron?c=<biểu thức cron>.
 const mails = [];

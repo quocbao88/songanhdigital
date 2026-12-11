@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import {api} from '../api';
+import {saveResult} from '../kid';
 import {pick, shuffle, whereTapOf, whichIs, placeIt, type Question} from './modules';
 import {askable, cards, img} from './sceneData';
 import {SceneTask} from './Scene';
@@ -272,12 +272,8 @@ export function Exam({onSaved}: {onSaved: () => void}) {
     setPhase('end');
     const r = out.current;
     if (complete && r.length) {
-      try {
-        await api('/learn', {body: {module: 'exam', score: r.filter((x) => x.ok).length, total: r.length}});
-        onSaved();
-      } catch {
-        /* không lưu được vẫn xem được kết quả */
-      }
+      saveResult('exam', r.filter((x) => x.ok).length, r.length);
+      onSaved();
     }
   }
 

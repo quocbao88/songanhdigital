@@ -1,4 +1,3 @@
-import {learnImage} from './images';
 import {SESSION_COOKIE, SESSION_TTL, hashPassword, newToken, readCookie, sessionCookie, tokenId, verifyPassword} from './auth';
 import {events, icsFeed, icsManage} from './calendar';
 import {digestApi, scheduled} from './digest';
@@ -503,33 +502,6 @@ async function docs(req: Request, env: Env, u: User, parts: string[]) {
   throw new HttpError(404, 'Không tìm thấy');
 }
 
-/* ---------------- Ôn luyện tiếng Anh ---------------- */
-
-async function learn(req: Request, env: Env, user: User, parts: string[]) {
-  if (parts[1] === 'img' && req.method === 'GET') {
-    const res = learnImage(parts[2] ?? '');
-    if (!res) throw new HttpError(404, 'Không có ảnh này');
-    return res;
-  }
-  if (req.method === 'GET') {
-    const r = await env.DB.prepare(
-      `SELECT r.module, r.score, r.total, r.created_at, u.display_name AS by_name, r.user_id
-       FROM learn_results r JOIN users u ON u.id = r.user_id
-       ORDER BY r.created_at DESC LIMIT 200`,
-    ).all();
-    return json({results: r.results});
-  }
-  if (req.method === 'POST') {
-    const b = await body<Record<string, unknown>>(req, 1000);
-    const total = int(b.total, 'tổng số câu', 1, 100);
-    await env.DB.prepare('INSERT INTO learn_results (user_id, module, score, total, created_at) VALUES (?, ?, ?, ?, ?)')
-      .bind(user.id, str(b.module, 40, 'bài', 1), int(b.score, 'điểm', 0, total), total, now())
-      .run();
-    return json({ok: true}, 201);
-  }
-  throw new HttpError(405, 'Không hỗ trợ');
-}
-
 /* ---------------- Thành viên ---------------- */
 
 /** Danh sách tên để giao việc, gắn sự kiện (ai đăng nhập cũng xem được, không có thông tin nhạy cảm). */
@@ -663,8 +635,6 @@ async function api(req: Request, env: Env): Promise<Response> {
     case 'links':
     case 'files':
       return docs(req, env, user, parts);
-    case 'learn':
-      return learn(req, env, user, parts);
     case 'users':
       return users(req, env, user, parts);
   }

@@ -1,7 +1,7 @@
 /**
- * Tranh cắt từ đề cương ôn tập của lớp (trang Speaking). Tranh là tài liệu của trường nên
- * chỉ phục vụ sau khi đăng nhập và không nằm trong thư mục công khai hay trên GitHub
- * (thư mục private/ được .gitignore bỏ qua). Ảnh đi kèm mã Worker khi deploy.
+ * Tranh cắt từ đề cương ôn tập của lớp (trang Speaking). Tranh là tài liệu của trường: nằm trong thư mục
+ * private/ (.gitignore bỏ qua, không lên GitHub) và đi kèm mã Worker khi deploy, không nằm trong thư mục công khai.
+ * Trang học không có đăng nhập nên ai có địa chỉ trang đều xem được tranh khi học.
  */
 import scene from '../private/learn/scene.jpg';
 import lamp from '../private/learn/lamp.png';
@@ -33,6 +33,7 @@ export function learnImage(name: string): Response | null {
       // Riêng tư: trình duyệt được giữ một tuần, máy chủ trung gian không được lưu.
       'Cache-Control': 'private, max-age=604800',
       'X-Content-Type-Options': 'nosniff',
+      'X-Robots-Tag': 'noindex, nofollow',
     },
   });
 }

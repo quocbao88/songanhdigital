@@ -1,5 +1,5 @@
 // Service worker của trang học: mở nhanh, mở được vỏ giao diện khi mạng chập chờn.
-// Không lưu tranh của đề cương trong /img/ (chỉ lấy từ máy chủ mỗi lần).
+// Tranh /img/ không qua service worker: trình duyệt tự giữ theo Cache-Control trong _headers.
 const CACHE = 'songanh-learn-v1';
 const SHELL = '/index.html';
 

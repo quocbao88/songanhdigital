@@ -122,6 +122,9 @@ export function scopeOf(v: unknown): Scope {
 /** Thu chi chỉ có một sổ chung cho cả nhà (không chia gia đình / cá nhân / công việc). */
 export const MONEY_SCOPE: Scope = 'family';
 
+/** Số giây một lần đăng nhập sai còn được tính (khóa đăng nhập); cron sáng dọn các dòng cũ hơn mức này. */
+export const LOGIN_FAIL_WINDOW = 15 * 60;
+
 export function spaceParam(req: Request, u: User): Scope {
   const s = scopeOf(new URL(req.url).searchParams.get('space') ?? 'family');
   if (s !== 'family') needAdult(u);

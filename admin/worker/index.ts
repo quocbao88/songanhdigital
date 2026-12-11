@@ -25,6 +25,7 @@ import {
   spaceParam,
   str,
   todayVN,
+  LOGIN_FAIL_WINDOW,
   type Env,
   type Role,
   type Scope,
@@ -33,7 +34,7 @@ import {
 
 /* ---------------- Đăng nhập ---------------- */
 
-const FAIL_WINDOW = 15 * 60;
+const FAIL_WINDOW = LOGIN_FAIL_WINDOW;
 const LIMITS = {u: 5, ip: 20};
 
 async function checkFails(db: D1Database, keys: string[]) {

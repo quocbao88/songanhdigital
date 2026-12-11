@@ -5,7 +5,7 @@
  */
 import {dueTodos, visibleEvents} from './calendar';
 import {applyRules} from './finance';
-import {HttpError, USER_COLS, body, dayVN, isAdult, json, now, todayVN, type Env, type User} from './http';
+import {HttpError, LOGIN_FAIL_WINDOW, USER_COLS, body, dayVN, isAdult, json, now, todayVN, type Env, type User} from './http';
 import {cleanShop} from './shop';
 import {fuelMain, glance, type Glance} from './glance';
 import {wmoText} from '../src/wmo';
@@ -301,10 +301,12 @@ export async function digestApi(req: Request, env: Env, u: User, parts: string[]
 export async function scheduled(cron: string, env: Env) {
   const today = todayVN();
   if (cron !== CRON_WEEKLY) {
-    // Việc nhà mỗi sáng: tạo khoản định kỳ, dọn phiên hết hạn và lịch sử đi chợ cũ.
+    // Việc nhà mỗi sáng: tạo khoản định kỳ, dọn phiên hết hạn, lần đăng nhập sai cũ và lịch sử đi chợ cũ.
     await applyRules(env, today);
     await cleanShop(env);
     await env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now()).run();
+    // login_fails chỉ cần giữ trong khung khóa đăng nhập; không dọn thì bị dội tên đăng nhập lạ sẽ phình mãi.
+    await env.DB.prepare('DELETE FROM login_fails WHERE first_at < ?').bind(now() - LOGIN_FAIL_WINDOW).run();
   }
   // Làm mới thời tiết, tỷ giá, giá vàng một lần cho cả bản tin (và ghi giá chốt trong ngày).
   const g = cron === CRON_WEEKLY ? null : await glance(env, null, 0, true).catch(() => null);

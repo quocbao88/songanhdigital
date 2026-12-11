@@ -8,6 +8,7 @@ import {compare, type Mark} from './compare';
 import {canRecord, record as startRecording, transcribe, type Recording} from './recorder';
 import {hasVoice, hush, onVoices, speak, type Lang} from './speech';
 import {Stars} from './Quiz';
+import {Coach} from './Coach';
 import type {ReadItem, ViewProps} from './types';
 
 const SECS: Record<ReadItem['kind'], number> = {word: 5, sentence: 12, para: 30};
@@ -105,6 +106,15 @@ export function readAloud(lang: Lang): ComponentType<ViewProps> {
           <p className="big">
             {L[lang].score} {score}/{items.length}
           </p>
+          <Coach
+            facts={{
+              subject: lang,
+              title: module.title,
+              score,
+              total: items.length,
+              wrong: items.flatMap((it, k) => (results[k]?.ok ? [] : [{ask: `Đọc to: ${it.text.slice(0, 100)}`, right: it.text.slice(0, 60), ...(results[k]?.heard ? {heard: results[k].heard!.slice(0, 60)} : {})}])).slice(0, 5),
+            }}
+          />
           {wpm.length > 0 && <p className="muted">Tốc độ đọc đoạn văn: khoảng {Math.round(wpm.reduce((a, b) => a + b, 0) / wpm.length)} tiếng mỗi phút (chỉ để bố mẹ theo dõi).</p>}
           <button
             className="btn btn-primary"

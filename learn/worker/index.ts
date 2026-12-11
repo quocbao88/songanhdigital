@@ -5,6 +5,7 @@
 import {HttpError, body, json, str, type User} from '../../admin/worker/http';
 import {currentUser, login, logout} from '../../admin/worker/session';
 import {remaining, transcribe} from '../../admin/worker/ai';
+import {coach} from './coach';
 import {progress} from './progress';
 
 export type LearnEnv = {DB: D1Database; ASSETS: Fetcher; AI?: Ai};
@@ -54,6 +55,9 @@ async function api(req: Request, env: LearnEnv): Promise<Response> {
       return progress(req, env, user, parts);
     case 'speech':
       if (m === 'POST') return speech(req, env, user);
+      break;
+    case 'coach':
+      if (m === 'POST') return coach(req, env, user);
       break;
   }
   throw new HttpError(404, 'Không tìm thấy');

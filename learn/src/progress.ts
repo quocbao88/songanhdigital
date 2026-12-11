@@ -23,7 +23,7 @@ export type Answer = {q: Question; ok: boolean; heard?: string; subject?: Subjec
 const OUTBOX = 'learn-outbox';
 const OLD = 'kid-results';
 
-type Pending = {subject: SubjectId; module: string; score: number; total: number; items: {key: string; ok: boolean; heard?: string; q?: string}[]};
+type Pending = {subject: SubjectId; module: string; title?: string; score: number; total: number; items: {key: string; ok: boolean; heard?: string; q?: string}[]};
 
 const readBox = (): Pending[] => {
   try {
@@ -115,7 +115,7 @@ export function useProgress(enabled: boolean) {
   }, [enabled, load]);
 
   /** Lưu một bài vừa làm. Câu hỏi có môn riêng (bài ôn trộn môn) thì tách theo môn. */
-  const record = useCallback((subject: SubjectId, module: string, answers: Answer[], score?: number, total?: number) => {
+  const record = useCallback((subject: SubjectId, module: string, answers: Answer[], score?: number, total?: number, title?: string) => {
     const by = new Map<SubjectId, Answer[]>();
     for (const a of answers) by.set(a.subject ?? subject, [...(by.get(a.subject ?? subject) ?? []), a]);
     if (!by.size) by.set(subject, []);
@@ -123,6 +123,7 @@ export function useProgress(enabled: boolean) {
     const sent: Pending[] = [...by.entries()].map(([s, list]) => ({
       subject: s,
       module,
+      ...(title ? {title} : {}),
       score: by.size === 1 && score !== undefined ? score : list.filter((a) => a.ok).length,
       total: by.size === 1 && total !== undefined ? total : Math.max(1, list.length),
       items: list.map((a) => {

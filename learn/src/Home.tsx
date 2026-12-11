@@ -1,6 +1,7 @@
 /** Trang chính sau khi đăng nhập: nhiệm vụ hôm nay, ba môn theo học kỳ, bài ôn, phần cho phụ huynh. */
 import {useEffect, useMemo, useState} from 'react';
 import type {User} from './api';
+import {Coach, missesOf} from './engine/Coach';
 import {GuideCard, guidesFor} from './engine/GuideView';
 import {Quiz, rightText, Stars, talk} from './engine/Quiz';
 import {canSpeak, hasVoice, isIOS, onVoices, speak} from './engine/speech';
@@ -35,6 +36,9 @@ function parseCard(c: Card): Question | null {
 }
 
 type Record_ = (subject: SubjectId, module: string, answers: Answer[], score?: number, total?: number) => void;
+
+/** Lưu kèm tên bài (để báo cáo tuần cho bố mẹ ghi đúng tên bài). */
+const titleOf = (subject: SubjectId, module: string) => subjectById(subject).modules.find((m) => m.id === module)?.title.slice(0, 80);
 
 /* ---------- Một bài ---------- */
 function ModulePage({s, m, record, onBack}: {s: Subject; m: Module; record: Record_; onBack: () => void}) {
@@ -71,7 +75,14 @@ function ModulePage({s, m, record, onBack}: {s: Subject; m: Module; record: Reco
       ) : mode === 'cards' && m.words ? (
         <Cards words={m.words} />
       ) : m.make ? (
-        <Quiz key={m.id} subject={s.id} lang={s.lang} make={m.make} onFinish={(answers, score) => record(s.id, m.id, answers, score, answers.length)} />
+        <Quiz
+          key={m.id}
+          subject={s.id}
+          lang={s.lang}
+          make={m.make}
+          onFinish={(answers, score) => record(s.id, m.id, answers, score, answers.length)}
+          endExtra={(answers, score) => <Coach facts={{subject: s.id, title: m.title, score, total: answers.length, wrong: missesOf(answers)}} />}
+        />
       ) : null}
     </div>
   );
@@ -220,7 +231,14 @@ export function Home({user}: {user: User}) {
         </button>
         <h1 className="page-title">🔁 Ôn bài cũ</h1>
         <p className="muted">Những câu đến hạn ôn: câu con từng sai, và câu đúng đã lâu chưa gặp.</p>
-        <Quiz subject="en" lang="vi" make={() => qs} subjectOf={(q) => subjectOfKey(q.key ?? 'en:')} onFinish={(answers) => P.record('en', 'review', answers)} />
+        <Quiz
+          subject="en"
+          lang="vi"
+          make={() => qs}
+          subjectOf={(q) => subjectOfKey(q.key ?? 'en:')}
+          onFinish={(answers) => P.record('en', 'review', answers, undefined, undefined, 'Ôn bài cũ')}
+          endExtra={(answers, score) => <Coach facts={{subject: 'mix', title: 'Ôn bài cũ', score, total: answers.length, wrong: missesOf(answers)}} />}
+        />
       </div>
     );
   }
@@ -242,7 +260,7 @@ export function Home({user}: {user: User}) {
       </div>
     );
   }
-  if (open && open !== 'review') return <ModulePage s={open.s} m={open.m} record={P.record} onBack={() => setOpen(null)} />;
+  if (open && open !== 'review') return <ModulePage s={open.s} m={open.m} record={(sub, mod, a, sc, t) => P.record(sub, mod, a, sc, t, titleOf(sub, mod))} onBack={() => setOpen(null)} />;
 
   const s = subjectById(subj);
   const mods = s.modules.filter((m) => !m.semester || m.semester === sem);

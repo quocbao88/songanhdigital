@@ -27,6 +27,9 @@ export const BUDGET = {
   llm: {family: 2_000, personCalls: 40},
 };
 
+/** Neuron cho một phút Whisper (để đổi sổ hạn mức ra số phút luyện nói). */
+export const SPEECH_NEURONS_PER_MIN = PRICE.speechPerMin;
+
 export const aiDay = () => new Date().toISOString().slice(0, 10);
 
 /** Giữ chỗ trong hạn mức. true = được gọi AI. */
@@ -145,4 +148,20 @@ export function firstJson(text: string): Record<string, unknown> | null {
   } catch {
     return null;
   }
+}
+
+const VI_MARK = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
+
+/**
+ * Kiểm một câu tiếng Việt do AI viết (khuôn mẫu chặt): đúng độ dài, có dấu tiếng Việt, không link, không ký tự lạ,
+ * không chữ Hán, và chỉ dùng những con số có trong dữ kiện. Không đạt thì null (dùng câu soạn sẵn).
+ */
+export function safeVi(v: unknown, facts: string, max: number): string | null {
+  if (typeof v !== 'string') return null;
+  const t = v.replace(/\s+/g, ' ').trim();
+  if (t.length < 6 || t.length > max || !VI_MARK.test(t)) return null;
+  if (/https?:|www\.|\.(com|vn|net)\b|[<>{}[\]`*#@\\|_~^$]|\p{Extended_Pictographic}|[぀-ヿ㐀-鿿가-힯]/iu.test(t)) return null;
+  const known = new Set(facts.match(/\d+/g) ?? []);
+  if ((t.match(/\d+/g) ?? []).some((n) => !known.has(n))) return null;
+  return t;
 }

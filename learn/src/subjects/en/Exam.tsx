@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import {pick, shuffle, whereTapOf, whichIs, placeIt, type Question} from './modules';
 import {askable, cards, img} from './sceneData';
 import {SceneTask} from './Scene';
+import {Coach} from '../../engine/Coach';
 import {canSpeak, hush, say, speak} from '../../engine/speech';
 import {finishHearing, hear, hearMode, prepareHear, releaseHear, stopHearing} from '../../engine/hear';
 import * as H from './data2';
@@ -412,6 +413,17 @@ export function Exam({onSaved, semester = 1}: {onSaved: (score: number, total: n
           {finished ? 'Con đã thi xong!' : 'Đã dừng bài thi'} Đúng {score}/{rows.length} câu
         </h2>
         <p className="muted">Thời gian: {mmss(now - t0)}</p>
+        {finished && rows.length > 0 && (
+          <Coach
+            facts={{
+              subject: 'en',
+              title: semester === 2 ? 'Thi thử nói Unit 5–9' : 'Thi thử nói',
+              score,
+              total: rows.length,
+              wrong: rows.filter((r) => !r.ok).slice(0, 5).map((r) => ({ask: r.ask, right: r.model.slice(0, 60), ...(r.heard ? {heard: r.heard.slice(0, 60)} : {})})),
+            }}
+          />
+        )}
         <div className="part-sum">
           {([1, 2, 3] as const).map((p) => {
             const r = rows.filter((x) => x.part === p);

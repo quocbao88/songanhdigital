@@ -5,6 +5,8 @@ export interface Env {
   ASSETS: Fetcher;
   /** Gửi email qua Cloudflare Email Routing (chỉ có khi đã bật trong wrangler.toml). */
   MAIL?: SendEmail;
+  /** Workers AI (gói Free), chỉ dùng qua spend() trong ai.ts */
+  AI?: Ai;
   /** Địa chỉ gửi, phải thuộc tên miền đã bật Email Routing. */
   MAIL_FROM?: string;
   APP_URL?: string;

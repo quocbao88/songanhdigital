@@ -9,6 +9,7 @@ import {HttpError, LOGIN_FAIL_WINDOW, USER_COLS, body, dayVN, isAdult, json, now
 import {cleanShop} from './shop';
 import {fuelMain, glance, type Glance} from './glance';
 import {wmoText} from '../src/wmo';
+import {learnWeek, type KidWeek} from './learnweek';
 
 export const CRON_DAILY = '30 23 * * *'; // 6:30 sáng giờ Việt Nam
 export const CRON_WEEKLY = '0 13 * * SUN'; // 20:00 tối Chủ nhật giờ Việt Nam
@@ -108,7 +109,7 @@ export async function buildDaily(env: Env, u: User, today = todayVN()) {
 export type Daily = Awaited<ReturnType<typeof buildDaily>>;
 export const dailyIsEmpty = (d: Daily) => !d.events.length && !d.tomorrow.length && !d.overdue.length && !d.dueToday.length && !d.shop.length && !d.budgets.length;
 
-export async function buildWeekly(env: Env, u: User, today = todayVN()) {
+export async function buildWeekly(env: Env, u: User, today = todayVN(), learn?: KidWeek[]) {
   const from = dayVN(-6) < today ? dayVN(-6) : today;
   const prevFrom = dayVN(-13);
   const prevTo = dayVN(-7);
@@ -154,6 +155,7 @@ export async function buildWeekly(env: Env, u: User, today = todayVN()) {
     topCats: cats.results,
     todosDone: doneCount ?? 0,
     next,
+    learn: learn ?? (await learnWeek(env).catch((e) => (console.error('learnWeek', e), [] as KidWeek[]))),
     budgets: await budgetStatus(env, u, today.slice(0, 7)),
   };
 }
@@ -246,6 +248,20 @@ export function renderWeekly(env: Env, w: Weekly) {
   const over = w.budgets.filter((b) => b.spent >= b.amount * 0.8);
   if (over.length) s.push({h: 'Ngân sách tháng', rows: over.map((b) => `${esc(b.category)}: ${Math.round((b.spent / b.amount) * 100)}% (${esc(fmtMoney(b.spent, b.currency))} / ${esc(fmtMoney(b.amount, b.currency))})`)});
   s.push({h: 'Việc đã xong', rows: [`${w.todosDone} việc trong tuần. ${w.todosDone ? 'Giỏi lắm!' : ''}`]});
+  for (const k of w.learn) {
+    const rows: string[] = [];
+    rows.push(
+      k.lessons
+        ? `<b>${k.days} ngày học, ${k.lessons} bài.</b> ${k.subjects.map((x) => `${esc(x.name)}: ${x.lessons} bài, đúng ${x.pct}%`).join(' · ')}`
+        : 'Tuần này chưa làm bài nào trên trang học.',
+    );
+    if (k.weak.length) rows.push(`Cần luyện thêm: ${k.weak.map((x) => `${esc(x.title)} (${x.pct}%)`).join(', ')}`);
+    if (k.mistakes.length) rows.push(`Câu hay sai: ${k.mistakes.map((x) => `“${esc(x)}”`).join(', ')}`);
+    const extra = [k.speakMin ? `luyện nói, đọc to khoảng ${k.speakMin} phút` : '', k.tuduy ? `toán tư duy đạt cấp ${k.tuduy}` : ''].filter(Boolean);
+    if (extra.length) rows.push(esc(extra.join(' · ').replace(/^./, (c) => c.toUpperCase())));
+    rows.push(`<i>${esc(k.note)}</i>${k.ai ? muted('cô giáo AI viết theo số liệu') : ''}`);
+    s.push({h: `Học tập của ${k.name}`, rows});
+  }
   if (w.next.length) s.push({h: 'Tuần tới', rows: w.next.map((l) => `<b>${esc(weekday(l.date))} ${fmtDay(l.date)}</b> · ${esc(l.time ?? 'Cả ngày')} ${esc(l.title)}${muted(l.sub)}`)});
   return {subject: `Tổng kết tuần ${fmtDay(w.from)}–${fmtDay(w.to)}`, ...layout(env, `Tổng kết tuần ${fmtDay(w.from)}–${fmtDay(w.to)}`, s, FOOT)};
 }
@@ -317,10 +333,13 @@ export async function scheduled(cron: string, env: Env) {
   const g = cron === CRON_WEEKLY ? null : await glance(env, null, 0, true).catch(() => null);
   const col = cron === CRON_WEEKLY ? 'mail_weekly' : 'mail_daily';
   const users = await env.DB.prepare(`SELECT ${USER_COLS}, u.email FROM users u WHERE u.${col} = 1 AND u.email IS NOT NULL`).all<User & {email: string}>();
+  // Báo cáo học của các bé: tính (và gọi AI) một lần cho cả lượt gửi.
+  let learn: KidWeek[] | undefined;
+  if (cron === CRON_WEEKLY && users.results.some(isAdult)) learn = await learnWeek(env).catch((e) => (console.error('learnWeek', e), []));
   for (const u of users.results) {
     try {
       if (cron === CRON_WEEKLY) {
-        if (isAdult(u)) await sendMail(env, u.email, renderWeekly(env, await buildWeekly(env, u, today)));
+        if (isAdult(u)) await sendMail(env, u.email, renderWeekly(env, await buildWeekly(env, u, today, learn)));
       } else {
         const d = await buildDaily(env, u, today);
         // Không có gì thì không gửi, đỡ làm phiền.

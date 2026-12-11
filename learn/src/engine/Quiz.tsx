@@ -109,7 +109,8 @@ export type QuizProps = {
   onFinish: (answers: Answer[], score: number) => void;
   /** Câu hỏi từ nhiều môn (bài ôn trộn): môn của từng câu. */
   subjectOf?: (q: Question) => SubjectId;
-  endExtra?: ReactNode;
+  /** Thêm vào màn kết thúc (vd. lời cô); hàm thì nhận các câu vừa làm. */
+  endExtra?: ReactNode | ((answers: Answer[], score: number) => ReactNode);
 };
 
 export function Quiz({subject, lang, make, onFinish, subjectOf, endExtra}: QuizProps) {
@@ -184,7 +185,7 @@ export function Quiz({subject, lang, make, onFinish, subjectOf, endExtra}: QuizP
           Con đúng {score}/{qs.length} câu
         </h2>
         <p className="muted">{score === qs.length ? 'Xuất sắc! 🎉' : score >= qs.length * 0.7 ? 'Giỏi lắm!' : 'Mình luyện thêm một lượt nhé!'}</p>
-        {endExtra}
+        {typeof endExtra === 'function' ? endExtra(answers, score) : endExtra}
         <button className="btn btn-primary" onClick={again}>
           Làm lại
         </button>

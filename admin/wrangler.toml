@@ -24,6 +24,10 @@ migrations_dir = "migrations"
 [triggers]
 crons = ["30 23 * * *", "0 13 * * SUN"]
 
+# Workers AI (gói Free 10.000 neuron/ngày, chung tài khoản với trang học): chỉ viết đoạn nhận xét tuần học. Mọi lời gọi qua spend() trong worker/ai.ts.
+[ai]
+binding = "AI"
+
 [vars]
 APP_URL = "https://admin.songanhdigital.io.vn"
 MAIL_FROM = "ban-tin@songanhdigital.io.vn"

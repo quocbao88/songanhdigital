@@ -17,7 +17,7 @@ const GAP_SQL = (box: string) => `(CASE ${box} WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 
 const KEY = /^(en|vi|math):[^\u0000-\u001f]{1,140}$/;
 
 type Item = {key?: unknown; ok?: unknown; heard?: unknown; q?: unknown};
-type Post = {subject?: unknown; module?: unknown; score?: unknown; total?: unknown; items?: unknown};
+type Post = {subject?: unknown; module?: unknown; title?: unknown; score?: unknown; total?: unknown; items?: unknown};
 
 export async function progress(req: Request, env: LearnEnv, user: User, parts: string[]): Promise<Response> {
   const m = req.method;
@@ -49,11 +49,12 @@ export async function progress(req: Request, env: LearnEnv, user: User, parts: s
     const module = str(b.module, 80, 'bài', 1);
     const total = int(b.total, 'tổng số câu', 1, 200);
     const score = int(b.score, 'điểm', 0, total);
+    const title = typeof b.title === 'string' ? b.title.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 80) || null : null;
     const items = (Array.isArray(b.items) ? b.items : []).slice(0, 80) as Item[];
     const t = now();
     const today = todayVN();
     const stmts: D1PreparedStatement[] = [
-      env.DB.prepare('INSERT INTO learn_results (user_id, subject, module, score, total, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(user.id, subject, module, score, total, t),
+      env.DB.prepare('INSERT INTO learn_results (user_id, subject, module, title, score, total, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(user.id, subject, module, title, score, total, t),
     ];
     for (const it of items) {
       if (typeof it.key !== 'string' || !KEY.test(it.key) || !it.key.startsWith(`${subject}:`)) continue;

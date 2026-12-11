@@ -42,7 +42,17 @@ await build({entryPoints: [join(root, 'worker', 'index.ts')], bundle: true, form
 const worker = (await import(pathToFileURL(out).href + `?t=${Date.now()}`)).default;
 // Hộp thư giả: thư "gửi đi" được giữ lại, xem ở /__mails. Chạy cron bằng /__cron?c=<biểu thức cron>.
 const mails = [];
-const env = {DB, ASSETS, APP_URL: `http://localhost:${PORT}`, MAIL: {send: async (m) => void mails.push({...m, at: Date.now()})}};
+// Workers AI giả (chỉ LLM, cho nhận xét tuần học): /__ai?mode=ok|fail|bad&llm=<chữ trả về>&reset=1. NO_AI=1 để tắt hẳn.
+const ai = {mode: 'ok', llm: null, calls: []};
+const AI = {
+  async run(model, input) {
+    ai.calls.push({model, at: Date.now(), input});
+    if (ai.mode === 'fail') throw new Error('AI giả: lỗi');
+    if (ai.mode === 'bad') return {};
+    return {response: ai.llm ?? '{"nhanxet": "Tuần này con học rất chăm, cô khen con. Con cần luyện thêm phần còn sai. Bố mẹ cùng con đọc to mỗi tối 10 phút nhé."}', usage: {prompt_tokens: 400, completion_tokens: 80}};
+  },
+};
+const env = {DB, ASSETS, AI: process.env.NO_AI ? undefined : AI, APP_URL: `http://localhost:${PORT}`, MAIL: {send: async (m) => void mails.push({...m, at: Date.now()})}};
 
 createServer(async (req, res) => {
   const chunks = [];
@@ -51,6 +61,13 @@ createServer(async (req, res) => {
   for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v);
   headers.set('CF-Connecting-IP', req.socket.remoteAddress ?? 'local');
   const request = new Request(`http://localhost:${PORT}${req.url}`, {method: req.method, headers, body: ['GET', 'HEAD'].includes(req.method) ? undefined : Buffer.concat(chunks)});
+  if (req.url.startsWith('/__ai')) {
+    const q = new URL(request.url).searchParams;
+    if (q.has('mode')) ai.mode = q.get('mode');
+    if (q.has('llm')) ai.llm = q.get('llm') || null;
+    if (q.has('reset')) ai.calls = [];
+    return res.writeHead(200, {'content-type': 'application/json'}).end(JSON.stringify(ai));
+  }
   if (req.url === '/__mails') return res.writeHead(200, {'content-type': 'application/json'}).end(JSON.stringify(mails));
   if (req.url.startsWith('/__cron')) {
     const c = new URL(request.url).searchParams.get('c');

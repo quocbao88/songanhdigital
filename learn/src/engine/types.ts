@@ -103,6 +103,25 @@ export type Subject = {
   daily?: (ctx: DailyCtx) => Suggest[];
   /** Màn hình riêng cho bài có view (luyện đọc, đề thi…) */
   views?: Record<string, ComponentType<ViewProps>>;
+  /** Cẩm nang cho bố mẹ: cách giảng từng chủ đề */
+  guides?: Guide[];
+};
+
+/** Cẩm nang bố mẹ cho một chủ đề (groups: tên nhóm bài áp dụng; rỗng = cả môn). */
+export type Guide = {
+  id: string;
+  title: string;
+  groups: string[];
+  /** Mục tiêu: con cần làm được gì */
+  goal?: string;
+  /** Cách giảng, theo thứ tự */
+  steps?: string[];
+  /** Mẹo tính nhẩm, mẹo nhớ: tên, cách làm, ví dụ */
+  tricks?: {name: string; how: string; ex?: string}[];
+  /** Lỗi con hay mắc và cách sửa */
+  mistakes?: string[];
+  /** Trò chơi ở nhà */
+  play?: string[];
 };
 
 export type ViewProps = {module: Module; record: (answers: Answer[], score?: number, total?: number) => void};

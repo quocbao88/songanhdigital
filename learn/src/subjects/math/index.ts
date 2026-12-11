@@ -1,6 +1,7 @@
 import type {Module, Subject, Suggest} from '../../engine/types';
 import {series} from '../../engine/util';
 import * as G from './gen';
+import {mathGuides} from './guide';
 import {TUDUY, type Level} from './tuduy';
 
 const N = 10;
@@ -92,6 +93,7 @@ export const math: Subject = {
   lang: 'vi',
   intro: 'Theo Toán 1 bộ Kết nối tri thức với cuộc sống, kèm toán tư duy 3 cấp. Đề sinh tự động nên mỗi lần làm là một đề mới.',
   modules: mathModules,
+  guides: mathGuides,
   // Mỗi ngày: một bài theo sách (bài đầu tiên chưa được 2 sao) và một bài toán tư duy ở cấp cao nhất đã mở.
   daily: ({best, doneToday, semester}) => {
     const out: Suggest[] = [];

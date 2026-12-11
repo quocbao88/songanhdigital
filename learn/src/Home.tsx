@@ -1,6 +1,7 @@
 /** Trang chính sau khi đăng nhập: nhiệm vụ hôm nay, ba môn theo học kỳ, bài ôn, phần cho phụ huynh. */
 import {useEffect, useMemo, useState} from 'react';
 import type {User} from './api';
+import {GuideCard, guidesFor} from './engine/GuideView';
 import {Quiz, rightText, Stars, talk} from './engine/Quiz';
 import {canSpeak, hasVoice, isIOS, onVoices, speak} from './engine/speech';
 import type {Module, Question, Subject, SubjectId, Suggest} from './engine/types';
@@ -48,6 +49,9 @@ function ModulePage({s, m, record, onBack}: {s: Subject; m: Module; record: Reco
         <span aria-hidden="true">{m.icon}</span> {m.title}
       </h1>
       <p className="muted">{m.group}</p>
+      {guidesFor(s.guides, m.group).map((g) => (
+        <GuideCard key={g.id} g={g} />
+      ))}
       {m.words && m.make && (
         <div className="seg" role="group" aria-label="Chế độ">
           <button aria-pressed={mode === 'cards'} onClick={() => setMode('cards')}>
@@ -175,7 +179,7 @@ export function Home({user}: {user: User}) {
     return v === 'en' || v === 'vi' || v === 'math' ? v : 'vi';
   });
   const [sem, setSem] = useState<1 | 2>(defaultSemester);
-  const [open, setOpen] = useState<{s: Subject; m: Module} | 'review' | null>(null);
+  const [open, setOpen] = useState<{s: Subject; m: Module} | 'review' | 'guide' | null>(null);
   const [, setVoices] = useState(0);
   useEffect(() => onVoices(() => setVoices((n) => n + 1)), []);
 
@@ -221,6 +225,23 @@ export function Home({user}: {user: User}) {
     );
   }
 
+  if (open === 'guide') {
+    const gs = subjectById(subj);
+    return (
+      <div className="learn">
+        <button className="btn btn-plain back" onClick={() => setOpen(null)}>
+          ‹ Quay lại
+        </button>
+        <h1 className="page-title">
+          <span aria-hidden="true">📘</span> Cẩm nang bố mẹ · {gs.name}
+        </h1>
+        <p className="muted">Cách giảng từng chủ đề cho con dễ hiểu, mẹo nhớ, mẹo tính nhẩm, lỗi con hay nhầm và trò chơi học ở nhà.</p>
+        {guidesFor(gs.guides).map((g, i) => (
+          <GuideCard key={g.id} g={g} open={i === 0} />
+        ))}
+      </div>
+    );
+  }
   if (open && open !== 'review') return <ModulePage s={open.s} m={open.m} record={P.record} onBack={() => setOpen(null)} />;
 
   const s = subjectById(subj);
@@ -259,6 +280,11 @@ export function Home({user}: {user: User}) {
         ))}
       </div>
       <p className="muted subject-intro">{s.intro}</p>
+      {s.guides?.length ? (
+        <button className="btn btn-secondary small guide-open" onClick={() => setOpen('guide')}>
+          📘 Cẩm nang bố mẹ dạy {s.name}
+        </button>
+      ) : null}
 
       {canSpeak() ? (
         <div className="sound-check">

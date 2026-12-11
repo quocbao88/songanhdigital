@@ -1,6 +1,7 @@
 import {readAloud} from '../../engine/ReadAloud';
 import type {Module, Subject, Suggest} from '../../engine/types';
 import {hk1Read, hk1Set, hk2Gens, hk2Read, newIn, rimeFind, rimeListen, rimePair, sameRime, setOf, spellAny, readAsk, fillWord, orderTopic} from './gen';
+import {viGuides} from './guide';
 import {TOPICS} from './hk2';
 
 /** Học vần (tập một): mỗi 5 bài một bài luyện (sách có bài ôn tập sau mỗi 4 bài mới), mỗi 10 bài một lần luyện đọc to. */
@@ -40,6 +41,7 @@ export const vietnamese: Subject = {
   intro: 'Theo Tiếng Việt 1 bộ Kết nối tri thức với cuộc sống: học vần ở học kỳ I (bài 1–83), đọc hiểu theo 8 chủ đề ở học kỳ II. Bé chỉ gặp âm, vần đã học. Bài đọc do trang tự soạn theo chủ đề sách.',
   modules: viModules,
   views: {read: readAloud('vi')},
+  guides: viGuides,
   // Mỗi ngày: bài luyện đầu tiên chưa được 2 sao và bài đọc to cùng nhóm.
   daily: ({best, doneToday, semester}) => {
     const list = viModules.filter((m) => m.semester === semester);

@@ -8,7 +8,7 @@
   },
   "scripts": {
     "build": "vite build && node scripts/copy-private.mjs",
-    "lint": "tsc --noEmit -p tsconfig.json",
+    "lint": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p worker/tsconfig.json",
     "dev": "npm run build && wrangler dev --port 8789",
     "local": "npm run build && node scripts/local.mjs",
     "deploy": "npm run build && wrangler deploy"
@@ -19,6 +19,7 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261203.1",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^5.0.0",

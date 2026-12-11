@@ -307,6 +307,11 @@ export async function scheduled(cron: string, env: Env) {
     await env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now()).run();
     // login_fails chỉ cần giữ trong khung khóa đăng nhập; không dọn thì bị dội tên đăng nhập lạ sẽ phình mãi.
     await env.DB.prepare('DELETE FROM login_fails WHERE first_at < ?').bind(now() - LOGIN_FAIL_WINDOW).run();
+    // Trang học: nhật ký từng câu giữ 60 ngày, sổ hạn mức AI giữ 35 ngày.
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM learn_events WHERE at < ?').bind(now() - 60 * 86_400),
+      env.DB.prepare('DELETE FROM ai_usage WHERE day < ?').bind(new Date((now() - 35 * 86_400) * 1000).toISOString().slice(0, 10)),
+    ]);
   }
   // Làm mới thời tiết, tỷ giá, giá vàng một lần cho cả bản tin (và ghi giá chốt trong ngày).
   const g = cron === CRON_WEEKLY ? null : await glance(env, null, 0, true).catch(() => null);

@@ -2,11 +2,11 @@
 // Dùng: npm run build && node scripts/local.mjs   → http://localhost:8788
 // D1 được giả lập bằng SQLite có sẵn trong Node (node:sqlite), lưu ở .local/dev.sqlite.
 import {build} from 'esbuild';
-import {mkdirSync, readFileSync, readdirSync, existsSync} from 'node:fs';
+import {readFileSync, existsSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {extname, join, normalize} from 'node:path';
-import {DatabaseSync} from 'node:sqlite';
 import {pathToFileURL} from 'node:url';
+import {openD1} from './d1-local.mjs';
 
 const root = new URL('..', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
 const PORT = Number(process.env.PORT ?? 8788);
@@ -21,53 +21,8 @@ if (process.env.BLOCK_HOSTS) {
   };
 }
 
-// 1. Cơ sở dữ liệu + migrations
-mkdirSync(join(root, '.local'), {recursive: true});
-const sqlite = new DatabaseSync(join(root, '.local', process.env.LOCAL_DB ?? 'dev.sqlite'));
-sqlite.exec('PRAGMA foreign_keys = ON; CREATE TABLE IF NOT EXISTS _migrations (name TEXT PRIMARY KEY)');
-for (const f of readdirSync(join(root, 'migrations')).sort()) {
-  if (sqlite.prepare('SELECT 1 FROM _migrations WHERE name = ?').get(f)) continue;
-  sqlite.exec(readFileSync(join(root, 'migrations', f), 'utf8'));
-  sqlite.prepare('INSERT INTO _migrations (name) VALUES (?)').run(f);
-  console.log('migration:', f);
-}
-
-// Giả lập phần D1 mà Worker dùng: prepare/bind/first/all/run/batch
-class Stmt {
-  constructor(sql, params = []) {
-    this.sql = sql;
-    this.params = params;
-  }
-  bind(...p) {
-    return new Stmt(this.sql, p.map((v) => (v === undefined ? null : typeof v === 'boolean' ? Number(v) : v)));
-  }
-  async first(col) {
-    const row = sqlite.prepare(this.sql).get(...this.params);
-    if (!row) return null;
-    return col ? (row[col] ?? null) : {...row};
-  }
-  async all() {
-    return {results: sqlite.prepare(this.sql).all(...this.params).map((r) => ({...r})), success: true};
-  }
-  async run() {
-    const r = sqlite.prepare(this.sql).run(...this.params);
-    return {success: true, meta: {changes: Number(r.changes)}};
-  }
-}
-const DB = {
-  prepare: (sql) => new Stmt(sql),
-  async batch(stmts) {
-    sqlite.exec('BEGIN');
-    try {
-      const out = stmts.map((s) => ({results: sqlite.prepare(s.sql).all(...s.params).map((r) => ({...r})), success: true}));
-      sqlite.exec('COMMIT');
-      return out;
-    } catch (e) {
-      sqlite.exec('ROLLBACK');
-      throw e;
-    }
-  },
-};
+// 1. Cơ sở dữ liệu + migrations (admin/.local/<LOCAL_DB>, mặc định dev.sqlite)
+const DB = openD1(process.env.LOCAL_DB ?? 'dev.sqlite');
 
 // 2. Trang tĩnh trong dist (giống ASSETS, có fallback SPA)
 const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.txt': 'text/plain', '.png': 'image/png', '.webmanifest': 'application/manifest+json'};

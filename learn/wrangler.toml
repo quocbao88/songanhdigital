@@ -1,6 +1,8 @@
-# Trang học tiếng Anh cho bé: chỉ có file tĩnh (React), KHÔNG có Worker, không đăng nhập, không D1.
-# Mọi request do Static Assets phục vụ nên miễn phí, không giới hạn và không tính vào 100.000 request Worker mỗi ngày.
+# Trang học của bé (Tiếng Anh, Tiếng Việt, Toán): trang tĩnh (React) + Worker nhỏ chỉ cho /api/*.
+# Dùng chung D1 và tài khoản với admin (admin/worker/session.ts). Migrations nằm ở admin/migrations.
+# Giao diện, tranh, font do Static Assets phục vụ: miễn phí, không tính vào 100.000 request Worker mỗi ngày.
 name = "songanh-learn"
+main = "worker/index.ts"
 compatibility_date = "2026-12-01"
 workers_dev = false
 preview_urls = false
@@ -9,4 +11,16 @@ routes = [{ pattern = "songanh.ap.vn", custom_domain = true }]
 
 [assets]
 directory = "./dist"
+binding = "ASSETS"
 not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "songanh-admin"
+database_id = "ba684111-e54c-4d9f-bc98-5d4cd2b005c7"
+migrations_dir = "../admin/migrations"
+
+# Workers AI (gói Free 10.000 neuron/ngày). Mọi lời gọi qua spend() trong admin/worker/ai.ts.
+[ai]
+binding = "AI"

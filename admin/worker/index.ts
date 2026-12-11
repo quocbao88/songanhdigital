@@ -1,4 +1,5 @@
-import {SESSION_COOKIE, SESSION_TTL, hashPassword, newToken, readCookie, sessionCookie, tokenId, verifyPassword} from './auth';
+import {hashPassword, verifyPassword} from './auth';
+import {currentUser, login, logout} from './session';
 import {events, icsFeed, icsManage} from './calendar';
 import {digestApi, scheduled} from './digest';
 import {glanceApi} from './glance';
@@ -8,7 +9,6 @@ import {shop} from './shop';
 import {
   HttpError,
   ROLES,
-  USER_COLS,
   VI_REPEAT,
   VISIBLE,
   body,
@@ -25,93 +25,13 @@ import {
   spaceParam,
   str,
   todayVN,
-  LOGIN_FAIL_WINDOW,
   type Env,
   type Role,
   type Scope,
   type User,
 } from './http';
 
-/* ---------------- Đăng nhập ---------------- */
-
-const FAIL_WINDOW = LOGIN_FAIL_WINDOW;
-const LIMITS = {u: 5, ip: 20};
-
-async function checkFails(db: D1Database, keys: string[]) {
-  const rows = await db
-    .prepare(`SELECT key, count, first_at FROM login_fails WHERE key IN (${keys.map(() => '?').join(',')})`)
-    .bind(...keys)
-    .all<{key: string; count: number; first_at: number}>();
-  for (const r of rows.results) {
-    const limit = r.key.startsWith('u:') ? LIMITS.u : LIMITS.ip;
-    const left = r.first_at + FAIL_WINDOW - now();
-    if (left > 0 && r.count >= limit) throw new HttpError(429, `Sai quá nhiều lần. Thử lại sau ${Math.ceil(left / 60)} phút.`);
-  }
-}
-
-async function addFail(db: D1Database, keys: string[]) {
-  const t = now();
-  await db.batch(
-    keys.map((k) =>
-      db
-        .prepare(
-          `INSERT INTO login_fails (key, count, first_at) VALUES (?1, 1, ?2)
-           ON CONFLICT(key) DO UPDATE SET
-             count = CASE WHEN first_at < ?2 - ${FAIL_WINDOW} THEN 1 ELSE count + 1 END,
-             first_at = CASE WHEN first_at < ?2 - ${FAIL_WINDOW} THEN ?2 ELSE first_at END`,
-        )
-        .bind(k, t),
-    ),
-  );
-}
-
-async function login(req: Request, env: Env) {
-  const b = await body<{username?: string; password?: string}>(req, 2000);
-  const username = str(b.username, 64, 'tên đăng nhập', 1).toLowerCase();
-  const password = typeof b.password === 'string' ? b.password : '';
-  const ip = req.headers.get('CF-Connecting-IP') ?? 'local';
-  const keys = [`u:${username}`, `ip:${ip}`];
-  await checkFails(env.DB, keys);
-
-  // Lần đầu chưa có ai: tạo tài khoản admin / admin, bắt buộc đổi mật khẩu ngay.
-  const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first<number>('n');
-  if (!count) {
-    await env.DB.prepare("INSERT OR IGNORE INTO users (username, display_name, pass, is_admin, role, must_change, created_at) VALUES (?, ?, ?, 1, 'admin', 1, ?)")
-      .bind('admin', 'Quản trị', await hashPassword('admin'), now())
-      .run();
-  }
-
-  const row = await env.DB.prepare('SELECT id, pass FROM users WHERE username = ?').bind(username).first<{id: number; pass: string}>();
-  // Vừa tạo tài khoản mặc định thì so trực tiếp, khỏi băm lần hai (giữ trong giới hạn CPU gói free).
-  const ok = !count && username === 'admin' ? password === 'admin' : await verifyPassword(password, row?.pass ?? null);
-  if (!row || !ok) {
-    await addFail(env.DB, keys);
-    throw new HttpError(401, 'Sai tên đăng nhập hoặc mật khẩu');
-  }
-
-  const token = newToken();
-  await env.DB.batch([
-    env.DB.prepare('DELETE FROM login_fails WHERE key = ?').bind(keys[0]),
-    env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now()),
-    env.DB.prepare('INSERT INTO sessions (id, user_id, expires_at) VALUES (?, ?, ?)').bind(await tokenId(token), row.id, now() + SESSION_TTL),
-  ]);
-  const user = await env.DB.prepare(`SELECT ${USER_COLS} FROM users u WHERE u.id = ?`).bind(row.id).first<User>();
-  return json({user}, 200, {'Set-Cookie': sessionCookie(token)});
-}
-
-async function currentUser(req: Request, env: Env): Promise<{user: User; sid: string} | null> {
-  const token = readCookie(req, SESSION_COOKIE);
-  if (!token) return null;
-  const sid = await tokenId(token);
-  const user = await env.DB.prepare(
-    `SELECT ${USER_COLS}
-     FROM sessions s JOIN users u ON u.id = s.user_id
-     WHERE s.id = ? AND s.expires_at > ?`,
-  )
-    .bind(sid, now())
-    .first<User>();
-  return user ? {user, sid} : null;
-}
+/* ---------------- Đăng nhập (phần chung ở session.ts) ---------------- */
 
 async function changePassword(req: Request, env: Env, user: User, sid: string) {
   const b = await body<{current?: string; next?: string}>(req, 2000);
@@ -563,6 +483,9 @@ async function users(req: Request, env: Env, me: User, parts: string[]) {
     await env.DB.batch([
       env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(uid),
       env.DB.prepare('DELETE FROM learn_results WHERE user_id = ?').bind(uid),
+      env.DB.prepare('DELETE FROM learn_cards WHERE user_id = ?').bind(uid),
+      env.DB.prepare('DELETE FROM learn_events WHERE user_id = ?').bind(uid),
+      env.DB.prepare('DELETE FROM ai_usage WHERE user_id = ?').bind(uid),
       // Việc đang giao cho người này: bỏ người làm, không xóa việc.
       env.DB.prepare('UPDATE todos SET assignee_id = NULL WHERE assignee_id = ?').bind(uid),
       env.DB.prepare('UPDATE events SET member_id = NULL WHERE member_id = ?').bind(uid),
@@ -586,15 +509,12 @@ async function api(req: Request, env: Env): Promise<Response> {
     if (origin && origin !== url.origin) throw new HttpError(403, 'Nguồn yêu cầu không hợp lệ');
   }
 
-  if (parts[0] === 'login' && m === 'POST') return login(req, env);
+  if (parts[0] === 'login' && m === 'POST') return login(req, env, {bootstrap: true});
   // Link lịch cho ứng dụng lịch trên điện thoại: xác thực bằng token bí mật trong đường dẫn, không dùng cookie.
   if (parts[0] === 'ics' && parts[1] && m === 'GET') return icsFeed(env, parts[1], url.host);
 
   const session = await currentUser(req, env);
-  if (parts[0] === 'logout' && m === 'POST') {
-    if (session) await env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(session.sid).run();
-    return json({ok: true}, 200, {'Set-Cookie': sessionCookie('', 0)});
-  }
+  if (parts[0] === 'logout' && m === 'POST') return logout(env, session);
   // Hỏi "đang là ai" khi chưa đăng nhập: trả về null thay vì lỗi, để trang mở màn hình đăng nhập êm.
   if (parts[0] === 'me' && m === 'GET' && !session) return json({user: null});
   if (!session) throw new HttpError(401, 'Chưa đăng nhập');

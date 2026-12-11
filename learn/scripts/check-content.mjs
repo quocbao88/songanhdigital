@@ -91,7 +91,13 @@ function run(name, gen, checks) {
       return;
     }
     generic(name, q);
-    for (const c of checks) c(name, q);
+    for (const c of checks) {
+      try {
+        c(name, q);
+      } catch (e) {
+        bad(name, e.message, q);
+      }
+    }
   }
 }
 

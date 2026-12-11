@@ -408,8 +408,9 @@ export const cmCalc = (): Question => {
 };
 
 /* ---- Chủ đề 8: Cộng, trừ không nhớ trong phạm vi 100 ---- */
-export function add100Pair(): [number, number] {
-  const kind = rnd(0, 2);
+/** digits: 1 = số có hai chữ số cộng số có một chữ số (Bài 29), 2 = hai chữ số cộng hai chữ số (Bài 30), không có = trộn. */
+export function add100Pair(digits?: 1 | 2): [number, number] {
+  const kind = digits === 1 ? 0 : digits === 2 ? rnd(1, 2) : rnd(0, 2);
   if (kind === 0) {
     const u = rnd(0, 8);
     return [rnd(1, 9) * 10 + u, rnd(1, 9 - u)];
@@ -424,17 +425,17 @@ export function add100Pair(): [number, number] {
   const bu = rnd(0, 9 - au);
   return [at * 10 + au, bt * 10 + bu];
 }
-export function sub100Pair(): [number, number] {
+export function sub100Pair(digits?: 1 | 2): [number, number] {
   const at = rnd(1, 9);
-  const au = rnd(0, 9);
-  const kind = rnd(0, 2);
-  if (kind === 0) return [at * 10 + au, rnd(0, au)];
+  const kind = digits === 1 ? 0 : digits === 2 ? rnd(1, 2) : rnd(0, 2);
+  const au = rnd(kind === 0 ? 1 : 0, 9);
+  if (kind === 0) return [at * 10 + au, rnd(1, au)];
   if (kind === 1) return [at * 10, rnd(1, at) * 10];
   return [at * 10 + au, rnd(1, at) * 10 + rnd(0, au)];
 }
 
-export const add100 = (): Question => {
-  const [a, b] = add100Pair();
+export const addTwo = (digits?: 1 | 2) => (): Question => {
+  const [a, b] = add100Pair(digits);
   const e = `${a} + ${b}`;
   return either(
     () => fillQ(`${e} = ?`, 'Cộng đơn vị với đơn vị, chục với chục', {kind: 'expr', text: `${e} = ?`}, a + b, {before: `${e} =`, speech: spk(`${e} = ?`)}),
@@ -442,14 +443,16 @@ export const add100 = (): Question => {
   );
 };
 
-export const sub100 = (): Question => {
-  const [a, b] = sub100Pair();
+export const subTwo = (digits?: 1 | 2) => (): Question => {
+  const [a, b] = sub100Pair(digits);
   const e = `${a} ${MINUS} ${b}`;
   return either(
     () => fillQ(`${e} = ?`, 'Trừ đơn vị với đơn vị, chục với chục', {kind: 'expr', text: `${e} = ?`}, a - b, {before: `${e} =`, speech: spk(`${e} = ?`)}),
     () => numQ(`${e} = ?`, 'Trừ đơn vị với đơn vị, chục với chục', {kind: 'expr', text: `${e} = ?`}, a - b, {min: 0, max: 99, speech: spk(`${e} = ?`)}),
   );
 };
+export const add100 = addTwo();
+export const sub100 = subTwo();
 
 const W100: ((a: number, b: number) => [string, 'add' | 'sub'])[] = [
   (a, b) => [`Lớp 1A có ${a} quyển truyện, lớp 1B có ${b} quyển truyện. Hai lớp có tất cả bao nhiêu quyển truyện?`, 'add'],

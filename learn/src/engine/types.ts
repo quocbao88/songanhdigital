@@ -85,7 +85,12 @@ export type Module = {
   view?: string;
   /** Khóa tới khi bài này (cùng môn) đạt 2 sao */
   needs?: string;
+  /** Luyện đọc to: các mục để bé đọc (view 'read') */
+  read?: () => ReadItem[];
 };
+
+/** Một mục luyện đọc to. review: câu ôn tập khi bé đọc chưa đúng (không có thì không tạo thẻ ôn). */
+export type ReadItem = {text: string; kind: 'word' | 'sentence' | 'para'; title?: string; pic?: string; review?: Question};
 
 export type Subject = {
   id: SubjectId;

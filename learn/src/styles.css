@@ -1335,3 +1335,205 @@ textarea:focus {
 .who-row > span {
   flex: 1;
 }
+
+/* ---------- Đăng nhập ---------- */
+.login {
+  display: grid;
+  gap: 14px;
+  max-width: 420px;
+  margin: 24px auto;
+}
+.login label {
+  display: grid;
+  gap: 6px;
+  font-weight: 500;
+}
+
+/* ---------- Môn học, học kỳ ---------- */
+.seg.subjects {
+  display: flex;
+  width: 100%;
+}
+.seg.subjects button {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+}
+.subject-intro {
+  margin: 0;
+}
+
+/* ---------- Nhiệm vụ hôm nay ---------- */
+.mission {
+  display: grid;
+  gap: 10px;
+}
+.mission-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.mission-head h2 {
+  margin: 0;
+}
+.streak {
+  margin-left: 8px;
+  color: var(--warn);
+  font-weight: 600;
+}
+.tasks {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.task {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  background: var(--fill);
+  color: var(--fg);
+  text-align: left;
+}
+.task .grow {
+  display: grid;
+  gap: 2px;
+}
+.task .check {
+  font-size: 1.5rem;
+  width: 1.6em;
+  text-align: center;
+}
+.task.done strong {
+  text-decoration: line-through;
+  text-decoration-color: var(--fg-2);
+}
+.task:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+/* ---------- Xếp thứ tự, điền ô, gợi ý ---------- */
+.order,
+.fill {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+.order-built,
+.order-bank {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  min-height: 56px;
+  width: 100%;
+  padding: 8px;
+  border-radius: var(--r-sm);
+}
+.order-built {
+  align-items: center;
+  border: 2px dashed var(--sep);
+}
+.tok {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: var(--r-sm);
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--fg);
+  font-size: 1.375rem;
+  font-weight: 600;
+}
+.tok.on {
+  background: var(--tint-blue);
+}
+.tok:disabled:not(.on) {
+  opacity: 0.25;
+}
+.fill-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 600;
+}
+.fill-box {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.2em;
+  min-height: 1.6em;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  border: 2px solid var(--btn);
+  background: var(--card);
+}
+.fill-box.empty {
+  color: var(--fg-2);
+  border-style: dashed;
+}
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+}
+.keypad.num {
+  grid-template-columns: repeat(5, 1fr);
+}
+.key {
+  min-height: 52px;
+  border-radius: var(--r-sm);
+  background: var(--fill);
+  color: var(--fg);
+  font-size: 1.375rem;
+  font-weight: 600;
+}
+.key.back {
+  color: var(--bad);
+}
+.hints {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.hint-step {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  background: var(--tint-orange);
+}
+.right-answer {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.opts.many {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+
+/* ---------- Phụ huynh ---------- */
+.parents summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.seg.subjects button {
+  white-space: nowrap;
+  font-size: 0.9375rem;
+  padding: 0 4px;
+}

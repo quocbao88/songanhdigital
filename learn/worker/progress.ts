@@ -23,22 +23,28 @@ export async function progress(req: Request, env: LearnEnv, user: User, parts: s
   const m = req.method;
   if (m === 'GET' && !parts[1]) {
     const since = now() - 120 * 86_400;
-    const [results, cards, days] = await env.DB.batch([
+    const today = todayVN();
+    // Chỉ gửi thẻ đến hạn (để ôn) và thẻ hay sai (cho phụ huynh), kèm số thẻ theo hộp: không gửi cả kho thẻ.
+    const [results, due, weak, boxes, days] = await env.DB.batch([
       env.DB.prepare('SELECT subject, module, score, total, created_at FROM learn_results WHERE user_id = ? ORDER BY created_at DESC LIMIT 400').bind(user.id),
-      env.DB.prepare('SELECT key, subject, q, box, due, seen, wrong FROM learn_cards WHERE user_id = ? LIMIT 6000').bind(user.id),
+      env.DB.prepare('SELECT key, subject, q, box, due, seen, wrong FROM learn_cards WHERE user_id = ? AND due <= ? AND q IS NOT NULL ORDER BY box, due LIMIT 40').bind(user.id, today),
+      env.DB.prepare('SELECT key, subject, q, box, due, seen, wrong FROM learn_cards WHERE user_id = ? AND wrong > 0 ORDER BY wrong * 1.0 / seen DESC, wrong DESC, last_at DESC LIMIT 20').bind(user.id),
+      env.DB.prepare('SELECT subject, box, COUNT(*) AS n FROM learn_cards WHERE user_id = ? GROUP BY subject, box').bind(user.id),
       env.DB.prepare("SELECT DISTINCT date(created_at + 25200, 'unixepoch') AS d FROM learn_results WHERE user_id = ? AND created_at > ? ORDER BY d DESC").bind(user.id, since),
     ]);
     return json({
-      today: todayVN(),
+      today,
       results: results.results,
-      cards: cards.results,
+      due: due.results,
+      weak: weak.results,
+      boxes: boxes.results,
       days: (days.results as {d: string}[]).map((r) => r.d),
       ai: await remaining(env, user.id),
     });
   }
 
   if (m === 'POST' && !parts[1]) {
-    const b = await body<Post>(req, 40_000);
+    const b = await body<Post>(req, 200_000);
     const subject = subjectOf(b.subject);
     const module = str(b.module, 80, 'bài', 1);
     const total = int(b.total, 'tổng số câu', 1, 200);
@@ -53,7 +59,7 @@ export async function progress(req: Request, env: LearnEnv, user: User, parts: s
       if (typeof it.key !== 'string' || !KEY.test(it.key) || !it.key.startsWith(`${subject}:`)) continue;
       const ok = it.ok === true ? 1 : 0;
       const heard = typeof it.heard === 'string' ? it.heard.slice(0, 200) : null;
-      const q = typeof it.q === 'string' && it.q.length <= 400 ? it.q : null;
+      const q = typeof it.q === 'string' && it.q.length <= 2000 ? it.q : null;
       stmts.push(
         env.DB.prepare('INSERT INTO learn_events (user_id, at, subject, module, key, ok, heard) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(user.id, t, subject, module, it.key, ok, heard),
         env.DB.prepare(

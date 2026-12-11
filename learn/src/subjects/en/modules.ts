@@ -1,85 +1,14 @@
 import * as D from './data';
-import type {PlantPart, Word} from './data';
+import type {Word} from './data';
 import * as S from './sceneData';
 
-/* ---------- Kiểu câu hỏi ---------- */
+import {choices, pick, series, shuffle} from '../../engine/util';
+import type {Module, Question} from '../../engine/types';
 
-export type Visual =
-  | {kind: 'pics'; items: string[]; caption?: string}
-  | {kind: 'count'; pic: string; n: number}
-  | {kind: 'color'; hex: string}
-  | {kind: 'scene'; item: string; base: string; pos: 'in' | 'on' | 'under'; n: number}
-  | {kind: 'room'; name: string; items: string[]}
-  | {kind: 'plant'; part: PlantPart}
-  | {kind: 'math'; a: number; b: number; op: '+' | '-' | 'cmp'}
-  | {kind: 'word'; text: string; pic?: string}
-  | {kind: 'listen'}
-  | {kind: 'none'}
-  | {kind: 'photo'; src: string; alt: string}
-  | {kind: 'find'; target: string; example?: string}
-  | {kind: 'place'; demo: {item: S.Item; place: S.Place}; task: {item: S.Item; place: S.Place}};
-
+export type {Module, Option, Question, Visual} from '../../engine/types';
 export {pick, shuffle};
 
-export type Option = {text?: string; pic?: string; img?: string};
-
-export type Question = {
-  /** Câu hỏi tiếng Anh, máy đọc to */
-  ask: string;
-  /** Hướng dẫn tiếng Việt cho bé (và bố mẹ) */
-  hint: string;
-  visual: Visual;
-  options: Option[];
-  answer: number;
-  /** Câu trả lời đầy đủ, đọc to sau khi bé chọn đúng */
-  reply?: string;
-};
-
-export type Module = {
-  id: string;
-  group: string;
-  title: string;
-  icon: string;
-  /** Thẻ từ để học trước khi làm bài */
-  words?: Word[];
-  make?: () => Question[];
-  speaking?: boolean;
-  /** Thi thử nói với cô giáo */
-  exam?: boolean;
-};
-
-/* ---------- Tiện ích ---------- */
-
-const shuffle = <T,>(a: T[]): T[] => {
-  const b = [...a];
-  for (let i = b.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [b[i], b[j]] = [b[j], b[i]];
-  }
-  return b;
-};
-const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-/** Ghép đáp án đúng với vài đáp án sai (không trùng), rồi xáo trộn. */
-function choices<T>(right: T, pool: T[], n: number, key: (t: T) => string): {items: T[]; answer: number} {
-  const others = shuffle(pool.filter((p) => key(p) !== key(right)));
-  const items = shuffle([right, ...others.slice(0, n - 1)]);
-  return {items, answer: items.findIndex((i) => key(i) === key(right))};
-}
-
-/** Lặp generator tới đủ số câu, tránh trùng câu hỏi liên tiếp. */
-function series(n: number, gens: (() => Question)[]): Question[] {
-  const out: Question[] = [];
-  let guard = 0;
-  while (out.length < n && guard++ < n * 20) {
-    const q = pick(gens)();
-    const key = q.ask + JSON.stringify(q.visual);
-    if (out.some((o) => o.ask + JSON.stringify(o.visual) === key)) continue;
-    out.push(q);
-  }
-  return out;
-}
 
 /* ---------- Dạng bài dùng chung cho từ vựng ---------- */
 

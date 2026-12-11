@@ -1,6 +1,6 @@
 import {useState, type MouseEvent} from 'react';
 import {img, inRect, items, places, spot, spots, type Item, type Place, type Rect} from './sceneData';
-import {speak} from './speech';
+import {speak} from '../../engine/speech';
 
 const box = (r: Rect) => ({left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%`});
 

@@ -1,5 +1,5 @@
-import type {PlantPart} from './data';
-import type {Visual as V} from './modules';
+import type {PlantPart} from '../subjects/en/data';
+import type {Visual as V} from './types';
 
 /** Cây minh họa: phần đang hỏi được tô màu, các phần khác để xám. */
 function Plant({part}: {part: PlantPart}) {
@@ -138,6 +138,8 @@ export function Visual({v}: {v: V}) {
     case 'none':
     case 'find':
     case 'place':
+      return null;
+    default:
       return null;
   }
 }

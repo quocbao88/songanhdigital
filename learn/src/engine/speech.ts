@@ -1,4 +1,4 @@
-/** Đọc to tiếng Anh bằng giọng có sẵn của máy (Web Speech API): miễn phí, không cần mạng ở hầu hết thiết bị.
+/** Đọc to tiếng Anh và tiếng Việt bằng giọng có sẵn của máy (Web Speech API): miễn phí, không cần mạng ở hầu hết thiết bị.
  *
  * Những chỗ làm máy im lặng mà phần dưới xử lý:
  * - iPhone/iPad chỉ cho đọc sau khi trang đã đọc một lần ngay trong lần chạm của người dùng
@@ -9,19 +9,31 @@
  * - Chrome có lúc bỏ câu đọc ngay sau cancel(), và dọn mất câu đang đọc nếu không còn ai giữ:
  *   giữ tham chiếu, và chưa bắt đầu sau 1 giây thì đọc lại một lần. */
 
-let voice: SpeechSynthesisVoice | null = null;
+export type Lang = 'en' | 'vi';
+
+const voice: Record<Lang, SpeechSynthesisVoice | null> = {en: null, vi: null};
 
 function chooseVoice() {
   const voices = window.speechSynthesis?.getVoices() ?? [];
   const en = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
   // Ưu tiên giọng tự nhiên (Edge/Chrome/Safari), rồi tới en-US / en-GB bất kỳ.
-  voice =
+  voice.en =
     en.find((v) => /natural|samantha|aria|jenny|google us/i.test(v.name)) ??
     en.find((v) => norm(v.lang) === 'en-US') ??
     en.find((v) => norm(v.lang) === 'en-GB') ??
     en[0] ??
     null;
+  // Tiếng Việt: Windows/Edge có HoaiMy, NamMinh, An; iPhone có Linh; Android có Google tiếng Việt.
+  const vi = voices.filter((v) => v.lang.toLowerCase().replace('_', '-').startsWith('vi'));
+  voice.vi = vi.find((v) => /natural|online|hoaimy|linh|google/i.test(v.name)) ?? vi[0] ?? null;
+  for (const f of listeners) f();
 }
+
+const listeners = new Set<() => void>();
+/** Báo khi danh sách giọng đọc thay đổi (máy tải giọng muộn). */
+export const onVoices = (f: () => void) => (listeners.add(f), () => void listeners.delete(f));
+/** Máy có giọng đọc tiếng Việt không. */
+export const hasVoice = (lang: Lang) => canSpeak() && (lang === 'en' || !!voice.vi);
 // Android có máy báo 'en_US'.
 const norm = (lang: string) => lang.replace('_', '-');
 
@@ -76,12 +88,13 @@ if (canSpeak()) {
 const keep = new Set<SpeechSynthesisUtterance>();
 let talking: SpeechSynthesisUtterance | null = null;
 
-function utter(text: string, rate: number) {
+function utter(text: string, rate: number, lang: Lang) {
   // Dấu … và ’ đọc không tự nhiên: thay bằng khoảng lặng ngắn và dấu nháy thường.
-  const u = new SpeechSynthesisUtterance(text.replace(/…/g, ', ').replace(/’/g, "'"));
-  if (!voice) chooseVoice();
-  u.lang = voice ? norm(voice.lang) : 'en-US';
-  if (voice) u.voice = voice;
+  const u = new SpeechSynthesisUtterance(text.replace(/…/g, ', ').replace(/’/g, "'").replace(/□/g, lang === 'vi' ? ' ô trống ' : ' blank '));
+  if (!voice[lang]) chooseVoice();
+  const v = voice[lang];
+  u.lang = v ? norm(v.lang) : lang === 'vi' ? 'vi-VN' : 'en-US';
+  if (v) u.voice = v;
   u.rate = rate;
   keep.add(u);
   const drop = () => keep.delete(u);
@@ -106,17 +119,20 @@ function start(u: SpeechSynthesisUtterance) {
   }, 1000);
 }
 
-export function speak(text: string, rate = 0.85) {
+export function speak(text: string, rate = 0.85, lang: Lang = 'en') {
   if (!canSpeak()) return;
   if (!text.trim()) return unlockSpeech();
-  start(utter(text, rate));
+  start(utter(text, rate, lang));
 }
 
+/** Đọc tiếng Việt (tốc độ thường, giọng vi-VN nếu máy có). */
+export const speakVi = (text: string, rate = 0.95) => speak(text, rate, 'vi');
+
 /** Đọc to và chờ đọc xong (có hạn giờ phòng khi trình duyệt không báo "đã xong"). */
-export function say(text: string, rate = 0.85): Promise<void> {
+export function say(text: string, rate = 0.85, lang: Lang = 'en'): Promise<void> {
   if (!canSpeak() || !text.trim()) return Promise.resolve();
   return new Promise((resolve) => {
-    const u = utter(text, rate);
+    const u = utter(text, rate, lang);
     let done = false;
     const finish = () => {
       if (done) return;
@@ -162,14 +178,14 @@ export type Heard = {texts: string[]; error?: string};
 let current: Rec | null = null;
 
 /** Nghe một câu trả lời. Trả về các cách hiểu (tốt nhất trước) hoặc mã lỗi. */
-export function listen(onPartial: (t: string) => void, ms = 8000): Promise<Heard> {
+export function listen(onPartial: (t: string) => void, ms = 8000, lang: Lang = 'en'): Promise<Heard> {
   const R = Recognition();
   if (!R) return Promise.resolve({texts: [], error: 'unsupported'});
   stopListening();
   return new Promise((resolve) => {
     const rec = new R();
     current = rec;
-    rec.lang = 'en-US';
+    rec.lang = lang === 'vi' ? 'vi-VN' : 'en-US';
     rec.interimResults = true;
     rec.maxAlternatives = 3;
     rec.continuous = false;

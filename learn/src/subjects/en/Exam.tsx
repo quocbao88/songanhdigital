@@ -1,9 +1,8 @@
 import {useEffect, useRef, useState} from 'react';
-import {saveResult} from '../kid';
 import {pick, shuffle, whereTapOf, whichIs, placeIt, type Question} from './modules';
 import {askable, cards, img} from './sceneData';
 import {SceneTask} from './Scene';
-import {canListen, canSpeak, finishListening, hush, listen, say, speak, stopListening} from './speech';
+import {canListen, canSpeak, finishListening, hush, listen, say, speak, stopListening} from '../../engine/speech';
 
 /* ---------- Kịch bản thi (đúng các câu trong đề cương) ---------- */
 
@@ -118,7 +117,7 @@ const mmss = (ms: number) => {
 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function Exam({onSaved}: {onSaved: () => void}) {
+export function Exam({onSaved}: {onSaved: (score: number, total: number) => void}) {
   const [phase, setPhase] = useState<'intro' | 'run' | 'end'>('intro');
   const [mic, setMic] = useState(canListen());
   const [micNote, setMicNote] = useState('');
@@ -272,8 +271,7 @@ export function Exam({onSaved}: {onSaved: () => void}) {
     setPhase('end');
     const r = out.current;
     if (complete && r.length) {
-      saveResult('exam', r.filter((x) => x.ok).length, r.length);
-      onSaved();
+      onSaved(r.filter((x) => x.ok).length, r.length);
     }
   }
 

@@ -1,5 +1,5 @@
 /**
- * Worker của trang "Khay in" (files.songanh.ap.vn): chỉ chạy cho /api/*, /f/* (link chia sẻ file) và /s/* (link rút gọn),
+ * Worker của trang "Kho file" (files.songanh.ap.vn): chỉ chạy cho /api/*, /f/* (link chia sẻ file) và /s/* (link rút gọn),
  * mọi thứ khác là file tĩnh. Tài khoản và phiên dùng chung với admin (cùng D1); trang này không tạo tài khoản.
  */
 import {HttpError, json} from '../../admin/worker/http';

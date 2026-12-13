@@ -25,10 +25,10 @@ export default function Login({onDone}: {onDone: (u: User) => void}) {
   return (
     <main className="login">
       <div className="brand big">
-        <Mark size={34} />
-        <span>khay in</span>
+        <Mark size={56} />
+        <span>Kho file</span>
       </div>
-      <p className="tag">Tải file lên, mở ra in ở bất kỳ máy nào.</p>
+      <p className="tag">Tải file lên, mở hoặc in ở bất kỳ máy nào.</p>
       <form onSubmit={submit}>
         <label>
           Tên đăng nhập

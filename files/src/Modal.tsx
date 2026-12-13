@@ -48,11 +48,13 @@ const PATHS: Record<string, string> = {
   print: 'M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z',
   down: 'M12 4v11M8 11l4 4 4-4M5 20h14',
   plus: 'M12 5v14M5 12h14',
+  folder: 'M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+  upload: 'M12 16V5M7.5 9.5L12 5l4.5 4.5M5 15v4h14v-4',
 };
 
-export function Icon({name}: {name: keyof typeof PATHS | string}) {
+export function Icon({name, size = 20}: {name: keyof typeof PATHS | string; size?: number}) {
   return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={PATHS[name]} />
     </svg>
   );

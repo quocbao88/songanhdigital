@@ -18,15 +18,22 @@ export function Copy({text, label = 'Chép', done = 'Đã sao chép'}: {text: st
   );
 }
 
+const KINDS: Record<string, string> = {
+  pdf: 'pdf',
+  doc: 'doc', docx: 'doc', odt: 'doc', rtf: 'doc', txt: 'doc',
+  xls: 'sheet', xlsx: 'sheet', csv: 'sheet', ods: 'sheet',
+  ppt: 'slide', pptx: 'slide', odp: 'slide',
+  png: 'img', jpg: 'img', jpeg: 'img', gif: 'img', webp: 'img', heic: 'img', bmp: 'img',
+  mp3: 'media', mp4: 'media', wav: 'media', m4a: 'media', mov: 'media',
+  zip: 'zip', rar: 'zip', '7z': 'zip',
+};
+
 function Tile({name}: {name: string}) {
+  const ext = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : '';
   return (
-    <svg className="tile" viewBox="0 0 40 48" width="40" height="48" aria-hidden="true">
-      <path d="M3 3h24l10 10v32H3z" className="tile-page" />
-      <path d="M27 3v10h10" className="tile-fold" />
-      <text x="20" y="35" textAnchor="middle" className="tile-ext">
-        {extLabel(name)}
-      </text>
-    </svg>
+    <div className={`tile k-${KINDS[ext] ?? 'other'}`} aria-hidden="true">
+      {extLabel(name)}
+    </div>
   );
 }
 
@@ -155,11 +162,8 @@ export default function Tray() {
   return (
     <>
       <section className={`drop${over ? ' over' : ''}`} aria-label="Tải file lên">
-        <div className="crops" aria-hidden="true">
-          <i className="tl" />
-          <i className="tr" />
-          <i className="bl" />
-          <i className="br" />
+        <div className="drop-ico" aria-hidden="true">
+          <Icon name="upload" size={28} />
         </div>
         <p className="drop-title">{over ? 'Thả để tải lên' : 'Thả file vào đây'}</p>
         <p className="drop-sub">PDF, Word, Excel, ảnh… tối đa {quota ? fmtSize(quota.max_file) : '100 MB'} mỗi file</p>

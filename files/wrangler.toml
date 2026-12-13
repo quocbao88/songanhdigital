@@ -1,4 +1,4 @@
-# "Khay in": trang tải file lên để in (files.songanh.ap.vn). Giao diện là file tĩnh; Worker chỉ chạy cho /api/*, /f/* và /s/*.
+# "Kho file": trang tải file lên để in (files.songanh.ap.vn). Giao diện là file tĩnh; Worker chỉ chạy cho /api/*, /f/* và /s/*.
 # Nội dung file ở Workers KV (gói Free: 1 GB, 1.000 lần ghi/ngày), danh sách ở D1 dùng chung với admin (migration 0010).
 # Tài khoản dùng chung với admin (admin/worker/session.ts). Mọi thứ nằm trong gói Free, không cần thẻ.
 name = "songanh-files"

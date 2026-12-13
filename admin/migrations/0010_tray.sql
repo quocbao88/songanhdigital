@@ -1,4 +1,4 @@
--- Trang "Khay in" (files.songanh.ap.vn): file tải lên để in. Nội dung file nằm ở Workers KV (mảnh 10 MB), D1 chỉ giữ danh sách.
+-- Trang "Kho file" (files.songanh.ap.vn): file tải lên để in. Nội dung file nằm ở Workers KV (mảnh 10 MB), D1 chỉ giữ danh sách.
 CREATE TABLE tray_files (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,

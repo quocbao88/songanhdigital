@@ -11,9 +11,16 @@ const ADMIN_URL = 'https://admin.songanhdigital.io.vn';
 
 export function Mark({size = 22}: {size?: number}) {
   return (
-    <svg className="reg" viewBox="0 0 32 32" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-      <circle cx="16" cy="16" r="7" />
-      <path d="M16 2v9M16 21v9M2 16h9M21 16h9" />
+    <svg className="reg" viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">
+      <defs>
+        <linearGradient id="mk" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#4558f0" />
+          <stop offset="1" stopColor="#7a4df2" />
+        </linearGradient>
+      </defs>
+      <rect width="32" height="32" rx="9" fill="url(#mk)" />
+      <path d="M9 21.5h13.2a4.3 4.3 0 0 0 .7-8.55A6.3 6.3 0 0 0 10.8 11.7 5 5 0 0 0 9 21.5z" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M16 20v-6m-2.6 2.4L16 13.8l2.6 2.6" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -49,7 +56,7 @@ export default function App() {
         <header className="top">
           <div className="brand">
             <Mark />
-            <span>khay in</span>
+            <span>Kho file</span>
           </div>
           <div className="who">
             <span>{user.display_name}</span>
@@ -60,7 +67,7 @@ export default function App() {
           {adult && !user.must_change && (
             <nav className="tabs" aria-label="Mục chính">
               <button aria-current={tab === 'files' ? 'page' : undefined} onClick={() => go('files')}>
-                <Icon name="print" /> Tệp
+                <Icon name="folder" /> Tệp
               </button>
               <button aria-current={tab === 'links' ? 'page' : undefined} onClick={() => go('links')}>
                 <Icon name="link" /> Link rút gọn

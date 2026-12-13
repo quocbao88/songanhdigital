@@ -7,7 +7,7 @@ export const SHARE_PREFIX = '/f/';
 
 const page = (status: number, msg: string) =>
   new Response(
-    `<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Khay in</title>` +
+    `<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Kho file</title>` +
       `<body style="font:18px/1.5 system-ui,sans-serif;max-width:28rem;margin:18vh auto;padding:0 1.25rem;text-align:center;color:#222"><p style="font-size:3rem;margin:0">📄</p><h1 style="font-size:1.25rem">${msg}</h1>`,
     {status, headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': status === 404 ? 'public, max-age=60' : 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer'}},
   );

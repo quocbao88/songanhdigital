@@ -1,4 +1,4 @@
-// Chạy thử trang "Khay in" trên máy, không cần workerd:
+// Chạy thử trang "Kho file" trên máy, không cần workerd:
 // - file tĩnh trong dist (giống Static Assets: SPA fallback),
 // - Worker /api/*, /f/*, /s/* đóng gói bằng esbuild,
 // - D1 giả dùng CHUNG file với admin (admin/.local/<LOCAL_DB>), nên tài khoản tạo ở admin đăng nhập được ở đây,
@@ -88,4 +88,4 @@ createServer(async (req, res) => {
     console.error(e);
     res.writeHead(500).end('error');
   }
-}).listen(PORT, () => console.log(`khay in chạy thử: http://localhost:${PORT}`));
+}).listen(PORT, () => console.log(`kho file chạy thử: http://localhost:${PORT}`));

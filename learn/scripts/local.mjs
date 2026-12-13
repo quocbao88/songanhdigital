@@ -63,8 +63,8 @@ createServer(async (req, res) => {
     if (url.searchParams.has('reset')) ai.calls = [];
     return res.writeHead(200, {'content-type': 'application/json'}).end(JSON.stringify(ai));
   }
-  // Giống run_worker_first = ["/api/*"]: chỉ /api/* vào Worker.
-  if (!url.pathname.startsWith('/api/')) {
+  // Giống run_worker_first = ["/api/*", "/s/*"]: chỉ /api/* và link rút gọn vào Worker.
+  if (!url.pathname.startsWith('/api/') && !url.pathname.startsWith('/s/')) {
     const r = await ASSETS.fetch(new Request(url));
     return res.writeHead(r.status, Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()));
   }

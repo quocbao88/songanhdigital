@@ -6,6 +6,7 @@ import {glanceApi} from './glance';
 import {goldApi} from './gold';
 import {applyRules, budgets, ruleFromTx, txExport, txReport, txRules} from './finance';
 import {shop} from './shop';
+import {shortApi} from './short';
 import {
   HttpError,
   ROLES,
@@ -556,6 +557,8 @@ async function api(req: Request, env: Env): Promise<Response> {
     case 'links':
     case 'files':
       return docs(req, env, user, parts);
+    case 'short':
+      return shortApi(req, env, user, parts);
     case 'users':
       return users(req, env, user, parts);
   }

@@ -730,6 +730,67 @@ textarea::placeholder {
   }
 }
 
+/* ---------- Link rút gọn ---------- */
+.short-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 4px;
+}
+.short-code {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border: 1px solid var(--field-line);
+  border-radius: 10px;
+  background: var(--card);
+  padding-left: 12px;
+}
+.short-code > span {
+  flex: none;
+  color: var(--fg-2);
+  font-size: 0.9375rem;
+}
+.short-code input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.short-hint {
+  margin: 8px 0 0;
+  font-size: 0.8125rem;
+}
+.short-made {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--ok-bg);
+}
+.short-made p {
+  margin: 0;
+}
+.short-url {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.short-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (min-width: 760px) {
+  .short-form {
+    grid-template-columns: 2fr 1.4fr;
+  }
+  .short-form .btn {
+    justify-self: start;
+  }
+}
+
 @keyframes shake {
   25% {
     transform: translateX(-6px);

@@ -31,3 +31,5 @@ binding = "AI"
 [vars]
 APP_URL = "https://admin.songanhdigital.io.vn"
 MAIL_FROM = "ban-tin@songanhdigital.io.vn"
+# Link rút gọn do Worker trang học chuyển hướng (songanh.ap.vn/s/<mã>)
+SHORT_BASE = "https://songanh.ap.vn"

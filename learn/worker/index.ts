@@ -5,6 +5,7 @@
 import {HttpError, body, json, str, type User} from '../../admin/worker/http';
 import {currentUser, login, logout} from '../../admin/worker/session';
 import {remaining, transcribe} from '../../admin/worker/ai';
+import {SHORT_PREFIX, resolveShort} from '../../admin/worker/short';
 import {chat} from './chat';
 import {coach} from './coach';
 import {progress} from './progress';
@@ -70,6 +71,8 @@ async function api(req: Request, env: LearnEnv): Promise<Response> {
 export default {
   async fetch(req: Request, env: LearnEnv): Promise<Response> {
     const url = new URL(req.url);
+    // Link rút gọn công khai: chỉ đọc D1, xem admin/worker/short.ts.
+    if (url.pathname.startsWith(SHORT_PREFIX)) return resolveShort(req, env);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     try {
       return await api(req, env);

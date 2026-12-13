@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent} from 'react';
 import {api, errText, fmtDate} from '../api';
+import {ShortLinks} from './ShortLinks';
 import {MAX_FILE, SpaceSwitch, downloadFile, uploadFile, useSpace} from '../shared';
 
 type Link = {id: number; title: string; url: string; tag: string; created_at: number; by_name: string | null};
@@ -100,6 +101,8 @@ export function Docs() {
           {error}
         </p>
       )}
+
+      <ShortLinks />
 
       <section className="card">
         <h2>Tài liệu</h2>

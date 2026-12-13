@@ -19,7 +19,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/img/')) return;
+  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/img/') || url.pathname.startsWith('/s/')) return;
 
   // Trang: lấy bản mới nhất từ mạng, mất mạng thì dùng bản đã lưu.
   if (req.mode === 'navigate') {

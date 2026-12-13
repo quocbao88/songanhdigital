@@ -36,15 +36,22 @@ Chỉ dùng trong hạn mức Free 10.000 neuron/ngày. Quy tắc cứng:
 - Chất lượng AI thật (giọng trẻ em, tiếng Việt có dấu) chưa kiểm chứng đầy đủ; bố mẹ luôn là người chấm cuối cùng cho phần đọc/nói.
 - Thêm lời gọi AI mới thì thêm vào cả bộ AI giả của máy chạy thử (`learn/scripts/local.mjs`, `admin/scripts/local.mjs`) và thử các nhánh lỗi: hết hạn mức, AI lỗi, đầu ra xấu.
 
+## Link rút gọn (songanh.ap.vn/s/<mã>)
+
+- Người lớn tạo/xóa ở trang Tài liệu của admin (`admin/worker/short.ts` › `shortApi`, bảng `short_links`, migration 0009). Mọi người lớn trong nhà thấy chung danh sách.
+- Chuyển hướng công khai do Worker trang học làm (`resolveShort`, `run_worker_first` có `/s/*`): 302 tới link dài, chỉ ĐỌC D1 theo khóa chính, KHÔNG ghi gì (không đếm lượt bấm, để bị dội cũng không cạn hạn mức ghi D1). Mã sai định dạng bị từ chối trước khi đụng D1.
+- Đích chỉ nhận http/https, không chứa tên đăng nhập hay mật khẩu, không trỏ về chính trang rút gọn; tối đa 500 link. Đây là link công khai: ai có mã đều mở được, đừng đưa vào đây thứ cần bí mật.
+- Biến `SHORT_BASE` trong `admin/wrangler.toml` là địa chỉ gốc hiện cho người dùng.
+
 ## Chống cạn 100.000 request Worker mỗi ngày
 
 Hạn mức này tính chung cả tài khoản; cạn thì `/api/*` của admin lỗi tới 7 giờ sáng hôm sau.
 
-- Thứ gì phục vụ được như file tĩnh thì phải là file tĩnh: nội dung bài học, bài đọc, cẩm nang bố mẹ đều nằm trong gói giao diện, không gọi API. Trang học chỉ gọi Worker khi đăng nhập, tải/lưu tiến độ (mỗi bài một lần khi kết thúc), nghe giọng và lời cô; không thêm polling.
+- Thứ gì phục vụ được như file tĩnh thì phải là file tĩnh: nội dung bài học, bài đọc, cẩm nang bố mẹ đều nằm trong gói giao diện, không gọi API. Trang học chỉ gọi Worker khi đăng nhập, tải/lưu tiến độ (mỗi bài một lần khi kết thúc), nghe giọng, lời cô và chuyển hướng link rút gọn `/s/*`; không thêm polling.
 - Đường Worker không cần đăng nhập phải rẻ: từ chối trước khi đụng D1, không ghi D1 cho request chưa xác thực (trừ bộ đếm đăng nhập sai).
 - Không thêm polling định kỳ ở giao diện; không thêm cron khi chưa cần.
 - Bảng sinh dữ liệu từ request công khai (như `login_fails`) phải được dọn trong cron sáng (`scheduled` ở `admin/worker/digest.ts`).
-- Lớp chặn ở rìa Cloudflare (WAF) do chủ dự án bật trên dashboard: thử thách ngoài Việt Nam cho host admin và host trang học, giới hạn tốc độ `/api/*` theo IP, Bot Fight Mode. Khi nghi bị dội: bật Under Attack Mode, xem Workers → Metrics.
+- Lớp chặn ở rìa Cloudflare (WAF) do chủ dự án bật trên dashboard: thử thách ngoài Việt Nam cho host admin và host trang học, giới hạn tốc độ `/api/*` (và `/s/*` của host trang học) theo IP, Bot Fight Mode. Khi nghi bị dội: bật Under Attack Mode, xem Workers → Metrics.
 
 ## Quy tắc khác
 

@@ -10,6 +10,8 @@ export interface Env {
   /** Địa chỉ gửi, phải thuộc tên miền đã bật Email Routing. */
   MAIL_FROM?: string;
   APP_URL?: string;
+  /** Địa chỉ gốc của link rút gọn (trang học), mặc định https://songanh.ap.vn */
+  SHORT_BASE?: string;
 }
 
 export type Role = 'admin' | 'adult' | 'child' | 'guest';

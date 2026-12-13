@@ -385,6 +385,16 @@ textarea::placeholder {
   letter-spacing: 2px;
   color: #ff9f0a;
 }
+/* Sao chưa được: cùng hình sao nhưng xám mờ, để bé thấy "còn thiếu sao". */
+.star.off {
+  filter: grayscale(1);
+  opacity: 0.3;
+}
+/* Sao chưa được: cùng hình sao nhưng xám mờ, để bé thấy "còn thiếu sao" mà không đổi kiểu chữ. */
+.star.off {
+  filter: grayscale(1);
+  opacity: 0.3;
+}
 .flash {
   display: grid;
   gap: 12px;

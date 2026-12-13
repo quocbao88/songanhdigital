@@ -7,7 +7,11 @@
  *   câm để trang được dùng loa như khi phát nhạc; trang Học vẫn nhắc tắt chế độ im lặng.
  * - Sau khi chuyển sang app khác rồi quay lại, Safari/Chrome có thể kẹt ở trạng thái tạm dừng: gọi resume().
  * - Chrome có lúc bỏ câu đọc ngay sau cancel(), và dọn mất câu đang đọc nếu không còn ai giữ:
- *   giữ tham chiếu, và chưa bắt đầu sau 1 giây thì đọc lại một lần. */
+ *   giữ tham chiếu, và chưa bắt đầu sau 1 giây thì đọc lại một lần.
+ * - Chrome trên Android hay im lặng hoàn toàn vì ba lẽ: (1) speak() gọi ngay sau cancel() bị bỏ, nên chờ một nhịp;
+ *   (2) câu mở khóa chỉ có khoảng trắng có thể kẹt ở trạng thái đang đọc, nên Android không cần câu đó;
+ *   (3) gán giọng (u.voice) mà máy chưa có dữ liệu giọng đó thì không ra tiếng, nên chỉ đặt ngôn ngữ cho máy tự chọn.
+ *   Vẫn im thì báo lên giao diện (onTrouble) để nhắc bố mẹ kiểm tra âm lượng và bộ giọng nói của máy. */
 
 export type Lang = 'en' | 'vi';
 
@@ -39,6 +43,8 @@ const norm = (lang: string) => lang.replace('_', '-');
 
 export const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
 
+export const isAndroid = () => typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+
 export const isIOS = () =>
   typeof navigator !== 'undefined' && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
@@ -68,6 +74,8 @@ let unlocked = false;
 export function unlockSpeech() {
   if (unlocked || !canSpeak()) return;
   unlocked = true;
+  // Android Chrome chỉ cần một lần chạm (đã có), và câu trắng có thể làm kẹt hàng đợi đọc.
+  if (isAndroid()) return;
   const u = new SpeechSynthesisUtterance(' ');
   u.volume = 0;
   window.speechSynthesis.speak(u);
@@ -93,8 +101,9 @@ function utter(text: string, rate: number, lang: Lang) {
   const u = new SpeechSynthesisUtterance(text.replace(/…/g, ', ').replace(/’/g, "'").replace(/□/g, lang === 'vi' ? ' ô trống ' : ' blank '));
   if (!voice[lang]) chooseVoice();
   const v = voice[lang];
-  u.lang = v ? norm(v.lang) : lang === 'vi' ? 'vi-VN' : 'en-US';
-  if (v) u.voice = v;
+  // Android: chỉ đặt ngôn ngữ, để máy tự chọn giọng đã cài (giọng liệt kê mà chưa tải dữ liệu thì im lặng).
+  u.lang = v && !isAndroid() ? norm(v.lang) : lang === 'vi' ? 'vi-VN' : 'en-US';
+  if (v && !isAndroid()) u.voice = v;
   u.rate = rate;
   keep.add(u);
   const drop = () => keep.delete(u);
@@ -103,20 +112,52 @@ function utter(text: string, rate: number, lang: Lang) {
   return u;
 }
 
+/* ---------- Báo khi máy không ra tiếng ---------- */
+
+let trouble = false;
+const troubleListeners = new Set<() => void>();
+const setTrouble = (v: boolean) => {
+  if (trouble === v) return;
+  trouble = v;
+  for (const f of troubleListeners) f();
+};
+/** Máy đã thử đọc mà không bắt đầu được (im lặng): giao diện nên nhắc kiểm tra loa và bộ giọng nói. */
+export const hasTrouble = () => trouble;
+export const onTrouble = (f: () => void) => (troubleListeners.add(f), () => void troubleListeners.delete(f));
+
 function start(u: SpeechSynthesisUtterance) {
   const synth = window.speechSynthesis;
+  const android = isAndroid();
   talking = u;
-  if (synth.speaking || synth.pending) synth.cancel();
-  synth.resume();
-  synth.speak(u);
   let started = false;
-  u.addEventListener('start', () => (started = true));
-  setTimeout(() => {
-    if (started || talking !== u || synth.speaking) return;
-    synth.cancel();
+  u.addEventListener('start', () => {
+    started = true;
+    setTrouble(false);
+  });
+  const go = () => {
+    if (talking !== u) return;
     synth.resume();
     synth.speak(u);
-  }, 1000);
+  };
+  // Android bỏ câu đọc gọi ngay sau cancel(): chờ một nhịp rồi mới đọc.
+  const restart = () => {
+    synth.cancel();
+    if (android) setTimeout(go, 150);
+    else go();
+  };
+  if (synth.speaking || synth.pending) restart();
+  else go();
+  const check = (again: boolean) =>
+    setTimeout(() => {
+      if (started || talking !== u) return;
+      // Máy khác Android: đang tải giọng (speaking = true) thì cứ chờ. Android: speaking kẹt cũng phải đọc lại.
+      if (synth.speaking && !android) return;
+      if (again) {
+        restart();
+        check(false);
+      } else setTrouble(true);
+    }, again ? 1200 : 2500);
+  check(true);
 }
 
 export function speak(text: string, rate = 0.85, lang: Lang = 'en') {

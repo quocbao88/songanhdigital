@@ -407,7 +407,11 @@ export function Exam({onSaved, semester = 1}: {onSaved: (score: number, total: n
     return (
       <div className="card exam-end">
         <div className="stars big-stars" aria-label={`${starsN} sao`}>
-          {[0, 1, 2].map((i) => (i < starsN ? '⭐' : '☆')).join('')}
+          {[0, 1, 2].map((i) => (
+            <span key={i} className={i < starsN ? 'star' : 'star off'}>
+              ⭐
+            </span>
+          ))}
         </div>
         <h2>
           {finished ? 'Con đã thi xong!' : 'Đã dừng bài thi'} Đúng {score}/{rows.length} câu

@@ -52,7 +52,7 @@ export function Speaking({semester = 1}: {semester?: 1 | 2}) {
                   return (
                     <div key={key} className="speak-line">
                       <button className="ask" onClick={() => speak(l.q)}>
-                        🔊 {l.q}
+                        <span aria-hidden="true">🔊</span> {l.q}
                       </button>
                       {shown[key] ? (
                         <button className="reply" onClick={() => speak(l.a)}>

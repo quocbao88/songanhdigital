@@ -10,7 +10,11 @@ import {Visual} from './Visual';
 
 export const Stars = ({n}: {n: number}) => (
   <span className="stars" aria-label={`${n} sao`}>
-    {[0, 1, 2].map((i) => (i < n ? '⭐' : '☆')).join('')}
+    {[0, 1, 2].map((i) => (
+      <span key={i} className={i < n ? 'star' : 'star off'}>
+        ⭐
+      </span>
+    ))}
   </span>
 );
 
@@ -251,7 +255,9 @@ export function Quiz({subject, lang, make, onFinish, subjectOf, endExtra}: QuizP
       <div className="quiz-foot" aria-live="polite">
         {answered && (
           <>
-            <p className={ok ? 'ok big' : 'error big'}>{ok ? '✔ Đúng rồi!' : '✘ Chưa đúng'}</p>
+            <p className={ok ? 'ok big' : 'error big'}>
+              {subject === 'en' ? (ok ? '🎉 Giỏi lắm!' : '💪 Chưa đúng, mình nghe đáp án nhé') : ok ? '✔ Đúng rồi!' : '✘ Chưa đúng'}
+            </p>
             {!ok && q.input && <p className="right-answer">Đáp án: {rightText(q)}</p>}
             {q.reply && (
               <button className="reply" onClick={() => talk(q.reply!, ql)}>

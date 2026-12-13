@@ -4,7 +4,7 @@ import type {User} from './api';
 import {Coach, missesOf} from './engine/Coach';
 import {GuideCard, guidesFor} from './engine/GuideView';
 import {Quiz, rightText, Stars, talk} from './engine/Quiz';
-import {canSpeak, hasVoice, isIOS, onVoices, speak} from './engine/speech';
+import {canSpeak, hasTrouble, hasVoice, isAndroid, isIOS, onTrouble, onVoices, speak} from './engine/speech';
 import type {Module, Question, Subject, SubjectId, Suggest} from './engine/types';
 import {fmtDate} from './kid';
 import {starsOf, streak, useProgress, type Answer, type Card, type Progress} from './progress';
@@ -14,6 +14,14 @@ import {Cards, Speaking} from './subjects/en/views';
 
 const SUBJ_KEY = 'learn-subject';
 const REVIEW_MAX = 12;
+
+/** Mỗi Unit một màu (chỉ dùng cho giao diện Tiếng Anh): bé nhận ra "mình đang ở đâu" bằng màu và hình, không cần đọc. */
+const UNIT_COLORS = ['#2b7fff', '#19a974', '#ff8a1f', '#8a5cf6', '#ee5fa7', '#12a8b8', '#ef5b5b'];
+const unitColor = (s: Subject, group: string) => {
+  const groups = [...new Set(s.modules.map((m) => m.group))];
+  return UNIT_COLORS[Math.max(0, groups.indexOf(group)) % UNIT_COLORS.length];
+};
+const colorStyle = (c: string) => ({'--u': c}) as React.CSSProperties;
 
 /** Học kỳ II bắt đầu khoảng giữa tháng 1 tới hết tháng 5. */
 function defaultSemester(): 1 | 2 {
@@ -45,7 +53,7 @@ function ModulePage({s, m, record, onBack}: {s: Subject; m: Module; record: Reco
   const [mode, setMode] = useState<'cards' | 'quiz'>(m.words ? 'cards' : 'quiz');
   const View = m.view ? s.views?.[m.view] : undefined;
   return (
-    <div className="learn">
+    <div className="learn" data-subject={s.id} style={colorStyle(unitColor(s, m.group))}>
       <button className="btn btn-plain back" onClick={onBack}>
         ‹ {s.name}
       </button>
@@ -193,6 +201,7 @@ export function Home({user}: {user: User}) {
   const [open, setOpen] = useState<{s: Subject; m: Module} | 'review' | 'guide' | null>(null);
   const [, setVoices] = useState(0);
   useEffect(() => onVoices(() => setVoices((n) => n + 1)), []);
+  useEffect(() => onTrouble(() => setVoices((n) => n + 1)), []);
 
   const setSubj = (s: SubjectId) => {
     setSubjState(s);
@@ -266,9 +275,32 @@ export function Home({user}: {user: User}) {
   const mods = s.modules.filter((m) => !m.semester || m.semester === sem);
   const groups = [...new Map(mods.map((m) => [m.group, mods.filter((x) => x.group === m.group)])).entries()];
   const recent = (P.data?.results ?? []).slice(0, 12);
+  const kidEn = s.id === 'en';
+  const enStars = [...best].filter(([k]) => k.startsWith('en:')).reduce((n, [, v]) => n + v, 0);
+
+  const soundCheck = canSpeak() ? (
+    <div className="sound-check">
+      <button type="button" className="btn btn-secondary small" onClick={() => (s.lang === 'vi' ? talk('Xin chào con! Con có nghe rõ không?', 'vi') : speak('Hello! Can you hear me?'))}>
+        🔊 Thử loa
+      </button>
+      <span className="muted small-text">
+        {s.lang === 'vi' && !hasVoice('vi')
+          ? 'Máy này chưa có giọng đọc tiếng Việt nên máy đọc bằng giọng khác. Bố mẹ cài thêm tiếng Việt trong phần Ngôn ngữ / Giọng nói của máy.'
+          : hasTrouble() && isAndroid()
+            ? 'Máy chưa phát được tiếng đọc. Bố mẹ tăng âm lượng Nội dung đa phương tiện, rồi vào Cài đặt → Hệ thống → Ngôn ngữ → Chuyển văn bản thành giọng nói, chọn Dịch vụ giọng nói của Google (cài hoặc cập nhật nếu chưa có) và tải giọng tiếng Anh, tiếng Việt.'
+            : isIOS()
+              ? 'Không nghe thấy? Tắt chế độ Im lặng của iPhone/iPad rồi tăng âm lượng.'
+              : isAndroid()
+                ? 'Không nghe thấy? Tăng âm lượng Nội dung đa phương tiện của điện thoại (không phải âm chuông).'
+                : 'Không nghe thấy? Kiểm tra âm lượng và loa của máy.'}
+      </span>
+    </div>
+  ) : (
+    <p className="error">Trình duyệt này không đọc to được. Hãy dùng Chrome, Edge hoặc Safari.</p>
+  );
 
   return (
-    <div className="learn">
+    <div className="learn" data-subject={s.id}>
       {P.error && (
         <div className="card">
           <p className="error">{P.error}</p>
@@ -297,33 +329,49 @@ export function Home({user}: {user: User}) {
           </button>
         ))}
       </div>
-      <p className="muted subject-intro">{s.intro}</p>
-      {s.guides?.length ? (
-        <button className="btn btn-secondary small guide-open" onClick={() => setOpen('guide')}>
-          📘 Cẩm nang bố mẹ dạy {s.name}
-        </button>
-      ) : null}
-
-      {canSpeak() ? (
-        <div className="sound-check">
-          <button type="button" className="btn btn-secondary small" onClick={() => (s.lang === 'vi' ? talk('Xin chào con! Con có nghe rõ không?', 'vi') : speak('Hello! Can you hear me?'))}>
-            🔊 Thử loa
-          </button>
-          <span className="muted small-text">
-            {s.lang === 'vi' && !hasVoice('vi')
-              ? 'Máy này chưa có giọng đọc tiếng Việt nên máy đọc bằng giọng khác. Bố mẹ cài thêm tiếng Việt trong phần Ngôn ngữ / Giọng nói của máy.'
-              : isIOS()
-                ? 'Không nghe thấy? Tắt chế độ Im lặng của iPhone/iPad rồi tăng âm lượng.'
-                : 'Không nghe thấy? Kiểm tra âm lượng và loa của máy.'}
-          </span>
-        </div>
+      {kidEn ? (
+        <>
+          <section className="en-hero">
+            <span className="en-mia" aria-hidden="true">
+              👩‍🏫
+            </span>
+            <div className="en-hero-text">
+              <p className="en-hello">Hello!</p>
+              <p>Cùng học tiếng Anh nào</p>
+            </div>
+            <button type="button" className="en-say" aria-label="Nghe cô Mia chào" onClick={() => speak('Hello! Let’s learn English!')}>
+              🔊
+            </button>
+            <span className="en-total" aria-label={`${enStars} sao`}>
+              ⭐ {enStars}
+            </span>
+          </section>
+          <details className="parent-note" open={hasTrouble()}>
+            <summary>Dành cho bố mẹ: giới thiệu, cẩm nang, thử loa</summary>
+            <p className="muted subject-intro">{s.intro}</p>
+            {s.guides?.length ? (
+              <button className="btn btn-secondary small guide-open" onClick={() => setOpen('guide')}>
+                📘 Cẩm nang bố mẹ dạy {s.name}
+              </button>
+            ) : null}
+            {soundCheck}
+          </details>
+        </>
       ) : (
-        <p className="error">Trình duyệt này không đọc to được. Hãy dùng Chrome, Edge hoặc Safari.</p>
+        <>
+          <p className="muted subject-intro">{s.intro}</p>
+          {s.guides?.length ? (
+            <button className="btn btn-secondary small guide-open" onClick={() => setOpen('guide')}>
+              📘 Cẩm nang bố mẹ dạy {s.name}
+            </button>
+          ) : null}
+          {soundCheck}
+        </>
       )}
 
       {groups.length === 0 && <p className="card muted">Phần này đang được soạn.</p>}
       {groups.map(([g, ms]) => (
-        <section key={g}>
+        <section key={g} className="unit" style={kidEn ? colorStyle(unitColor(s, g)) : undefined}>
           <h2 className="group-title">{g}</h2>
           <ul className="mods">
             {ms.map((m) => {

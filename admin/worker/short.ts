@@ -61,7 +61,7 @@ export async function shortApi(req: Request, env: Env, u: User, parts: string[])
   if (m === 'GET' && !parts[1]) {
     const r = await env.DB.prepare(
       `SELECT s.code, s.url, s.title, s.created_at, u.display_name AS by_name FROM short_links s
-       LEFT JOIN users u ON u.id = s.created_by ORDER BY s.created_at DESC, s.code LIMIT ${MAX_LINKS}`,
+       LEFT JOIN users u ON u.id = s.created_by ORDER BY s.created_at DESC, s.rowid DESC LIMIT ${MAX_LINKS}`,
     ).all<Row>();
     return json({base: `${base}${SHORT_PREFIX}`, links: r.results.map(view)});
   }

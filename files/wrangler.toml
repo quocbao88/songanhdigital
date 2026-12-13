@@ -1,0 +1,31 @@
+# "Khay in": trang tải file lên để in (files.songanh.ap.vn). Giao diện là file tĩnh; Worker chỉ chạy cho /api/*, /f/* và /s/*.
+# Nội dung file ở Workers KV (gói Free: 1 GB, 1.000 lần ghi/ngày), danh sách ở D1 dùng chung với admin (migration 0010).
+# Tài khoản dùng chung với admin (admin/worker/session.ts). Mọi thứ nằm trong gói Free, không cần thẻ.
+name = "songanh-files"
+main = "worker/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+routes = [{ pattern = "files.songanh.ap.vn", custom_domain = true }]
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/f/*", "/s/*"]
+
+[vars]
+# Địa chỉ gốc hiện cho người dùng của link rút gọn (cùng bảng short_links với admin).
+SHORT_BASE = "https://songanh.ap.vn"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "songanh-admin"
+database_id = "ba684111-e54c-4d9f-bc98-5d4cd2b005c7"
+migrations_dir = "../admin/migrations"
+
+# TRƯỚC KHI DEPLOY: chạy `npx wrangler kv namespace create songanh-files` rồi dán id vào đây.
+[[kv_namespaces]]
+binding = "BLOBS"
+id = "DAN_ID_KV_VAO_DAY"

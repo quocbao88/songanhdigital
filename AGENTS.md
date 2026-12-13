@@ -1,9 +1,10 @@
 # Hướng dẫn cho AI agent (Claude Code, Codex, Cursor…)
 
-Repo gồm ba phần:
+Repo gồm bốn phần:
 - Trang giới thiệu (`/`, Worker `polished-field-21af`).
 - Ứng dụng gia đình (`admin/`, Worker `songanh-admin`, D1 `songanh-admin`, admin.songanhdigital.io.vn).
 - Trang học lớp 1 cho bé (`learn/`, `songanh-learn`, songanh.ap.vn): ba môn Tiếng Anh (Our World 1), Tiếng Việt và Toán (Kết nối tri thức) cả năm 2026–2027. Giao diện là file tĩnh; chỉ `/api/*` chạy Worker (`learn/worker/`). Đăng nhập chung tài khoản với admin (cùng D1 `songanh-admin`, cookie `__Host-sid`), tiến độ và thẻ ôn tập lưu ở D1. Có Workers AI (xem mục riêng). Tranh đề cương tiếng Anh được chép vào `dist/img/` lúc build.
+- Trang tải file để in "Khay in" (`files/`, Worker `songanh-files`, files.songanh.ap.vn): danh sách file, link chia sẻ và quản lý link rút gọn. Xem mục riêng bên dưới.
 
 ## Bắt buộc: mọi thứ nằm trong gói MIỄN PHÍ của Cloudflare
 
@@ -13,13 +14,14 @@ Giới hạn gói Free cần thiết kế theo (kiểm tra lại tại https://d
 
 | Hạng mục | Giới hạn Free | Cách giữ trong giới hạn |
 |---|---|---|
-| Request Worker | 100.000/ngày | Tài nguyên tĩnh do Static Assets phục vụ (không tính vào giới hạn này); chỉ `/api/*` chạy Worker (cả admin và trang học). Xem mục chống cạn bên dưới |
+| Request Worker | 100.000/ngày | Tài nguyên tĩnh do Static Assets phục vụ (không tính vào giới hạn này); chỉ `/api/*` chạy Worker (admin, trang học, Khay in; Khay in thêm `/f/*` và `/s/*`). Xem mục chống cạn bên dưới |
 | CPU mỗi request | 10 ms | Không xử lý nặng trong Worker; nén ảnh, tạo CSV, phân tích giọng nói làm ở trình duyệt |
 | Subrequest (fetch ra ngoài) | 50 mỗi request | Gộp, lưu tạm kết quả nguồn ngoài trong D1, không gọi lặp |
 | Cron Triggers | 5 mỗi tài khoản | Đang dùng 2; ưu tiên ghép việc vào cron có sẵn thay vì thêm cron |
 | Workers AI | 10.000 neuron/ngày (tính theo ngày UTC) | Mọi lời gọi qua `spend()` trong `admin/worker/ai.ts` (xem mục Workers AI) |
 | D1 | 5 triệu dòng đọc, 100.000 dòng ghi/ngày; 500 MB mỗi database | Có index cho truy vấn thường dùng; dọn dữ liệu cũ; file lưu thành mảnh nhỏ |
 | Kích thước Worker | 64 MiB (tài liệu 12/2026; trước đây ghi 3 MB) | Không nhét thư viện lớn vào Worker |
+| Workers KV | 1 GB, 100.000 lần đọc, 1.000 lần ghi/xóa/liệt kê mỗi ngày, giá trị tối đa 25 MiB (số liệu 2020, kiểm lại trước khi dựa vào) | Chỉ dùng cho nội dung file của trang Khay in; mỗi mảnh 10 MB là một lần ghi; hạn mức tổng 900 MB trong mã |
 | Email | Email Routing miễn phí, chỉ gửi tới địa chỉ đã xác minh | Không dùng dịch vụ email trả phí |
 
 Không dùng: Durable Objects, Queues, R2 trả phí, Workers AI vượt hạn mức free (chỉ dùng trong hạn mức, không bật gói trả phí), Images, Browser Rendering, Logpush, hay bất cứ thứ gì cần thẻ thanh toán. Nguồn dữ liệu bên ngoài (API thời tiết, tỷ giá, giá vàng…) cũng phải miễn phí và được phép dùng; không dùng API key không cấp cho dự án này.
@@ -43,6 +45,18 @@ Chỉ dùng trong hạn mức Free 10.000 neuron/ngày. Quy tắc cứng:
 - Đích chỉ nhận http/https, không chứa tên đăng nhập hay mật khẩu, không trỏ về chính trang rút gọn; tối đa 500 link. Đây là link công khai: ai có mã đều mở được, đừng đưa vào đây thứ cần bí mật.
 - Biến `SHORT_BASE` trong `admin/wrangler.toml` là địa chỉ gốc hiện cho người dùng.
 
+## Khay in (files.songanh.ap.vn)
+
+- Dành cho file cần in: người lớn tải lên, mở ra in ở máy khác, hoặc gửi link cho nơi in. Chỉ người lớn đăng nhập (chung tài khoản với admin) dùng được; trẻ em và tài khoản cần đổi mật khẩu bị chặn.
+- Nội dung file nằm ở Workers KV (binding `BLOBS`), chia mảnh 10 MB, khóa `f/<id>/<n>`. D1 giữ danh sách: `tray_files`, `tray_shares` (migration 0010; bảng `files` cũ của admin là đính kèm ghi chú, đừng nhầm). Mỗi file tối đa 100 MB, tổng 900 MB, tối đa 300 file: KV Free chỉ có 1 GB và 1.000 lần ghi mỗi ngày. Muốn nhiều chỗ hơn thì phải đổi sang R2 (cần thẻ, hiện bị cấm); chỗ lưu nằm sau `files/worker/serve.ts` và `files.ts` nên chỉ phải sửa hai nơi đó.
+- Tải lên: `POST /api/files` → `PUT /api/files/<id>/c/<n>` từng mảnh → `POST /api/files/<id>/done`. File chưa đủ mảnh quá 1 ngày bị dọn khi có người tạo file mới; link chia sẻ hết hạn cũng dọn lúc đó (không có cron riêng).
+- Link chia sẻ `/f/<mã 24 ký tự>` công khai, có hạn 1/7/30 ngày hoặc không hết hạn, thu hồi được. Đường này chỉ ĐỌC D1 và KV, không ghi, không đếm lượt tải. Mã sai định dạng bị từ chối trước khi đụng D1.
+- An toàn: loại file suy từ đuôi, chỉ PDF, ảnh, văn bản thường, mp3, mp4 được mở thẳng; HTML, SVG, JS… luôn bị bắt tải xuống (`attachment`) vì file được phục vụ cùng tên miền với cookie đăng nhập. Đã đặt `nosniff`. Không nới danh sách `INLINE` trong `files/worker/names.ts` nếu chưa nghĩ kỹ.
+- KV nhất quán muộn: file vừa tải lên có thể báo 503 "đang đồng bộ" ở vài giây đầu; giao diện chỉ cần thử lại.
+- Link rút gọn quản lý được cả ở trang này (dùng chung `shortApi` và bảng `short_links` với admin); mã rút gọn vẫn mở được ở `songanh.ap.vn/s/<mã>` và `files.songanh.ap.vn/s/<mã>`. Thu hồi link chia sẻ hay xóa file thì link rút gọn trỏ vào nó cũng bị xóa.
+- Cần làm trước khi deploy: tạo KV (`cd files && npx wrangler kv namespace create songanh-files`) và dán id vào `files/wrangler.toml` (đang là `DAN_ID_KV_VAO_DAY`); áp migration 0010; deploy Worker `songanh-files`. Sau đó trên dashboard thêm rule giới hạn tốc độ cho `files.songanh.ap.vn/f/*` và `/api/*`.
+- Chạy thử: `cd files && npm run local` (cổng 8797, KV giả trong bộ nhớ; `LOCAL_DB` dùng chung file SQLite với admin; `/__kv` xem và làm mất mảnh để thử lỗi).
+
 ## Chống cạn 100.000 request Worker mỗi ngày
 
 Hạn mức này tính chung cả tài khoản; cạn thì `/api/*` của admin lỗi tới 7 giờ sáng hôm sau.
@@ -51,7 +65,7 @@ Hạn mức này tính chung cả tài khoản; cạn thì `/api/*` của admin 
 - Đường Worker không cần đăng nhập phải rẻ: từ chối trước khi đụng D1, không ghi D1 cho request chưa xác thực (trừ bộ đếm đăng nhập sai).
 - Không thêm polling định kỳ ở giao diện; không thêm cron khi chưa cần.
 - Bảng sinh dữ liệu từ request công khai (như `login_fails`) phải được dọn trong cron sáng (`scheduled` ở `admin/worker/digest.ts`).
-- Lớp chặn ở rìa Cloudflare (WAF) do chủ dự án bật trên dashboard: thử thách ngoài Việt Nam cho host admin và host trang học, giới hạn tốc độ `/api/*` (và `/s/*` của host trang học) theo IP, Bot Fight Mode. Khi nghi bị dội: bật Under Attack Mode, xem Workers → Metrics.
+- Lớp chặn ở rìa Cloudflare (WAF) do chủ dự án bật trên dashboard: thử thách ngoài Việt Nam cho host admin và host trang học, giới hạn tốc độ `/api/*` (và `/s/*` của host trang học, `/f/*` và `/s/*` của host Khay in) theo IP, Bot Fight Mode. Khi nghi bị dội: bật Under Attack Mode, xem Workers → Metrics.
 
 ## Quy tắc khác
 
@@ -62,4 +76,4 @@ Hạn mức này tính chung cả tài khoản; cạn thì `/api/*` của admin 
 - Không đăng nhập vào bản chạy thật, không gõ mật khẩu hay token thật. Thông tin đăng nhập thử tạo trong `admin/.local/` (gitignore).
 - Chạy thử trên máy: `cd admin && npm run local` (D1 giả bằng SQLite, có `/__mails`, `/__cron?c=<cron>` và `/__ai` để đổi chế độ AI giả). Trang học: `cd learn && npm run local` (cổng 8789; cần `npm run build` trước, dùng chung file SQLite với admin qua `LOCAL_DB`; `/__ai?mode=ok|wrong|fail|bad&llm=…&say=…` điều khiển Workers AI giả).
 - Chỉ deploy (`wrangler deploy`, `wrangler d1 migrations apply --remote`) khi chủ dự án bảo deploy. Làm xong và kiểm thử trên máy hết các chức năng rồi deploy một lần.
-- Trước khi deploy: `npm run lint` và `npm run build` sạch ở `admin/` và `learn/`, `node scripts/check-content.mjs` đạt, sao lưu D1 (`wrangler d1 export`), rồi áp migration trước khi deploy Worker mới (admin trước, trang học sau).
+- Trước khi deploy: `npm run lint` và `npm run build` sạch ở `admin/`, `learn/` và `files/`, `node scripts/check-content.mjs` đạt, sao lưu D1 (`wrangler d1 export`), rồi áp migration trước khi deploy Worker mới (admin trước, rồi trang học, rồi Khay in).

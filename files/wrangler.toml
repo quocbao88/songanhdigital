@@ -25,7 +25,7 @@ database_name = "songanh-admin"
 database_id = "ba684111-e54c-4d9f-bc98-5d4cd2b005c7"
 migrations_dir = "../admin/migrations"
 
-# TRƯỚC KHI DEPLOY: chạy `npx wrangler kv namespace create songanh-files` rồi dán id vào đây.
+# Namespace KV tạo bằng `npx wrangler kv namespace create songanh-files`.
 [[kv_namespaces]]
 binding = "BLOBS"
-id = "DAN_ID_KV_VAO_DAY"
+id = "3493898e14ad49da8a55a9165de0aefc"

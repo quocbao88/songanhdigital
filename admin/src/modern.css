@@ -875,3 +875,105 @@ dialog.sheet::backdrop {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ---------- Thời tiết theo giờ ---------- */
+:root {
+  --rain: #1c5cc4; /* 6,4:1 trên trắng */
+  --rain-bg: rgba(28, 92, 196, 0.09);
+}
+:root[data-theme='dark'] {
+  --rain: #8dbbff; /* 8,2:1 trên #161922 */
+  --rain-bg: rgba(141, 187, 255, 0.12);
+}
+.g-rain {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  background: var(--fill);
+  color: var(--fg);
+  font-weight: 500;
+}
+.g-rain.is-wet {
+  background: var(--rain-bg);
+  color: var(--rain);
+  font-weight: 600;
+}
+.g-wet {
+  color: var(--rain);
+  font-weight: 600;
+}
+.glance-more > * {
+  min-width: 0; /* để dải giờ cuộn bên trong, không kéo giãn cả trang */
+}
+.g-hours {
+  position: relative; /* chữ ẩn (sr-only) nằm trong khung cuộn, không đẩy trang rộng ra */
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  margin: 0 -4px;
+  padding: 2px 4px 6px;
+  border-radius: var(--r-sm);
+}
+.g-hours:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+.g-hours ol {
+  display: flex;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: max-content;
+}
+.g-hours li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 56px;
+  padding: 8px 4px;
+  border-radius: 14px;
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.g-hours li.wet {
+  background: var(--rain-bg);
+  border-color: color-mix(in srgb, var(--rain) 35%, transparent);
+}
+.g-hours li.newday {
+  margin-left: 10px;
+  position: relative;
+}
+.g-hours li.newday::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: 10px;
+  bottom: 10px;
+  width: 1px;
+  background: var(--sep);
+}
+.g-h {
+  font-size: 0.8rem;
+  color: var(--fg-2);
+  white-space: nowrap;
+}
+.g-hi {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+.g-ht {
+  font-weight: 600;
+  color: var(--fg);
+}
+.g-hr {
+  min-height: 1.1em;
+  font-size: 0.78rem;
+  color: var(--fg-2);
+}
+.g-hours li.wet .g-hr {
+  color: var(--rain);
+  font-weight: 600;
+}

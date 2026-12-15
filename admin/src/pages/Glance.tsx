@@ -8,8 +8,38 @@ type Place = {name: string; lat: number; lon: number};
 type Weather = {
   now: {temp: number; feels: number; humidity: number; wind: number; code: number; day: boolean};
   days: {date: string; code: number; max: number; min: number; rain: number | null}[];
+  hours?: Hour[];
   aqi: {us: number; pm25: number} | null;
 };
+type Hour = {t: number; time: string; code: number; temp: number; rain: number | null; day: boolean};
+/** Khả năng mưa từ mức này trở lên thì coi là "có thể mưa". */
+const WET = 50;
+const wet = (h: Hour) => (h.rain ?? 0) >= WET;
+const hourOf = (h: Hour) => Number(h.time.slice(11, 13));
+
+/** 24 giờ tới, bỏ những giờ đã qua (bản lưu tạm có thể cũ). */
+function nextHours(w: Weather) {
+  const now = Date.now() / 1000;
+  return (w.hours ?? []).filter((h) => h.t > now - 3600).slice(0, 24);
+}
+
+/**
+ * Đợt mưa đầu tiên trong các giờ tới, thành câu ngắn: "Có thể mưa khoảng 16h–18h",
+ * "Có thể mưa từ giờ tới khoảng 18h", kèm "ngày mai" nếu sang ngày khác. Không mưa thì null.
+ */
+function rainSpan(hours: Hour[]): {start: string; text: string} | null {
+  const i = hours.findIndex(wet);
+  if (i < 0) return null;
+  let j = i;
+  while (j + 1 < hours.length && wet(hours[j + 1])) j++;
+  const a = hourOf(hours[i]);
+  const b = (hourOf(hours[j]) + 1) % 24;
+  const tomorrow = hours[i].time.slice(0, 10) !== hours[0].time.slice(0, 10) ? ' ngày mai' : '';
+  const toEnd = j === hours.length - 1; // mưa tới hết khoảng dự báo
+  if (i === 0) return {start: 'bây giờ', text: toEnd ? 'Có thể mưa suốt 24 giờ tới' : `Có thể mưa từ giờ tới khoảng ${b}h`};
+  if (toEnd) return {start: `${a}h`, text: `Có thể mưa từ khoảng ${a}h${tomorrow} trở đi`};
+  return {start: `${a}h`, text: `Có thể mưa khoảng ${j > i ? `${a}h–${b}h` : `${a}h`}${tomorrow}`};
+}
 type Rate = {code: string; cash: number | null; transfer: number | null; sell: number | null};
 type Fx = {source: string; url: string; time: string | null; rates: Rate[]};
 type Gold = {domestic: {code: string; name: string; buy: number; sell: number}[]; world: {usd: number; time: string | null; source?: string} | null};
@@ -103,6 +133,9 @@ export function Glance() {
   if (!d) return failed ? null : <section className="glance is-loading" aria-busy="true" aria-label="Đang tải thời tiết và giá" />;
 
   const w = d.weather?.data;
+  const hours = w ? nextHours(w) : [];
+  const rain = rainSpan(hours);
+  const rainSoon = rain && hours.slice(0, 12).some(wet);
   const eur = d.fx?.data.rates.find((r) => r.code === 'EUR');
   const sjc = d.gold?.data.domestic.find((g) => g.code === 'SJC');
   // Ô vàng: nhẫn tròn Hưng Thịnh Vượng của DOJI theo chỉ; chưa lấy được thì quay về SJC.
@@ -136,7 +169,11 @@ export function Glance() {
               </span>
               <span className="g-sub">
                 {w.days[0] ? `${Math.round(w.days[0].min)}–${deg(w.days[0].max)}` : wmoText(w.now.code)}
-                {w.days[0]?.rain != null && <span className="nowrap"> · ☔{w.days[0].rain}%</span>}
+                {rainSoon ? (
+                  <span className="nowrap g-wet"> · ☔ {rain.start === 'bây giờ' ? 'đang mưa' : rain.start}</span>
+                ) : (
+                  w.days[0]?.rain != null && <span className="nowrap"> · ☔{w.days[0].rain}%</span>
+                )}
               </span>
             </>,
           )}
@@ -221,6 +258,29 @@ export function Glance() {
             <p className="g-now">
               <strong>{wmoText(w.now.code)}</strong> · cảm giác {deg(w.now.feels)} · độ ẩm {w.now.humidity}% · gió {Math.round(w.now.wind)} km/h
             </p>
+            {hours.length > 0 && (
+              <>
+                <p className={`g-rain${rain ? ' is-wet' : ''}`}>{rain ? `☔ ${rain.text}.` : `Không có mưa trong ${hours.length} giờ tới.`}</p>
+                <div className="g-hours" role="region" aria-label="Dự báo theo giờ" tabIndex={0}>
+                  <ol>
+                    {hours.map((h, i) => {
+                      const hr = hourOf(h);
+                      return (
+                        <li key={h.t} className={`${wet(h) ? 'wet' : ''}${hr === 0 && i > 0 ? ' newday' : ''}`}>
+                          <span className="g-h">{i === 0 ? 'Giờ này' : hr === 0 ? 'Mai 0h' : `${hr}h`}</span>
+                          <span className="g-hi" aria-hidden="true">
+                            {wmoIcon(h.code, h.day)}
+                          </span>
+                          <span className="sr-only">{wmoText(h.code)}, </span>
+                          <span className="g-ht">{deg(h.temp)}</span>
+                          <span className="g-hr">{h.rain != null && h.rain >= 20 ? <><span className="sr-only">khả năng mưa </span>{h.rain}%</> : ''}</span>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
+              </>
+            )}
             {w.aqi && (
               <p className={`g-aqi aqi-${aqiLevel(w.aqi.us).level}`}>
                 Không khí: <strong>{aqiLevel(w.aqi.us).label}</strong> (AQI {w.aqi.us}, PM2.5 {Math.round(w.aqi.pm25)}). {aqiLevel(w.aqi.us).tip}

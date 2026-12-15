@@ -55,6 +55,8 @@ const DEFAULT_PLACES: Place[] = [{name: 'Hà Nội', lat: 21.0285, lon: 105.8542
 export type Weather = {
   now: {temp: number; feels: number; humidity: number; wind: number; code: number; day: boolean};
   days: {date: string; code: number; max: number; min: number; rain: number | null}[];
+  /** 24 giờ tới: t giây Unix, time giờ địa phương của nơi đó ("2026-12-16T14:00"). Bản lưu tạm cũ không có. */
+  hours?: {t: number; time: string; code: number; temp: number; rain: number | null; day: boolean}[];
   aqi: {us: number; pm25: number} | null;
 };
 
@@ -62,7 +64,7 @@ async function loadWeather(p: Place): Promise<Weather> {
   const q = `latitude=${p.lat}&longitude=${p.lon}`;
   const [w, a] = await Promise.all([
     get(
-      `https://api.open-meteo.com/v1/forecast?${q}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=3`,
+      `https://api.open-meteo.com/v1/forecast?${q}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&hourly=temperature_2m,precipitation_probability,weather_code,is_day&forecast_hours=25&timezone=auto&forecast_days=3`,
     ).then((r) => r.json<any>()),
     get(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&current=us_aqi,pm2_5`)
       .then((r) => r.json<any>())
@@ -71,6 +73,11 @@ async function loadWeather(p: Place): Promise<Weather> {
   const c = w?.current;
   if (typeof c?.temperature_2m !== 'number') throw new Error('Open-Meteo: dữ liệu lạ');
   const d = w.daily ?? {};
+  const h = w.hourly ?? {};
+  const off = Number(w.utc_offset_seconds) || 0;
+  const hours = (Array.isArray(h.time) ? (h.time as string[]) : [])
+    .map((time, i) => ({time, t: Date.parse(`${time}:00Z`) / 1000 - off, code: h.weather_code?.[i], temp: h.temperature_2m?.[i], rain: h.precipitation_probability?.[i] ?? null, day: h.is_day?.[i] === 1}))
+    .filter((x) => Number.isFinite(x.t) && typeof x.temp === 'number' && typeof x.code === 'number');
   return {
     now: {temp: c.temperature_2m, feels: c.apparent_temperature, humidity: c.relative_humidity_2m, wind: c.wind_speed_10m, code: c.weather_code, day: c.is_day === 1},
     days: (d.time ?? []).map((date: string, i: number) => ({
@@ -80,6 +87,7 @@ async function loadWeather(p: Place): Promise<Weather> {
       min: d.temperature_2m_min[i],
       rain: d.precipitation_probability_max?.[i] ?? null,
     })),
+    hours,
     aqi: typeof a?.current?.us_aqi === 'number' ? {us: a.current.us_aqi, pm25: a.current.pm2_5} : null,
   };
 }

@@ -977,3 +977,41 @@ dialog.sheet::backdrop {
   color: var(--rain);
   font-weight: 600;
 }
+
+/* ---------- Giấy tờ có hạn ---------- */
+.paper .paper-ico {
+  background: var(--fill);
+  color: var(--fg-2);
+}
+.paper.lv-soon .paper-ico {
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  color: var(--warn);
+}
+.paper.lv-over .paper-ico {
+  background: color-mix(in srgb, var(--bad) 14%, transparent);
+  color: var(--bad);
+}
+.paper-left {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--fill);
+  color: var(--fg-2);
+}
+.paper-left.lv-soon {
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  color: var(--warn);
+}
+.paper-left.lv-over {
+  background: color-mix(in srgb, var(--bad) 14%, transparent);
+  color: var(--bad);
+}
+@media (max-width: 420px) {
+  .paper-left {
+    font-size: 0.75rem;
+    padding: 3px 8px;
+  }
+}

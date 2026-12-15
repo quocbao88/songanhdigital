@@ -7,7 +7,8 @@ import {dueTodos, visibleEvents} from './calendar';
 import {applyRules} from './finance';
 import {HttpError, LOGIN_FAIL_WINDOW, USER_COLS, body, dayVN, isAdult, json, now, todayVN, type Env, type User} from './http';
 import {cleanShop} from './shop';
-import {fuelMain, glance, type Glance} from './glance';
+import {fuelMain, glance, rainWindows, type Glance} from './glance';
+import {PAPER_KINDS, paperWhen, papersDue, papersToMail} from './papers';
 import {wmoText} from '../src/wmo';
 import {learnWeek, type KidWeek} from './learnweek';
 
@@ -89,6 +90,7 @@ export async function buildDaily(env: Env, u: User, today = todayVN()) {
     late: days(t.due, today),
     who: t.assignee_id ? (name.get(t.assignee_id) ?? '') : '',
   });
+  const papers = isAdult(u) ? await papersDue(env, today) : [];
   const budgets = isAdult(u)
     ? (await budgetStatus(env, u, today.slice(0, 7)))
         .filter((b) => b.spent >= b.amount * 0.8)
@@ -104,6 +106,7 @@ export async function buildDaily(env: Env, u: User, today = todayVN()) {
     dueToday: todos.filter((t) => t.due === today).map(todo),
     shop: shop.results.map((s) => s.text),
     budgets,
+    papers,
   };
 }
 export type Daily = Awaited<ReturnType<typeof buildDaily>>;
@@ -166,7 +169,7 @@ export type Weekly = Awaited<ReturnType<typeof buildWeekly>>;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]!);
 const appUrl = (env: Env) => env.APP_URL ?? 'https://admin.songanhdigital.io.vn';
 
-function layout(env: Env, title: string, sections: {h: string; rows: string[]}[], foot: string) {
+export function layout(env: Env, title: string, sections: {h: string; rows: string[]}[], foot: string) {
   const html = `<!doctype html><html lang="vi"><body style="margin:0;background:#eef2f5;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#082f32">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f5;padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:20px;overflow:hidden">
@@ -187,10 +190,12 @@ ${s.rows.map((r) => `<div style="padding:8px 0;border-bottom:1px solid #e5eaf0;f
 const muted = (s: string) => (s ? ` <span style="color:#5a6a78">· ${esc(s)}</span>` : '');
 const line = (l: Line) => `<b>${esc(l.time ?? 'Cả ngày')}</b> ${esc(l.title)}${muted(l.sub)}`;
 /** Một dòng thời tiết, tỷ giá, giá vàng ở đầu bản tin sáng (trẻ em chỉ có thời tiết). */
-function glanceRows(g: Glance | null): string[] {
+function glanceRows(g: Glance | null, today: string): string[] {
   if (!g) return [];
   const rows: string[] = [];
   const w = g.weather?.data;
+  const rain = w && !g.weather?.stale ? rainWindows(w, today) : null;
+  if (rain) rows.push(`<b style="color:#1c5cc4">☔ Hôm nay có thể mưa ${esc(rain)}</b>. Nhớ mang áo mưa, ô cho cả nhà.`);
   if (w) {
     const d = w.days[0];
     const p = g.places[g.place]?.name ?? '';
@@ -215,9 +220,13 @@ function glanceRows(g: Glance | null): string[] {
 
 const FOOT = 'Bạn nhận thư này vì đã bật bản tin trong Cài đặt của Song Anh. Tắt ở đó bất cứ lúc nào.';
 
+/** Bản tin sáng có nên gửi không: có lịch/việc/đồ cần mua/ngân sách, trời có thể mưa, hoặc giấy tờ tới mốc nhắc. */
+export const dailyWorthSending = (d: Daily, g: Glance | null) => !dailyIsEmpty(d) || papersToMail(d.papers, d.date).length > 0 || (!!g?.weather?.data && !g.weather.stale && !!rainWindows(g.weather.data, d.date));
+
 export function renderDaily(env: Env, d: Daily, g: Glance | null = null) {
   const s: {h: string; rows: string[]}[] = [];
-  const gl = glanceRows(g);
+  const gl = glanceRows(g, d.date);
+  const papers = papersToMail(d.papers, d.date);
   if (gl.length) s.push({h: 'Thời tiết & giá', rows: gl});
   if (d.events.length) s.push({h: 'Lịch hôm nay', rows: d.events.map(line)});
   if (d.overdue.length) s.push({h: `Quá hạn (${d.overdue.length})`, rows: d.overdue.map((t) => `<span style="color:#c4320a">●</span> ${esc(t.text)}${muted([`trễ ${t.late} ngày`, t.who].filter(Boolean).join(' · '))}`)});
@@ -225,10 +234,16 @@ export function renderDaily(env: Env, d: Daily, g: Glance | null = null) {
   if (d.shop.length) s.push({h: `Cần mua (${d.shop.length})`, rows: [esc(d.shop.join(', '))]});
   if (d.budgets.length)
     s.push({h: 'Ngân sách tháng này', rows: d.budgets.map((b) => `${esc(b.category)}: đã chi ${esc(fmtMoney(b.spent, b.currency))} / ${esc(fmtMoney(b.amount, b.currency))} <b style="color:${b.pct >= 100 ? '#c4320a' : '#b26a00'}">${b.pct}%</b>`)});
+  if (papers.length)
+    s.push({
+      h: 'Giấy tờ cần gia hạn',
+      rows: papers.map((p) => `<span style="color:${p.left < 0 ? '#c4320a' : '#b26a00'}">●</span> <b>${esc(p.title)}</b>${muted(PAPER_KINDS[p.kind] ?? '')}<br>${esc(paperWhen(p))}`),
+    });
   if (d.tomorrow.length) s.push({h: 'Ngày mai', rows: d.tomorrow.map(line)});
   if (s.length === (gl.length ? 1 : 0)) s.push({h: 'Hôm nay', rows: ['Không có lịch hay việc đến hạn. Chúc cả nhà một ngày nhẹ nhàng!']});
   const title = `${d.weekday}, ${fmtDay(d.date)}`;
-  const bits = [d.events.length && `${d.events.length} lịch`, d.overdue.length + d.dueToday.length && `${d.overdue.length + d.dueToday.length} việc`, d.shop.length && `${d.shop.length} món cần mua`].filter(Boolean);
+  const rainy = gl.some((r) => r.includes('☔'));
+  const bits = [rainy && 'có thể mưa', papers.length && `${papers.length} giấy tờ cần gia hạn`, d.events.length && `${d.events.length} lịch`, d.overdue.length + d.dueToday.length && `${d.overdue.length + d.dueToday.length} việc`, d.shop.length && `${d.shop.length} món cần mua`].filter(Boolean);
   return {subject: `Hôm nay ${fmtDay(d.date)}${bits.length ? `: ${bits.join(', ')}` : ''}`, ...layout(env, title, s, FOOT)};
 }
 
@@ -266,10 +281,10 @@ export function renderWeekly(env: Env, w: Weekly) {
   return {subject: `Tổng kết tuần ${fmtDay(w.from)}–${fmtDay(w.to)}`, ...layout(env, `Tổng kết tuần ${fmtDay(w.from)}–${fmtDay(w.to)}`, s, FOOT)};
 }
 
-async function sendMail(env: Env, to: string, mail: {subject: string; html: string; text: string}) {
+export async function sendMail(env: Env, to: string, mail: {subject: string; html: string; text: string; attachments?: EmailAttachment[]}) {
   if (!env.MAIL) throw new HttpError(503, 'Máy chủ chưa bật gửi email (Cloudflare Email Routing). Xem hướng dẫn trong Cài đặt.');
   const from = env.MAIL_FROM ?? 'ban-tin@songanhdigital.io.vn';
-  await env.MAIL.send({from: {name: 'Song Anh · Gia đình', email: from}, to, subject: mail.subject, text: mail.text, html: mail.html});
+  await env.MAIL.send({from: {name: 'Song Anh · Gia đình', email: from}, to, subject: mail.subject, text: mail.text, html: mail.html, ...(mail.attachments ? {attachments: mail.attachments} : {})});
 }
 
 /* ---------------- API ---------------- */
@@ -343,7 +358,8 @@ export async function scheduled(cron: string, env: Env) {
       } else {
         const d = await buildDaily(env, u, today);
         // Không có gì thì không gửi, đỡ làm phiền.
-        if (!dailyIsEmpty(d)) await sendMail(env, u.email, renderDaily(env, d, g && !isAdult(u) ? {places: g.places, place: g.place, weather: g.weather} : g));
+        const gu = g && !isAdult(u) ? {places: g.places, place: g.place, weather: g.weather} : g;
+        if (dailyWorthSending(d, gu)) await sendMail(env, u.email, renderDaily(env, d, gu));
       }
     } catch (e) {
       console.error(`digest mail to user ${u.id}`, e);

@@ -92,6 +92,24 @@ async function loadWeather(p: Place): Promise<Weather> {
   };
 }
 
+/**
+ * Khung giờ có thể mưa trong ngày `date` (từ 6h tới 21h, giờ địa phương của nơi xem), khả năng mưa từ 50% trở lên:
+ * "khoảng 16h–18h", "khoảng 7h và 16h–18h". Không mưa (hay chưa có dữ liệu theo giờ) thì null.
+ */
+export function rainWindows(w: Weather, date: string, min = 50): string | null {
+  const wet = (w.hours ?? []).filter((h) => h.time.slice(0, 10) === date && Number(h.time.slice(11, 13)) >= 6 && Number(h.time.slice(11, 13)) <= 21 && (h.rain ?? 0) >= min).map((h) => Number(h.time.slice(11, 13)));
+  if (!wet.length) return null;
+  const spans: [number, number][] = [];
+  for (const h of wet) {
+    const last = spans[spans.length - 1];
+    if (last && h === last[1] + 1) last[1] = h;
+    else spans.push([h, h]);
+  }
+  const text = spans.slice(0, 3).map(([a, b]) => (a === b ? `${a}h` : `${a}h–${b + 1}h`));
+  const list = text.length > 1 ? `${text.slice(0, -1).join(', ')} và ${text[text.length - 1]}` : text[0];
+  return `khoảng ${list}${spans.length > 3 ? '…' : ''}`;
+}
+
 export async function getPlaces(env: Env): Promise<Place[]> {
   const v = await env.DB.prepare("SELECT value FROM settings WHERE key = 'places'").first<string>('value');
   try {

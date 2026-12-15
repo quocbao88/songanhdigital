@@ -1,13 +1,15 @@
 import {useEffect, useState} from 'react';
 import {api, fmtDay} from '../api';
 import {money} from '../moneyData';
+import {leftText} from './Papers';
 
 type Line = {title: string; time: string | null; sub: string};
 type Todo = {text: string; due: string; late: number; who: string};
 type Budget = {category: string; scope: string; spent: number; amount: number; currency: string; pct: number};
-export type Daily = {date: string; weekday: string; events: Line[]; tomorrow: Line[]; overdue: Todo[]; dueToday: Todo[]; shop: string[]; budgets: Budget[]};
+type PaperDue = {title: string; kind: string; expires: string; left: number};
+export type Daily = {date: string; weekday: string; events: Line[]; tomorrow: Line[]; overdue: Todo[]; dueToday: Todo[]; shop: string[]; budgets: Budget[]; papers?: PaperDue[]};
 
-/** Thẻ "Hôm nay": lịch hôm nay, ngày mai, việc trễ hạn và ngân sách sắp vượt. Cùng dữ liệu với bản tin email buổi sáng. */
+/** Thẻ "Hôm nay": lịch hôm nay, ngày mai, việc trễ hạn, ngân sách sắp vượt và giấy tờ sắp hết hạn. Cùng dữ liệu với bản tin email buổi sáng. */
 export function Today() {
   const [d, setD] = useState<Daily | null>(null);
   useEffect(() => {
@@ -47,6 +49,11 @@ export function Today() {
           {d.overdue.length > 0 && <span className="warn-text">{d.overdue.length} việc trễ hạn</span>}
         </p>
       )}
+      {d.papers?.map((p, i) => (
+        <p key={`paper-${i}`} className={`today-note ${p.left < 0 ? 'over-text' : 'warn-text'}`}>
+          {p.title}: {leftText(p.left)} ({p.expires.split('-').reverse().join('/')})
+        </p>
+      ))}
       {d.budgets.map((b) => (
         <p key={`${b.scope}-${b.category}-${b.currency}`} className={b.pct >= 100 ? 'today-note over-text' : 'today-note warn-text'}>
           {b.category}: đã chi {money(b.spent, b.currency)} / {money(b.amount, b.currency)} ({b.pct}%)

@@ -57,6 +57,13 @@ Chỉ dùng trong hạn mức Free 10.000 neuron/ngày. Quy tắc cứng:
 - Cần làm trước khi deploy: tạo KV (`cd files && npx wrangler kv namespace create songanh-files`) và dán id vào `files/wrangler.toml` (đang là `DAN_ID_KV_VAO_DAY`); áp migration 0010; deploy Worker `songanh-files`. Sau đó trên dashboard thêm rule giới hạn tốc độ cho `files.songanh.ap.vn/f/*` và `/api/*`.
 - Chạy thử: `cd files && npm run local` (cổng 8797, KV giả trong bộ nhớ; `LOCAL_DB` dùng chung file SQLite với admin; `/__kv` xem và làm mất mảnh để thử lỗi).
 
+## Giấy tờ có hạn, nhắc mưa, sao lưu (admin)
+
+- Giấy tờ có hạn (`admin/worker/papers.ts`, bảng `papers`, migration 0011): người lớn dùng chung, quản lý ở tab Giấy tờ của trang Tài liệu. Thẻ Hôm nay hiện giấy tờ còn ≤ 30 ngày hoặc đã hết hạn; bản tin sáng chỉ nhắc ở mốc còn 30, 7, 1, 0 ngày, đã hết hạn thì nhắc sáng thứ Hai. Không lưu số giấy tờ.
+- Nhắc mưa: bản tin sáng có dòng "có thể mưa khoảng …" (`rainWindows` trong `glance.ts`, từ 6h tới 21h, khả năng mưa ≥ 50%); có mưa thì bản tin vẫn gửi dù không có việc gì khác.
+- Sao lưu (`admin/worker/backup.ts`): file SQL (INSERT OR REPLACE, bảng cha trước bảng con) khôi phục được vào D1 mới đã áp migration. Quản trị viên tải ở Cài đặt › Sao lưu dữ liệu, hoặc bật nhận qua email tối Chủ nhật (ghép vào cron tuần, không thêm cron). Không gồm phiên đăng nhập, bộ nhớ tạm, nhật ký học, sổ AI và nội dung file (`file_chunks`, KV của Kho file); bản đầy đủ vẫn là `wrangler d1 export`. Thêm bảng mới thì tự có trong bản sao lưu; bảng chỉ là dữ liệu tạm thì thêm vào `SKIP`.
+- Gửi email: binding `[[send_email]] name = "MAIL"` trong `admin/wrangler.toml`. Thư chỉ đi khi tên miền đã bật Email Routing và địa chỉ nhận đã được xác minh trong Email Routing (việc của chủ dự án trên dashboard).
+
 ## Chống cạn 100.000 request Worker mỗi ngày
 
 Hạn mức này tính chung cả tài khoản; cạn thì `/api/*` của admin lỗi tới 7 giờ sáng hôm sau.

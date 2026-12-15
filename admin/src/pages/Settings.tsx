@@ -3,6 +3,7 @@ import {ROLE_LABEL, api, errText, isAdult, type Role, type User} from '../api';
 import {dropMembers} from '../shared';
 import {THEMES, useTheme} from '../theme';
 import {Icon} from '../icons';
+import {IconLabel} from '../ui';
 
 export function PasswordForm({onDone}: {onDone?: () => void}) {
   const [current, setCurrent] = useState('');
@@ -322,7 +323,7 @@ function MailDigest({user}: {user: User}) {
     <section className="card">
       <h2>Bản tin qua email</h2>
       <p className="muted">
-        Mỗi sáng 6:30: lịch hôm nay, việc đến hạn, đồ cần mua{adult ? ', ngân sách sắp vượt' : ''}. Ngày nào không có gì thì không gửi.
+        Mỗi sáng 6:30: thời tiết và giờ có thể mưa, lịch hôm nay, việc đến hạn, đồ cần mua{adult ? ', ngân sách sắp vượt, giấy tờ sắp hết hạn' : ''}. Ngày nào không có gì thì không gửi.
         {adult && ' Tối Chủ nhật 20:00: tổng kết thu chi và việc đã xong trong tuần.'}
       </p>
       {ready === false && (
@@ -369,6 +370,76 @@ function MailDigest({user}: {user: User}) {
         </p>
       )}
     </section>
+  );
+}
+
+/** Sao lưu dữ liệu (chỉ quản trị viên): tải file SQL về máy, hoặc nhận qua email mỗi tối Chủ nhật. */
+function Backup() {
+  const [st, setSt] = useState<{email: string | null; mail_backup: boolean; ready: boolean} | null>(null);
+  const [on, setOn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ok: boolean; text: string} | null>(null);
+
+  useEffect(() => {
+    api<{email: string | null; mail_backup: boolean; ready: boolean}>('/backup')
+      .then((r) => {
+        setSt(r);
+        setOn(r.mail_backup);
+      })
+      .catch((e) => setMsg({ok: false, text: errText(e)}));
+  }, []);
+
+  const run = async (fn: () => Promise<unknown>, ok: string) => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await fn();
+      setMsg({ok: true, text: ok});
+    } catch (e) {
+      setMsg({ok: false, text: errText(e)});
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <section className="card">
+        <h2>Tải bản sao lưu</h2>
+        <p className="muted">
+          Một file SQL chứa việc, lịch, thu chi, sổ vàng, ghi chú, link, giấy tờ, tài khoản và tiến độ học. Không gồm nội dung file đính kèm, file trong Kho file và phiên đăng nhập.
+        </p>
+        <a className="btn btn-primary" href="/api/backup/file" download>
+          <IconLabel icon="download">Tải về máy</IconLabel>
+        </a>
+        <p className="muted small-text">Trong file có toàn bộ dữ liệu của gia đình (kể cả mật khẩu đã mã hóa): cất ở nơi an toàn, đừng gửi cho người khác.</p>
+      </section>
+      <section className="card">
+        <h2>Sao lưu tự động qua email</h2>
+        <p className="muted">Mỗi tối Chủ nhật lúc 20:00, gửi file sao lưu tới email của bạn{st?.email ? ` (${st.email})` : ''}.</p>
+        {st && !st.email && <p className="notice small-text">Hãy lưu email ở mục Bản tin qua email trước.</p>}
+        {st?.ready === false && <p className="notice small-text">Máy chủ chưa bật gửi email. Cần bật Email Routing cho tên miền trong Cloudflare và xác minh địa chỉ nhận. Trong lúc chờ, vẫn tải về được ở trên.</p>}
+        <label className="check">
+          <input type="checkbox" checked={on} disabled={!st?.email || busy} onChange={(e) => setOn(e.target.checked)} />
+          <span>Gửi bản sao lưu mỗi tuần</span>
+        </label>
+        <div className="row wrap">
+          <button className="btn btn-primary" disabled={!st?.email || busy} onClick={() => run(() => api('/backup', {method: 'PUT', body: {mail_backup: on}}), on ? 'Đã bật sao lưu hàng tuần.' : 'Đã tắt sao lưu hàng tuần.')}>
+            Lưu
+          </button>
+          {st?.email && st.ready && (
+            <button className="btn btn-secondary" disabled={busy} onClick={() => run(() => api('/backup/test', {body: {}}), `Đã gửi bản sao lưu tới ${st.email}. Nếu không thấy, hãy xem cả mục Thư rác.`)}>
+              Gửi thử ngay
+            </button>
+          )}
+        </div>
+        {msg && (
+          <p className={msg.ok ? 'ok' : 'error'} role="status">
+            {msg.text}
+          </p>
+        )}
+      </section>
+    </>
   );
 }
 
@@ -488,7 +559,7 @@ function Places() {
   );
 }
 
-type Sec = 'account' | 'look' | 'ics' | 'mail' | 'places' | 'members';
+type Sec = 'account' | 'look' | 'ics' | 'mail' | 'places' | 'members' | 'backup';
 type Row = {id: Sec; icon: string; label: string; sub: string; color: string; admin?: boolean};
 const ROWS: Row[] = [
   {id: 'account', icon: 'lock', label: 'Mật khẩu', sub: 'Đổi mật khẩu đăng nhập', color: '#5b6478'},
@@ -497,6 +568,7 @@ const ROWS: Row[] = [
   {id: 'mail', icon: 'mail', label: 'Bản tin qua email', sub: 'Bản tin sáng, tổng kết tuần', color: '#d9466f'},
   {id: 'places', icon: 'cloud', label: 'Thời tiết ở trang đầu', sub: 'Thành phố xem thời tiết', color: '#0b87a8', admin: true},
   {id: 'members', icon: 'users', label: 'Thành viên', sub: 'Thêm người, vai trò, mật khẩu tạm', color: '#0f8a4a', admin: true},
+  {id: 'backup', icon: 'download', label: 'Sao lưu dữ liệu', sub: 'Tải về hoặc nhận qua email mỗi tuần', color: '#c2580a', admin: true},
 ];
 
 export function Settings({user, onLogout}: {user: User; onLogout: () => void}) {
@@ -528,6 +600,7 @@ export function Settings({user, onLogout}: {user: User; onLogout: () => void}) {
         {sec === 'mail' && <MailDigest user={user} />}
         {sec === 'places' && <Places />}
         {sec === 'members' && <Members me={user} />}
+        {sec === 'backup' && <Backup />}
       </>
     );
   }

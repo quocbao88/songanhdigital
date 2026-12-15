@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent} from 'react';
 import {api, errText, fmtDate} from '../api';
 import {ShortLinks} from './ShortLinks';
+import {Papers} from './Papers';
 import {MAX_FILE, SpaceSwitch, downloadFile, uploadFile, useSpace} from '../shared';
 import {IconLabel, Sheet, SubTabs} from '../ui';
 import {Icon} from '../icons';
@@ -10,7 +11,7 @@ type FileRow = {id: number; name: string; type: string; size: number; chunks: nu
 
 const size = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
-type DTab = 'short' | 'files' | 'links';
+type DTab = 'short' | 'files' | 'links' | 'papers';
 
 export function Docs() {
   const [space, setSpace] = useSpace();
@@ -22,7 +23,7 @@ export function Docs() {
   const [error, setError] = useState('');
   const [view, setView] = useState<DTab>(() => {
     const t = sessionStorage.getItem('docsTab');
-    return t === 'files' || t === 'links' ? t : 'short';
+    return t === 'files' || t === 'links' || t === 'papers' ? t : 'short';
   });
   const [linkSheet, setLinkSheet] = useState(false);
 
@@ -114,15 +115,16 @@ export function Docs() {
         label="Xem"
         tabs={
           [
-            ['short', 'Link rút gọn'],
+            ['short', 'Rút gọn'],
             ['files', 'File'],
-            ['links', 'Link đã lưu'],
+            ['links', 'Link'],
+            ['papers', 'Giấy tờ'],
           ] as const
         }
         value={view}
         onChange={pickView}
       />
-      {view !== 'short' && <SpaceSwitch space={space} onChange={setSpace} />}
+      {(view === 'files' || view === 'links') && <SpaceSwitch space={space} onChange={setSpace} />}
       {error && (
         <p className="error" role="alert">
           {error}
@@ -130,6 +132,7 @@ export function Docs() {
       )}
 
       {view === 'short' && <ShortLinks />}
+      {view === 'papers' && <Papers />}
 
       {view === 'files' && (
         <section className="card" aria-labelledby="files-h">

@@ -39,7 +39,7 @@ export function openD1(name = 'dev.sqlite') {
     }
     async run() {
       const r = sqlite.prepare(this.sql).run(...this.params);
-      return {success: true, meta: {changes: Number(r.changes)}};
+      return {success: true, meta: {changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid)}};
     }
   }
   return {

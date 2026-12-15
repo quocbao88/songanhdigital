@@ -52,7 +52,10 @@ const AI = {
     return {response: ai.llm ?? '{"nhanxet": "Tuần này con học rất chăm, cô khen con. Con cần luyện thêm phần còn sai. Bố mẹ cùng con đọc to mỗi tối 10 phút nhé."}', usage: {prompt_tokens: 400, completion_tokens: 80}};
   },
 };
-const env = {DB, ASSETS, AI: process.env.NO_AI ? undefined : AI, APP_URL: `http://localhost:${PORT}`, SHORT_BASE: process.env.SHORT_BASE, MAIL: {send: async (m) => void mails.push({...m, at: Date.now()})}};
+const env = {DB, ASSETS, AI: process.env.NO_AI ? undefined : AI, APP_URL: `http://localhost:${PORT}`, SHORT_BASE: process.env.SHORT_BASE, MAIL: {
+    // File đính kèm giữ dạng chữ để xem được ở /__mails.
+    send: async (m) => void mails.push({...m, attachments: m.attachments?.map((a) => ({...a, content: typeof a.content === 'string' ? a.content : new TextDecoder().decode(a.content)})), at: Date.now()}),
+  }};
 
 createServer(async (req, res) => {
   const chunks = [];

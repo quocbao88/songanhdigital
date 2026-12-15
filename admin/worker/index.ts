@@ -1,7 +1,9 @@
 import {hashPassword, verifyPassword} from './auth';
 import {currentUser, login, logout} from './session';
 import {events, icsFeed, icsManage} from './calendar';
-import {digestApi, scheduled} from './digest';
+import {CRON_WEEKLY, digestApi, scheduled} from './digest';
+import {backupApi, sendBackups} from './backup';
+import {papersApi} from './papers';
 import {glanceApi} from './glance';
 import {goldApi} from './gold';
 import {applyRules, budgets, ruleFromTx, txExport, txReport, txRules} from './finance';
@@ -559,6 +561,10 @@ async function api(req: Request, env: Env): Promise<Response> {
       return docs(req, env, user, parts);
     case 'short':
       return shortApi(req, env, user, parts);
+    case 'papers':
+      return papersApi(req, env, user, parts);
+    case 'backup':
+      return backupApi(req, env, user, parts);
     case 'users':
       return users(req, env, user, parts);
   }
@@ -579,6 +585,12 @@ export default {
   },
   // Bản tin sáng, tổng kết tuần, khoản định kỳ (Cron Triggers trong wrangler.toml).
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(scheduled(event.cron, env));
+    ctx.waitUntil(
+      (async () => {
+        await scheduled(event.cron, env);
+        // Tối Chủ nhật: gửi bản sao lưu cho quản trị viên đã bật (ghép vào cron tuần, không thêm cron).
+        if (event.cron === CRON_WEEKLY) await sendBackups(env);
+      })(),
+    );
   },
 } satisfies ExportedHandler<Env>;

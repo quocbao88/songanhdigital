@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
-import {api, errText, type Role, type User} from './api';
+import {ROLE_LABEL, api, errText, type Role, type User} from './api';
 import {Calendar} from './pages/Calendar';
 import {Docs} from './pages/Docs';
 import {Home} from './pages/Home';
@@ -18,6 +18,21 @@ const TABS: TabDef[] = [
   {id: 'docs', label: 'Tài liệu', roles: ADULTS},
   {id: 'settings', label: 'Cài đặt', roles: ALL},
 ];
+
+/** Logo: chữ SA trên nền màu chuyển, kèm tên. */
+function Brand({compact}: {compact?: boolean}) {
+  return (
+    <span className={`brand-mark${compact ? ' compact' : ''}`}>
+      <span className="logo" aria-hidden="true">
+        SA
+      </span>
+      <span className="brand-text">
+        <strong>Song Anh</strong>
+        <span>Gia đình</span>
+      </span>
+    </span>
+  );
+}
 
 function Login({onDone}: {onDone: (u: User) => void}) {
   const [username, setUsername] = useState('');
@@ -42,10 +57,11 @@ function Login({onDone}: {onDone: (u: User) => void}) {
   return (
     <main className="auth">
       <form className="card auth-card" onSubmit={submit}>
-        <p className="brand">
-          Song Anh <span>· Gia đình</span>
-        </p>
-        <h1>Đăng nhập</h1>
+        <Brand />
+        <div>
+          <h1>Chào mừng về nhà</h1>
+          <p className="muted">Đăng nhập để xem việc, lịch và thu chi của cả nhà.</p>
+        </div>
         <label className="field">
           <span>Tên đăng nhập</span>
           <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" required />
@@ -69,9 +85,7 @@ function ForceChange({user, onDone, onLogout}: {user: User; onDone: () => void; 
   return (
     <main className="auth">
       <div className="card auth-card">
-        <p className="brand">
-          Song Anh <span>· Gia đình</span>
-        </p>
+        <Brand />
         <h1>Đặt mật khẩu mới</h1>
         <p className="muted">
           Chào {user.display_name}. Tài khoản đang dùng mật khẩu tạm, hãy đặt mật khẩu riêng (ít nhất 8 ký tự) trước khi tiếp tục.
@@ -131,36 +145,46 @@ export default function App() {
   if (user === null) return <Login onDone={setUser} />;
   if (user.must_change) return <ForceChange user={user} onDone={loadMe} onLogout={logout} />;
 
+  const initial = user.display_name.trim().charAt(0).toUpperCase() || '?';
   return (
-    <div className="shell">
+    <div className="shell" data-tab={current}>
       <nav className="rail" aria-label="Chức năng">
-        <span className="rail-logo" aria-hidden="true">
-          SA
+        <span className="rail-brand">
+          <Brand />
         </span>
         {tabs.map((t) => (
-          <button key={t.id} className="rail-item" aria-current={current === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
-            <Icon name={t.id} />
+          <button key={t.id} className="rail-item" data-id={t.id} aria-current={current === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
+            <span className="rail-ico">
+              <Icon name={t.id} size={20} />
+            </span>
             <span>{t.short ?? t.label}</span>
           </button>
         ))}
-        <button className="rail-item rail-out" onClick={logout}>
-          <Icon name="logout" />
-          <span>Thoát</span>
-        </button>
+        <div className="rail-foot">
+          <button className="rail-user" onClick={() => setTab('settings')} aria-label={`${user.display_name}: tài khoản và cài đặt`}>
+            <span className="avatar" aria-hidden="true">
+              {initial}
+            </span>
+            <span className="rail-user-text">
+              <strong>{user.display_name}</strong>
+              <span>{ROLE_LABEL[user.role]}</span>
+            </span>
+          </button>
+          <button className="rail-item rail-out" onClick={logout}>
+            <span className="rail-ico">
+              <Icon name="logout" size={20} />
+            </span>
+            <span>Thoát</span>
+          </button>
+        </div>
       </nav>
       <header className="top">
         <div className="top-inner">
-          <div className="top-title">
-            <p className="hello">Xin chào, {user.display_name}!</p>
-            <p className="brand">
-              Song Anh <span>· Gia đình</span>
-            </p>
-          </div>
+          <Brand compact />
           <button className="who" onClick={() => setTab('settings')} aria-label={`${user.display_name}: tài khoản và cài đặt`}>
             <span className="avatar" aria-hidden="true">
-              {user.display_name.trim().charAt(0).toUpperCase() || '?'}
+              {initial}
             </span>
-            <span className="who-name">{user.display_name}</span>
           </button>
         </div>
       </header>
@@ -174,12 +198,14 @@ export default function App() {
       </main>
 
       <nav className="tabbar" aria-label="Chức năng">
-        {/* Trên điện thoại, Cài đặt mở từ ảnh đại diện ở đầu trang để thanh tab gọn (tối đa 5 mục). */}
+        {/* Trên điện thoại, Cài đặt mở từ ảnh đại diện ở đầu trang để thanh tab gọn. */}
         {tabs
           .filter((t) => t.id !== 'settings')
           .map((t) => (
-            <button key={t.id} aria-current={current === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
-              <Icon name={t.id} />
+            <button key={t.id} data-id={t.id} aria-current={current === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
+              <span className="tab-ico">
+                <Icon name={t.id} />
+              </span>
               {t.short ?? t.label}
             </button>
           ))}

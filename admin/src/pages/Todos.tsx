@@ -2,6 +2,7 @@ import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {api, daysBetween, errText, fmtDay, isAdult, type User} from '../api';
 import {useMembers, type Scope} from '../shared';
 import {Listening, MicButton, tidySpeech, useDictation} from '../voice';
+import {Icon} from '../icons';
 
 type Todo = {
   id: number;
@@ -191,7 +192,10 @@ export function Todos({user, space}: {user: User; space: Scope}) {
           <div className="row" hidden={dict.listening}>
             <MicButton label="Nói việc cần làm" onClick={() => dict.start((t) => setForm((f) => ({...f, text: tidySpeech(t).replace(/\n/g, ' ')})))} />
             <input className="grow" value={form.text} onChange={(e) => setForm({...form, text: e.target.value})} placeholder="Thêm việc, ví dụ: mua sữa cho bé" aria-label="Việc mới" maxLength={500} />
-            <button className="btn btn-primary">Thêm</button>
+            <button className="btn btn-primary add-btn" aria-label="Thêm">
+              <Icon name="plus" size={20} />
+              <span className="add-label">Thêm</span>
+            </button>
           </div>
           {dict.error && (
             <p className="error" role="alert">
@@ -246,7 +250,7 @@ export function Todos({user, space}: {user: User; space: Scope}) {
                     ✎
                   </button>
                   <button className="icon-btn" aria-label={`Xóa: ${t.text}`} onClick={() => run(() => api(`/todos/${t.id}`, {method: 'DELETE'}))}>
-                    ✕
+                    <Icon name="x" size={18} />
                   </button>
                 </>
               )}

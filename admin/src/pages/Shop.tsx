@@ -3,6 +3,7 @@ import {api, errText, isAdult, type User} from '../api';
 import {money, parseAmount, today} from '../moneyData';
 import {parseMoneySpeech} from '../moneySpeech';
 import {Listening, MicButton, useDictation} from '../voice';
+import {Icon} from '../icons';
 
 type Item = {id: number; text: string; done: number; by_name?: string | null; done_name?: string | null; tx_id?: number | null; created_by?: number};
 type Often = {text: string; n: number};
@@ -92,7 +93,10 @@ export function Shop({user}: {user: User}) {
         <form className="row" onSubmit={submit}>
           <MicButton label="Nói các món cần mua" onClick={() => dict.start((t) => add(splitItems(t)))} />
           <input className="grow" value={text} onChange={(e) => setText(e.target.value)} placeholder="Thêm món: sữa, trứng, rau…" aria-label="Món cần mua" maxLength={500} />
-          <button className="btn btn-primary">Thêm</button>
+          <button className="btn btn-primary add-btn" aria-label="Thêm">
+              <Icon name="plus" size={20} />
+              <span className="add-label">Thêm</span>
+            </button>
         </form>
       )}
       {dict.error && (
@@ -123,7 +127,7 @@ export function Shop({user}: {user: User}) {
             </label>
             {(adult || it.created_by === user.id) && (
               <button className="icon-btn" aria-label={`Bỏ ${it.text}`} onClick={() => run(() => api(`/shop/${it.id}`, {method: 'DELETE'}))}>
-                ✕
+                <Icon name="x" size={18} />
               </button>
             )}
           </li>

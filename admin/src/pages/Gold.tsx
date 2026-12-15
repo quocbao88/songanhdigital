@@ -6,6 +6,8 @@ import {money, parseAmount, today} from '../moneyData';
 import {PhotoPick, Thumb, Viewer, type PhotoFile} from '../photos';
 import {compressImage, forgetPhoto, uploadFile} from '../shared';
 import {cellDate, cellNumber, readXlsx, type Cell} from '../xlsx';
+import {Icon} from '../icons';
+import {IconLabel} from '../ui';
 
 export type Lot = {id: number; metal: Metal; brand: string; date: string; qty: number; price: number; note: string; sold_date: string | null; sold_price: number | null; by_name: string | null};
 type Photo = PhotoFile & {gold_id: number};
@@ -513,8 +515,8 @@ export function GoldBook() {
           </label>
           <div className="receipts">
             <div className="row wrap">
-              <PhotoPick label="📷 Chụp ảnh" capture onPick={addPhotos} disabled={!!busy || (form.id ? photos.length : pending.length) >= MAX_PHOTOS} />
-              <PhotoPick label="🖼 Chọn ảnh" onPick={addPhotos} disabled={!!busy || (form.id ? photos.length : pending.length) >= MAX_PHOTOS} />
+              <PhotoPick label={<IconLabel icon="camera">Chụp ảnh</IconLabel>} capture onPick={addPhotos} disabled={!!busy || (form.id ? photos.length : pending.length) >= MAX_PHOTOS} />
+              <PhotoPick label={<IconLabel icon="image">Chọn ảnh</IconLabel>} onPick={addPhotos} disabled={!!busy || (form.id ? photos.length : pending.length) >= MAX_PHOTOS} />
             </div>
             {(photos.length > 0 || pending.length > 0) && (
               <div className="thumbs">
@@ -535,7 +537,7 @@ export function GoldBook() {
                         setPending(pending.filter((_, j) => j !== i));
                       }}
                     >
-                      ✕
+                      <Icon name="x" size={18} />
                     </button>
                   </span>
                 ))}
@@ -660,7 +662,7 @@ export function GoldBook() {
                       <span className="muted">
                         {dmy(l.date)} · {k(l.price)}/chỉ
                         {l.note ? ` · ${l.note}` : ''}
-                        {photoCount(l.id) > 0 && <span aria-label={`${photoCount(l.id)} ảnh`}> · 🧾{photoCount(l.id) > 1 ? photoCount(l.id) : ''}</span>}
+                        {photoCount(l.id) > 0 && <span aria-label={`${photoCount(l.id)} ảnh`}> · <Icon name="receipt" size={14} className="inline-ico" />{photoCount(l.id) > 1 ? photoCount(l.id) : ''}</span>}
                       </span>
                     </span>
                     <span className="gold-val">

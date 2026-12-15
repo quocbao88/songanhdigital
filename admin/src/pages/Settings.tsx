@@ -1,7 +1,8 @@
-import {useCallback, useEffect, useState, type FormEvent} from 'react';
+import {useCallback, useEffect, useState, type CSSProperties, type FormEvent} from 'react';
 import {ROLE_LABEL, api, errText, isAdult, type Role, type User} from '../api';
 import {dropMembers} from '../shared';
 import {THEMES, useTheme} from '../theme';
+import {Icon} from '../icons';
 
 export function PasswordForm({onDone}: {onDone?: () => void}) {
   const [current, setCurrent] = useState('');
@@ -129,7 +130,7 @@ function Members({me}: {me: User}) {
             </button>
             {u.id !== me.id && (
               <button className="icon-btn" aria-label={`Xóa ${u.display_name}`} onClick={() => confirm(`Xóa tài khoản ${u.display_name}? Kết quả học của tài khoản này cũng bị xóa.`) && run(() => api(`/users/${u.id}`, {method: 'DELETE'}), 'Đã xóa tài khoản.')}>
-                🗑
+                <Icon name="trash" size={20} />
               </button>
             )}
           </li>
@@ -441,7 +442,7 @@ function Places() {
             )}
             {places.length > 1 && (
               <button className="icon-btn" aria-label={`Bỏ ${p.name}`} onClick={() => save(places.filter((_, j) => j !== i))}>
-                ✕
+                <Icon name="x" size={18} />
               </button>
             )}
           </li>
@@ -487,23 +488,80 @@ function Places() {
   );
 }
 
+type Sec = 'account' | 'look' | 'ics' | 'mail' | 'places' | 'members';
+type Row = {id: Sec; icon: string; label: string; sub: string; color: string; admin?: boolean};
+const ROWS: Row[] = [
+  {id: 'account', icon: 'lock', label: 'Mật khẩu', sub: 'Đổi mật khẩu đăng nhập', color: '#5b6478'},
+  {id: 'look', icon: 'moon', label: 'Giao diện', sub: 'Sáng, tối hoặc theo máy', color: '#4558f0'},
+  {id: 'ics', icon: 'phone', label: 'Lịch trên điện thoại', sub: 'Hiện lịch gia đình trong app Lịch', color: '#7c4ddb'},
+  {id: 'mail', icon: 'mail', label: 'Bản tin qua email', sub: 'Bản tin sáng, tổng kết tuần', color: '#d9466f'},
+  {id: 'places', icon: 'cloud', label: 'Thời tiết ở trang đầu', sub: 'Thành phố xem thời tiết', color: '#0b87a8', admin: true},
+  {id: 'members', icon: 'users', label: 'Thành viên', sub: 'Thêm người, vai trò, mật khẩu tạm', color: '#0f8a4a', admin: true},
+];
+
 export function Settings({user, onLogout}: {user: User; onLogout: () => void}) {
+  const [sec, setSec] = useState<Sec | null>(null);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [sec]);
+  const rows = ROWS.filter((r) => !r.admin || user.role === 'admin');
+
+  if (sec) {
+    const row = ROWS.find((r) => r.id === sec)!;
+    return (
+      <>
+        <button className="btn btn-plain set-back" onClick={() => setSec(null)}>
+          <Icon name="left" size={20} />
+          Cài đặt
+        </button>
+        <h1 className="page-title">{row.label}</h1>
+        {sec === 'account' && (
+          <section className="card">
+            <p className="muted">
+              Đang đăng nhập: <strong>{user.display_name}</strong> ({user.username})
+            </p>
+            <PasswordForm />
+          </section>
+        )}
+        {sec === 'look' && <Appearance />}
+        {sec === 'ics' && <CalendarLink />}
+        {sec === 'mail' && <MailDigest user={user} />}
+        {sec === 'places' && <Places />}
+        {sec === 'members' && <Members me={user} />}
+      </>
+    );
+  }
+
   return (
     <>
       <h1 className="page-title">Cài đặt</h1>
-      <section className="card">
-        <h2>Tài khoản</h2>
-        <p className="muted">
-          Đang đăng nhập: <strong>{user.display_name}</strong> ({user.username})
+      <section className="card set-profile" aria-label="Tài khoản">
+        <span className="avatar" aria-hidden="true">
+          {user.display_name.trim().charAt(0).toUpperCase() || '?'}
+        </span>
+        <p>
+          <strong>{user.display_name}</strong>
+          <span className="muted">
+            {user.username} · {ROLE_LABEL[user.role]}
+          </span>
         </p>
-        <PasswordForm />
       </section>
-      <Appearance />
-      <CalendarLink />
-      <MailDigest user={user} />
-      {user.role === 'admin' && <Places />}
-      {user.role === 'admin' && <Members me={user} />}
-      <button className="btn btn-secondary wide" onClick={onLogout}>
+      <nav className="card set-group" aria-label="Mục cài đặt">
+        {rows.map((r) => (
+          <button key={r.id} className="set-row" style={{'--sc': r.color} as CSSProperties} onClick={() => setSec(r.id)}>
+            <span className="set-ico" aria-hidden="true">
+              <Icon name={r.icon} size={20} />
+            </span>
+            <span className="set-text">
+              <strong>{r.label}</strong>
+              <span>{r.sub}</span>
+            </span>
+            <Icon name="right" size={18} />
+          </button>
+        ))}
+      </nav>
+      <button className="btn btn-secondary wide set-out" onClick={onLogout}>
+        <Icon name="logout" size={20} />
         Đăng xuất
       </button>
     </>

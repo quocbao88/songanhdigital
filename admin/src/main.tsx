@@ -4,6 +4,7 @@ import {createRoot} from 'react-dom/client';
 import '@fontsource-variable/inter/opsz.css';
 import App from './App';
 import './styles.css';
+import './modern.css';
 import './theme'; // theo dõi máy đổi sáng/tối khi đang để "Theo máy"
 
 createRoot(document.getElementById('root')!).render(

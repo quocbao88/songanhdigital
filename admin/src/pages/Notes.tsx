@@ -3,6 +3,8 @@ import {api, errText, fmtDate} from '../api';
 import {PhotoPick, Thumb, Viewer} from '../photos';
 import {compressImage, forgetPhoto, uploadFile, type Scope} from '../shared';
 import {Listening, canDictate, tidySpeech, titleFrom, useDictation} from '../voice';
+import {Icon} from '../icons';
+import {IconLabel} from '../ui';
 
 type Note = {id: number; title: string; body: string; pinned: number; updated_at: number; by_name: string | null};
 type Photo = {id: number; note_id: number; name: string; type: string; size: number; chunks: number};
@@ -136,10 +138,10 @@ export function Notes({space}: {space: Scope}) {
           <div className="row wrap">
             {canDictate() && (
               <button className="btn btn-secondary small" onClick={voiceNote}>
-                🎙 Nói ghi chú
+                <IconLabel icon="mic">Nói ghi chú</IconLabel>
               </button>
             )}
-            <PhotoPick label="📷 Chụp ảnh" capture onPick={quickPhoto} disabled={!!busy} />
+            <PhotoPick label={<IconLabel icon="camera">Chụp ảnh</IconLabel>} capture onPick={quickPhoto} disabled={!!busy} />
             <button className="btn btn-secondary small" onClick={() => setDraft({title: '', body: '', pinned: false, pending: []})}>
               + Ghi chú mới
             </button>
@@ -187,7 +189,7 @@ export function Notes({space}: {space: Scope}) {
                       setDraft({...draft, pending: draft.pending.filter((_, j) => j !== i)});
                     }}
                   >
-                    ✕
+                    <Icon name="x" size={18} />
                   </button>
                 </span>
               ))}
@@ -196,11 +198,11 @@ export function Notes({space}: {space: Scope}) {
           <div className="row wrap">
             {canDictate() && !dict.listening && (
               <button type="button" className="btn btn-secondary small" onClick={() => dict.start(applySpeech)}>
-                🎙 Nói thêm
+                <IconLabel icon="mic">Nói thêm</IconLabel>
               </button>
             )}
-            <PhotoPick label="📷 Chụp ảnh" capture onPick={addPhotos} disabled={!!busy || draftCount >= MAX_PHOTOS} />
-            <PhotoPick label="🖼 Thêm ảnh có sẵn" onPick={addPhotos} disabled={!!busy || draftCount >= MAX_PHOTOS} />
+            <PhotoPick label={<IconLabel icon="camera">Chụp ảnh</IconLabel>} capture onPick={addPhotos} disabled={!!busy || draftCount >= MAX_PHOTOS} />
+            <PhotoPick label={<IconLabel icon="image">Thêm ảnh có sẵn</IconLabel>} onPick={addPhotos} disabled={!!busy || draftCount >= MAX_PHOTOS} />
           </div>
           {draft.pending.length > 0 && <p className="muted small-text">Ảnh được thu nhỏ trên máy trước khi tải lên và bỏ thông tin vị trí. Bấm Lưu để tải lên.</p>}
 
@@ -257,7 +259,7 @@ export function Notes({space}: {space: Scope}) {
                     })
                   }
                 >
-                  🗑
+                  <Icon name="trash" size={20} />
                 </button>
               </div>
             </li>

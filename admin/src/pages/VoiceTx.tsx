@@ -3,6 +3,7 @@ import {api, errText} from '../api';
 import {CATS_IN, CATS_OUT, CURRENCIES, DIGITS, money, parseAmount, today} from '../moneyData';
 import {parseMoneySpeech, type Kind} from '../moneySpeech';
 import {Listening, MicButton, canDictate, useDictation} from '../voice';
+import {Icon} from '../icons';
 
 type Row = {kind: Kind; amount: string; currency: string; category: string; date: string; note: string; guessed: boolean};
 
@@ -119,7 +120,7 @@ export function VoiceTx({onSaved}: {onSaved: (dates: string[]) => void}) {
                     </div>
                     <strong className={`num ${r.kind === 'in' ? 'pos' : ''}`}>{minor ? `${r.kind === 'in' ? '+' : '−'}${money(minor, r.currency)}` : '—'}</strong>
                     <button type="button" className="icon-btn" aria-label={`Bỏ khoản ${i + 1}`} onClick={() => setRows(rows.filter((_, j) => j !== i))}>
-                      ✕
+                      <Icon name="x" size={18} />
                     </button>
                   </div>
                   <div className="draft-grid">

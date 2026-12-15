@@ -1,6 +1,7 @@
 /** Ảnh dùng chung cho ghi chú và hóa đơn: ô ảnh nhỏ, nút chọn/chụp ảnh, khung xem ảnh lớn. */
-import {useEffect, useRef, type ChangeEvent} from 'react';
+import {useEffect, useRef, type ChangeEvent, type ReactNode} from 'react';
 import {usePhotoUrl} from './shared';
+import {Icon} from './icons';
 
 export type PhotoFile = {id: number; name: string; type: string; size: number; chunks: number};
 
@@ -13,7 +14,7 @@ export function Thumb({photo, onOpen, onDelete}: {photo: PhotoFile; onOpen: (url
       </button>
       {onDelete && (
         <button type="button" className="thumb-x" aria-label="Xóa ảnh này" onClick={onDelete}>
-          ✕
+          <Icon name="x" size={18} />
         </button>
       )}
     </span>
@@ -21,7 +22,7 @@ export function Thumb({photo, onOpen, onDelete}: {photo: PhotoFile; onOpen: (url
 }
 
 /** Nút chọn ảnh. capture: mở thẳng camera sau trên điện thoại. */
-export function PhotoPick({label, capture, onPick, disabled}: {label: string; capture?: boolean; onPick: (files: File[]) => void; disabled?: boolean}) {
+export function PhotoPick({label, capture, onPick, disabled}: {label: ReactNode; capture?: boolean; onPick: (files: File[]) => void; disabled?: boolean}) {
   return (
     <label className={`btn btn-secondary small file-pick${disabled ? ' is-off' : ''}`}>
       {label}
@@ -53,7 +54,7 @@ export function Viewer({url, onClose, alt = 'Ảnh'}: {url: string; onClose: () 
     <dialog ref={ref} className="viewer" onClose={onClose} onClick={(e) => e.target === e.currentTarget && onClose()}>
       {url && <img src={url} alt={alt} />}
       <button className="viewer-x" onClick={onClose} aria-label="Đóng ảnh">
-        ✕
+        <Icon name="x" size={18} />
       </button>
     </dialog>
   );

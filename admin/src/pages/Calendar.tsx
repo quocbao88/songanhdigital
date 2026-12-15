@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
 import {api, daysBetween, errText, fmtDay, isAdult, today, type User} from '../api';
 import {SPACES, spaceLabel, useMembers, type Scope} from '../shared';
+import {Icon} from '../icons';
 
 type Ev = {
   id: number;
@@ -356,7 +357,7 @@ export function Calendar({user}: {user: User}) {
     </li>
   );
 
-  const monthName = D(`${month}-01`).toLocaleDateString('vi-VN', {month: 'long', year: 'numeric', timeZone: 'UTC'});
+  const monthName = `tháng ${Number(month.slice(5))}/${month.slice(0, 4)}`;
   const dayItems = byDay.get(day) ?? [];
   const dayName = D(day).toLocaleDateString('vi-VN', {weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'UTC'});
 
@@ -382,11 +383,11 @@ export function Calendar({user}: {user: User}) {
         <section className="card cal">
           <div className="cal-head">
             <button className="icon-btn" onClick={() => setMonth(addMonths(month, -1))} aria-label="Tháng trước">
-              ‹
+              <Icon name="left" size={20} />
             </button>
             <h2 aria-live="polite">{monthName[0].toUpperCase() + monthName.slice(1)}</h2>
             <button className="icon-btn" onClick={() => setMonth(addMonths(month, 1))} aria-label="Tháng sau">
-              ›
+              <Icon name="right" size={20} />
             </button>
             <button className="btn btn-plain small" onClick={() => pick(now)}>
               Hôm nay

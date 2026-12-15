@@ -7,6 +7,8 @@ import {Budgets, exportCsv, Rules, type Sum} from './MoneyExtras';
 import {GoldBook} from './Gold';
 import {MoneyReport} from './MoneyReport';
 import {VoiceTx} from './VoiceTx';
+import {Icon} from '../icons';
+import {IconLabel, MonthNav, Sheet, SubTabs} from '../ui';
 
 type Tx = {
   id: number;
@@ -54,6 +56,7 @@ export function Money() {
   const [rulesV, setRulesV] = useState(0);
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
+  const [sheet, setSheet] = useState(false);
   const [tab, setTab] = useState<'book' | 'report' | 'gold'>(() => {
     const t = sessionStorage.getItem('moneyTab');
     return t === 'report' || t === 'gold' ? t : 'book';
@@ -103,6 +106,7 @@ export function Money() {
         }
       }
       setForm({...blank(), currency: form.currency, date: form.date});
+      setSheet(false);
       if (form.date.slice(0, 7) !== month) setMonth(form.date.slice(0, 7));
       else await load();
     } catch (err) {
@@ -186,7 +190,19 @@ export function Money() {
       note: t.note,
       monthly: false,
     });
-    window.scrollTo({top: 0, behavior: 'smooth'});
+    setSheet(true);
+  };
+
+  const openNew = () => {
+    clearPending();
+    setError('');
+    setForm({...blank(), currency: form.id ? 'VND' : form.currency, date: month === thisMonth() ? today() : `${month}-01`});
+    setSheet(true);
+  };
+  const closeSheet = () => {
+    clearPending();
+    setForm(blank());
+    setSheet(false);
   };
 
   // Tổng theo đơn vị tiền
@@ -208,30 +224,26 @@ export function Money() {
 
   return (
     <>
-      <div className="section-head">
+      <div className="section-head page-head-row">
         <h1 className="page-title">Thu chi</h1>
-        {tab !== 'gold' && <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} aria-label="Chọn tháng" />}
+        {tab !== 'gold' && <MonthNav value={month} onChange={setMonth} />}
       </div>
-      <div className="seg money-tabs no-print" role="group" aria-label="Xem">
-        {(
+      <SubTabs
+        className="money-tabs no-print"
+        label="Xem"
+        tabs={
           [
             ['book', 'Sổ thu chi'],
             ['report', 'Báo cáo'],
             ['gold', 'Sổ vàng'],
           ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            aria-pressed={tab === id}
-            onClick={() => {
-              setTab(id);
-              sessionStorage.setItem('moneyTab', id);
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+        }
+        value={tab}
+        onChange={(id) => {
+          setTab(id);
+          sessionStorage.setItem('moneyTab', id);
+        }}
+      />
       {tab === 'gold' ? (
         <GoldBook />
       ) : tab === 'report' ? (
@@ -244,7 +256,18 @@ export function Money() {
             </p>
           )}
 
-          {totals.length === 0 && <p className="muted">Tháng này chưa có khoản nào.</p>}
+          {totals.length === 0 && (
+            <section className="card empty-card">
+              <span className="empty-ico" aria-hidden="true">
+                <Icon name="money" size={26} />
+              </span>
+              <p>
+                <strong>Tháng này chưa có khoản nào.</strong>
+                <br />
+                <span className="muted">Ghi khoản đầu tiên bằng nút bên dưới, hoặc nói/gõ nhanh một câu.</span>
+              </p>
+            </section>
+          )}
           {totals.map(([cur, t]) => (
             <section key={cur} className="card">
               <div className="stats">
@@ -281,126 +304,11 @@ export function Money() {
             </section>
           ))}
 
-          <Budgets summary={summary} />
-
-          <VoiceTx
-            onSaved={(dates) => {
-              const m = dates[dates.length - 1].slice(0, 7);
-              if (m !== month) setMonth(m);
-              else load();
-            }}
-          />
-
-          <form className="card tx-form" onSubmit={submit}>
-            <h2>{form.id ? 'Sửa khoản' : 'Thêm khoản'}</h2>
-            <div className="seg" role="group" aria-label="Loại">
-              {(['out', 'in'] as const).map((k) => (
-                <button
-                  type="button"
-                  key={k}
-                  aria-pressed={form.kind === k}
-                  onClick={() =>
-                    setForm({
-                      ...form,
-                      kind: k,
-                      category: (k === 'out' ? CATS_OUT : CATS_IN)[0],
-                    })
-                  }
-                >
-                  {k === 'out' ? 'Chi' : 'Thu'}
-                </button>
-              ))}
-            </div>
-            <div className="grid2">
-              <label className="field">
-                <span>Số tiền</span>
-                <input inputMode="decimal" value={form.amount} onChange={(e) => setForm({...form, amount: e.target.value})} placeholder={form.currency === 'VND' ? '150.000' : '12,50'} required />
-              </label>
-              <label className="field">
-                <span>Đơn vị</span>
-                <select value={form.currency} onChange={(e) => setForm({...form, currency: e.target.value})}>
-                  {CURRENCIES.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                <span>Danh mục</span>
-                <select value={form.category} onChange={(e) => setForm({...form, category: e.target.value})}>
-                  {cats.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                <span>Ngày</span>
-                <input type="date" value={form.date} onChange={(e) => setForm({...form, date: e.target.value})} required />
-              </label>
-            </div>
-            <label className="field">
-              <span>Ghi chú</span>
-              <input value={form.note} onChange={(e) => setForm({...form, note: e.target.value})} maxLength={300} placeholder="Không bắt buộc" />
-            </label>
-            {!form.id && (
-              <label className="check">
-                <input type="checkbox" checked={form.monthly} onChange={(e) => setForm({...form, monthly: e.target.checked})} />
-                <span>Lặp lại hằng tháng vào ngày {Number(form.date.slice(8)) || ''}</span>
-              </label>
-            )}
-            <div className="receipts">
-              <div className="row wrap">
-                <PhotoPick label="📷 Chụp hóa đơn" capture onPick={addReceipts} disabled={!!busy || receiptCount >= MAX_RECEIPTS} />
-                <PhotoPick label="🖼 Chọn ảnh" onPick={addReceipts} disabled={!!busy || receiptCount >= MAX_RECEIPTS} />
-                {busy && (
-                  <span className="muted small-text" role="status">
-                    {busy}
-                  </span>
-                )}
-              </div>
-              {receiptCount > 0 && (
-                <div className="thumbs">
-                  {receipts.map((p) => (
-                    <Thumb key={p.id} photo={p} onOpen={setView} onDelete={() => removeReceipt(p)} />
-                  ))}
-                  {pending.map((p, i) => (
-                    <span className="thumb" key={p.url}>
-                      <button type="button" className="thumb-img" onClick={() => setView(p.url)} aria-label="Xem ảnh lớn">
-                        <img src={p.url} alt="" />
-                      </button>
-                      <button
-                        type="button"
-                        className="thumb-x"
-                        aria-label="Bỏ ảnh này"
-                        onClick={() => {
-                          URL.revokeObjectURL(p.url);
-                          setPending(pending.filter((_, j) => j !== i));
-                        }}
-                      >
-                        ✕
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div className="row end">
-              {form.id && (
-                <button
-                  type="button"
-                  className="btn btn-plain"
-                  onClick={() => {
-                    clearPending();
-                    setForm(blank());
-                  }}
-                >
-                  Hủy sửa
-                </button>
-              )}
-              <button className="btn btn-primary" disabled={!!busy}>
-                {form.id ? 'Lưu thay đổi' : 'Thêm'}
-              </button>
-            </div>
-          </form>
+          <div className="money-actions">
+            <button className="btn btn-primary" onClick={openNew}>
+              <IconLabel icon="plus">Ghi khoản</IconLabel>
+            </button>
+          </div>
 
           {items.length > 0 && (
             <section className="card">
@@ -415,7 +323,7 @@ export function Money() {
                           {t.date.split('-').reverse().join('/')}
                           {t.note ? ` · ${t.note}` : ''}
                           {t.by_name ? ` · ${t.by_name}` : ''}
-                          {photoCount(t.id) > 0 && <span aria-label={`${photoCount(t.id)} ảnh hóa đơn`}> · 🧾{photoCount(t.id) > 1 ? photoCount(t.id) : ''}</span>}
+                          {photoCount(t.id) > 0 && <span aria-label={`${photoCount(t.id)} ảnh hóa đơn`}> · <Icon name="receipt" size={14} className="inline-ico" />{photoCount(t.id) > 1 ? photoCount(t.id) : ''}</span>}
                         </span>
                       </span>
                       <span className={`num ${t.kind === 'in' ? 'pos' : ''}`}>
@@ -424,7 +332,7 @@ export function Money() {
                       </span>
                     </button>
                     <button className="icon-btn" aria-label={`Xóa ${t.category} ngày ${t.date}`} onClick={() => remove(t)}>
-                      🗑
+                      <Icon name="trash" size={20} />
                     </button>
                   </li>
                 ))}
@@ -432,13 +340,26 @@ export function Money() {
             </section>
           )}
 
+          <VoiceTx
+            onSaved={(dates) => {
+              const m = dates[dates.length - 1].slice(0, 7);
+              if (m !== month) setMonth(m);
+              else load();
+            }}
+          />
+
+          <Budgets summary={summary} />
+
           <Rules version={rulesV} />
 
           <section className="card export" aria-labelledby="export-h">
-            <h2 id="export-h">Xuất ra bảng tính</h2>
-            <p className="muted small-text">File CSV mở được bằng Excel, Google Sheets, Numbers.</p>
+            <div>
+              <h2 id="export-h">Xuất ra bảng tính</h2>
+              <p className="muted small-text">File CSV mở được bằng Excel, Google Sheets, Numbers.</p>
+            </div>
             <div className="row wrap">
               <button className="btn btn-secondary small" onClick={() => download(false)}>
+                <Icon name="download" size={18} />
                 Tháng {month.slice(5)}/{month.slice(0, 4)}
               </button>
               <button className="btn btn-secondary small" onClick={() => download(true)}>
@@ -449,6 +370,119 @@ export function Money() {
               {note}
             </p>
           </section>
+          <Sheet open={sheet} onClose={closeSheet} title={form.id ? 'Sửa khoản' : 'Thêm khoản'}>
+            <form className="tx-form stack" onSubmit={submit}>
+              <div className="seg" role="group" aria-label="Loại">
+                {(['out', 'in'] as const).map((k) => (
+                  <button
+                    type="button"
+                    key={k}
+                    aria-pressed={form.kind === k}
+                    onClick={() =>
+                      setForm({
+                        ...form,
+                        kind: k,
+                        category: (k === 'out' ? CATS_OUT : CATS_IN)[0],
+                      })
+                    }
+                  >
+                    {k === 'out' ? 'Chi' : 'Thu'}
+                  </button>
+                ))}
+              </div>
+              <div className="grid2">
+                <label className="field">
+                  <span>Số tiền</span>
+                  <input inputMode="decimal" value={form.amount} onChange={(e) => setForm({...form, amount: e.target.value})} placeholder={form.currency === 'VND' ? '150.000' : '12,50'} required />
+                </label>
+                <label className="field">
+                  <span>Đơn vị</span>
+                  <select value={form.currency} onChange={(e) => setForm({...form, currency: e.target.value})}>
+                    {CURRENCIES.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  <span>Danh mục</span>
+                  <select value={form.category} onChange={(e) => setForm({...form, category: e.target.value})}>
+                    {cats.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  <span>Ngày</span>
+                  <input type="date" value={form.date} onChange={(e) => setForm({...form, date: e.target.value})} required />
+                </label>
+              </div>
+              <label className="field">
+                <span>Ghi chú</span>
+                <input value={form.note} onChange={(e) => setForm({...form, note: e.target.value})} maxLength={300} placeholder="Không bắt buộc" />
+              </label>
+              {!form.id && (
+                <label className="check">
+                  <input type="checkbox" checked={form.monthly} onChange={(e) => setForm({...form, monthly: e.target.checked})} />
+                  <span>Lặp lại hằng tháng vào ngày {Number(form.date.slice(8)) || ''}</span>
+                </label>
+              )}
+              <div className="receipts">
+                <div className="row wrap">
+                  <PhotoPick label={<IconLabel icon="camera">Chụp hóa đơn</IconLabel>} capture onPick={addReceipts} disabled={!!busy || receiptCount >= MAX_RECEIPTS} />
+                  <PhotoPick label={<IconLabel icon="image">Chọn ảnh</IconLabel>} onPick={addReceipts} disabled={!!busy || receiptCount >= MAX_RECEIPTS} />
+                  {busy && (
+                    <span className="muted small-text" role="status">
+                      {busy}
+                    </span>
+                  )}
+                </div>
+                {receiptCount > 0 && (
+                  <div className="thumbs">
+                    {receipts.map((p) => (
+                      <Thumb key={p.id} photo={p} onOpen={setView} onDelete={() => removeReceipt(p)} />
+                    ))}
+                    {pending.map((p, i) => (
+                      <span className="thumb" key={p.url}>
+                        <button type="button" className="thumb-img" onClick={() => setView(p.url)} aria-label="Xem ảnh lớn">
+                          <img src={p.url} alt="" />
+                        </button>
+                        <button
+                          type="button"
+                          className="thumb-x"
+                          aria-label="Bỏ ảnh này"
+                          onClick={() => {
+                            URL.revokeObjectURL(p.url);
+                            setPending(pending.filter((_, j) => j !== i));
+                          }}
+                        >
+                          <Icon name="x" size={18} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {error && (
+                <p className="error" role="alert">
+                  {error}
+                </p>
+              )}
+              <div className="row end sheet-actions">
+                {form.id && (
+                  <button
+                    type="button"
+                    className="btn btn-plain"
+                    onClick={closeSheet}
+                  >
+                    Hủy sửa
+                  </button>
+                )}
+                <button className="btn btn-primary" disabled={!!busy}>
+                  {form.id ? 'Lưu thay đổi' : 'Thêm'}
+                </button>
+              </div>
+            </form>
+          </Sheet>
           <Viewer url={view} onClose={() => setView('')} alt="Ảnh hóa đơn" />
         </>
       )}

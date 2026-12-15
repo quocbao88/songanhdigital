@@ -2,11 +2,15 @@ import {useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEv
 import {api, errText, fmtDate} from '../api';
 import {ShortLinks} from './ShortLinks';
 import {MAX_FILE, SpaceSwitch, downloadFile, uploadFile, useSpace} from '../shared';
+import {IconLabel, Sheet, SubTabs} from '../ui';
+import {Icon} from '../icons';
 
 type Link = {id: number; title: string; url: string; tag: string; created_at: number; by_name: string | null};
 type FileRow = {id: number; name: string; type: string; size: number; chunks: number; created_at: number; by_name: string | null};
 
 const size = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+
+type DTab = 'short' | 'files' | 'links';
 
 export function Docs() {
   const [space, setSpace] = useSpace();
@@ -16,6 +20,11 @@ export function Docs() {
   const [filter, setFilter] = useState('');
   const [progress, setProgress] = useState('');
   const [error, setError] = useState('');
+  const [view, setView] = useState<DTab>(() => {
+    const t = sessionStorage.getItem('docsTab');
+    return t === 'files' || t === 'links' ? t : 'short';
+  });
+  const [linkSheet, setLinkSheet] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -40,6 +49,7 @@ export function Docs() {
       const url = /^https?:\/\//i.test(form.url) ? form.url : `https://${form.url}`;
       await api('/links', {body: {...form, url, space}});
       setForm({title: '', url: '', tag: form.tag});
+      setLinkSheet(false);
       await load();
     } catch (err) {
       setError(errText(err));
@@ -92,89 +102,144 @@ export function Docs() {
     }
   };
 
+  const pickView = (v: DTab) => {
+    setView(v);
+    sessionStorage.setItem('docsTab', v);
+  };
+
   return (
     <>
-      <h1 className="page-title">Kho link & tài liệu</h1>
-      <SpaceSwitch space={space} onChange={setSpace} />
+      <h1 className="page-title">Tài liệu & link</h1>
+      <SubTabs
+        label="Xem"
+        tabs={
+          [
+            ['short', 'Link rút gọn'],
+            ['files', 'File'],
+            ['links', 'Link đã lưu'],
+          ] as const
+        }
+        value={view}
+        onChange={pickView}
+      />
+      {view !== 'short' && <SpaceSwitch space={space} onChange={setSpace} />}
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
 
-      <ShortLinks />
+      {view === 'short' && <ShortLinks />}
 
-      <section className="card">
-        <h2>Tài liệu</h2>
-        <p className="muted">Hóa đơn, giấy tờ scan, file PDF… mỗi file tối đa 10 MB.</p>
-        <label className="btn btn-secondary file-pick">
-          + Tải file lên
-          <input type="file" multiple onChange={upload} disabled={!!progress} />
-        </label>
-        <p className="muted" role="status">
-          {progress}
-        </p>
-        <ul className="list">
-          {files.map((f) => (
-            <li key={f.id}>
-              <button className="list-main" onClick={() => download(f)} disabled={!!progress}>
-                <strong>📄 {f.name}</strong>
-                <span className="muted">
-                  {size(f.size)} · {f.by_name ?? ''} · {fmtDate(f.created_at)}
+      {view === 'files' && (
+        <section className="card" aria-labelledby="files-h">
+          <div className="list-head">
+            <h2 id="files-h">File</h2>
+            <label className={`btn btn-primary small file-pick${progress ? ' is-off' : ''}`}>
+              <IconLabel icon="upload">Tải file lên</IconLabel>
+              <input type="file" multiple onChange={upload} disabled={!!progress} />
+            </label>
+            <p className="muted small-text">Hóa đơn, giấy tờ scan, file PDF… mỗi file tối đa 10 MB.</p>
+          </div>
+          {progress && (
+            <p className="muted" role="status">
+              {progress}
+            </p>
+          )}
+          <ul className="list">
+            {files.map((f) => (
+              <li key={f.id}>
+                <span className="list-ico" aria-hidden="true">
+                  <Icon name="file" size={20} />
                 </span>
-              </button>
-              <button className="icon-btn" aria-label={`Xóa ${f.name}`} onClick={() => del(`/files/${f.id}`, f.name)}>
-                🗑
-              </button>
-            </li>
-          ))}
-          {!files.length && <li className="muted">Chưa có tài liệu.</li>}
-        </ul>
-      </section>
+                <button className="list-main" onClick={() => download(f)} disabled={!!progress}>
+                  <strong>{f.name}</strong>
+                  <span className="muted">
+                    {size(f.size)} · {f.by_name ?? ''} · {fmtDate(f.created_at)}
+                  </span>
+                </button>
+                <button className="icon-btn" aria-label={`Xóa ${f.name}`} onClick={() => del(`/files/${f.id}`, f.name)}>
+                  <Icon name="trash" size={20} />
+                </button>
+              </li>
+            ))}
+            {!files.length && <li className="muted">Chưa có tài liệu.</li>}
+          </ul>
+        </section>
+      )}
 
-      <section className="card">
-        <h2>Link</h2>
-        <form className="link-form" onSubmit={addLink}>
-          <input value={form.url} onChange={(e) => setForm({...form, url: e.target.value})} placeholder="Đường dẫn, ví dụ shopee.vn/…" aria-label="Đường dẫn" required />
-          <input value={form.title} onChange={(e) => setForm({...form, title: e.target.value})} placeholder="Tên (không bắt buộc)" aria-label="Tên" maxLength={200} />
-          <input value={form.tag} onChange={(e) => setForm({...form, tag: e.target.value})} placeholder="Nhãn, ví dụ Học" aria-label="Nhãn" maxLength={40} list="tags" />
+      {view === 'links' && (
+        <section className="card" aria-labelledby="links-h">
+          <div className="list-head">
+            <h2 id="links-h">Link đã lưu</h2>
+            <button className="btn btn-primary small" onClick={() => setLinkSheet(true)}>
+              <IconLabel icon="plus">Thêm link</IconLabel>
+            </button>
+          </div>
+          {tags.length > 0 && (
+            <div className="chips" role="group" aria-label="Lọc theo nhãn">
+              <button aria-pressed={!filter} onClick={() => setFilter('')}>
+                Tất cả
+              </button>
+              {tags.map((t) => (
+                <button key={t} aria-pressed={filter === t} onClick={() => setFilter(t)}>
+                  {t}
+                </button>
+              ))}
+            </div>
+          )}
+          <ul className="list">
+            {shown.map((l) => (
+              <li key={l.id}>
+                <span className="list-ico link" aria-hidden="true">
+                  <Icon name="link" size={20} />
+                </span>
+                <a className="list-main" href={l.url} target="_blank" rel="noopener noreferrer">
+                  <strong>{l.title}</strong>
+                  <span className="muted">
+                    {l.tag ? `${l.tag} · ` : ''}
+                    {new URL(l.url).hostname}
+                  </span>
+                </a>
+                <button className="icon-btn" aria-label={`Xóa link ${l.title}`} onClick={() => del(`/links/${l.id}`, l.title)}>
+                  <Icon name="trash" size={20} />
+                </button>
+              </li>
+            ))}
+            {!shown.length && <li className="muted">Chưa có link.</li>}
+          </ul>
+        </section>
+      )}
+
+      <Sheet open={linkSheet} onClose={() => setLinkSheet(false)} title="Lưu link">
+        <form className="stack link-form" onSubmit={addLink}>
+          <label className="field">
+            <span>Đường dẫn</span>
+            <input value={form.url} onChange={(e) => setForm({...form, url: e.target.value})} placeholder="ví dụ shopee.vn/…" inputMode="url" autoCapitalize="none" required />
+          </label>
+          <label className="field">
+            <span>Tên (không bắt buộc)</span>
+            <input value={form.title} onChange={(e) => setForm({...form, title: e.target.value})} maxLength={200} />
+          </label>
+          <label className="field">
+            <span>Nhãn, ví dụ Học</span>
+            <input value={form.tag} onChange={(e) => setForm({...form, tag: e.target.value})} maxLength={40} list="tags" />
+          </label>
           <datalist id="tags">
             {tags.map((t) => (
               <option key={t} value={t} />
             ))}
           </datalist>
-          <button className="btn btn-primary">Lưu link</button>
-        </form>
-        {tags.length > 0 && (
-          <div className="chips" role="group" aria-label="Lọc theo nhãn">
-            <button aria-pressed={!filter} onClick={() => setFilter('')}>
-              Tất cả
-            </button>
-            {tags.map((t) => (
-              <button key={t} aria-pressed={filter === t} onClick={() => setFilter(t)}>
-                {t}
-              </button>
-            ))}
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="row end sheet-actions">
+            <button className="btn btn-primary">Lưu link</button>
           </div>
-        )}
-        <ul className="list">
-          {shown.map((l) => (
-            <li key={l.id}>
-              <a className="list-main" href={l.url} target="_blank" rel="noopener noreferrer">
-                <strong>🔗 {l.title}</strong>
-                <span className="muted">
-                  {l.tag ? `${l.tag} · ` : ''}
-                  {new URL(l.url).hostname}
-                </span>
-              </a>
-              <button className="icon-btn" aria-label={`Xóa link ${l.title}`} onClick={() => del(`/links/${l.id}`, l.title)}>
-                🗑
-              </button>
-            </li>
-          ))}
-          {!shown.length && <li className="muted">Chưa có link.</li>}
-        </ul>
-      </section>
+        </form>
+      </Sheet>
     </>
   );
 }

@@ -1,5 +1,7 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {api, errText, fmtDate} from '../api';
+import {IconLabel, Sheet} from '../ui';
+import {Icon} from '../icons';
 
 type Short = {code: string; url: string; title: string; created_at: number; by_name: string | null; short: string; existing?: boolean};
 
@@ -44,6 +46,7 @@ export function ShortLinks() {
   const [copied, setCopied] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [sheet, setSheet] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -96,65 +99,39 @@ export function ShortLinks() {
 
   const share = (s: Short) => navigator.share?.({title: s.title || 'Link', url: s.short}).catch(() => undefined);
 
+  const close = () => {
+    setSheet(false);
+    setMade(null);
+    setError('');
+  };
+
   return (
     <section className="card" aria-labelledby="short-h">
-      <h2 id="short-h">Link rút gọn</h2>
-      <p className="muted">Dán một link dài (ví dụ Google Drive) để nhận link ngắn, dễ nhớ, dễ gửi cho người khác. Ai có link ngắn đều mở được, kể cả người chưa đăng nhập.</p>
-      <form className="short-form" onSubmit={create}>
-        <input
-          value={form.url}
-          onChange={(e) => setForm({...form, url: e.target.value})}
-          placeholder="Dán link dài vào đây"
-          aria-label="Link dài cần rút gọn"
-          inputMode="url"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          required
-        />
-        <input value={form.title} onChange={(e) => setForm({...form, title: e.target.value})} placeholder="Tên gợi nhớ (không bắt buộc)" aria-label="Tên gợi nhớ" maxLength={120} />
-        <label className="short-code">
-          <span>{bare(base)}</span>
-          <input
-            value={form.code}
-            onChange={(e) => setForm({...form, code: e.target.value.toLowerCase()})}
-            placeholder="mã riêng"
-            aria-label="Mã riêng cho link ngắn"
-            maxLength={32}
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-          />
-        </label>
-        <button className="btn btn-primary" disabled={busy}>
-          {busy ? 'Đang tạo…' : 'Rút gọn link'}
+      <div className="list-head">
+        <h2 id="short-h">Link rút gọn</h2>
+        <button
+          className="btn btn-primary small"
+          onClick={() => {
+            setMade(null);
+            setError('');
+            setSheet(true);
+          }}
+        >
+          <IconLabel icon="plus">Tạo link ngắn</IconLabel>
         </button>
-      </form>
-      <p className="muted short-hint">Muốn link dễ nhớ thì tự đặt mã riêng (ví dụ bai-giang). Để trống, hệ thống tự đặt mã ngẫu nhiên 6 ký tự.</p>
-      {error && (
+        <p className="muted small-text">Đổi link dài (ví dụ Google Drive) thành link ngắn dễ gửi. Ai có link ngắn đều mở được, kể cả người chưa đăng nhập.</p>
+      </div>
+      {error && !sheet && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
-      {made && (
-        <div className="short-made" role="status">
-          <p className="muted">{made.existing ? 'Link này đã được rút gọn từ trước:' : 'Đã tạo link ngắn:'}</p>
-          <p className="short-url">{bare(made.short)}</p>
-          <div className="short-actions">
-            <button className="btn btn-secondary small" onClick={() => copy(made)}>
-              {copied === made.code ? '✓ Đã sao chép' : 'Sao chép'}
-            </button>
-            {typeof navigator.share === 'function' && (
-              <button className="btn btn-secondary small" onClick={() => share(made)}>
-                Chia sẻ
-              </button>
-            )}
-          </div>
-        </div>
-      )}
       <ul className="list">
         {links.map((s) => (
           <li key={s.code}>
+            <span className="list-ico link" aria-hidden="true">
+              <Icon name="link" size={20} />
+            </span>
             <div className="list-main static">
               <strong className="short-url">{bare(s.short)}</strong>
               <span className="muted">
@@ -164,15 +141,88 @@ export function ShortLinks() {
               </span>
             </div>
             <button className="icon-btn" aria-label={`Sao chép ${bare(s.short)}`} onClick={() => copy(s)}>
-              {copied === s.code ? '✓' : '📋'}
+              <Icon name={copied === s.code ? 'check' : 'copy'} size={20} />
             </button>
             <button className="icon-btn" aria-label={`Xóa link rút gọn ${bare(s.short)}`} onClick={() => del(s)}>
-              🗑
+              <Icon name="trash" size={20} />
             </button>
           </li>
         ))}
         {!links.length && <li className="muted">Chưa có link rút gọn.</li>}
       </ul>
+
+      <Sheet open={sheet} onClose={close} title="Tạo link ngắn">
+        <form className="stack short-form" onSubmit={create}>
+          <label className="field">
+            <span>Link dài</span>
+            <input
+              value={form.url}
+              onChange={(e) => setForm({...form, url: e.target.value})}
+              placeholder="Dán link dài vào đây"
+              aria-label="Link dài cần rút gọn"
+              inputMode="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              required
+            />
+          </label>
+          <label className="field">
+            <span>Tên gợi nhớ (không bắt buộc)</span>
+            <input value={form.title} onChange={(e) => setForm({...form, title: e.target.value})} aria-label="Tên gợi nhớ" maxLength={120} />
+          </label>
+          <div className="field">
+            <span>Mã riêng (không bắt buộc)</span>
+            <label className="short-code">
+              <span>{bare(base)}</span>
+              <input
+                value={form.code}
+                onChange={(e) => setForm({...form, code: e.target.value.toLowerCase()})}
+                placeholder="mã riêng"
+                aria-label="Mã riêng cho link ngắn"
+                maxLength={32}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+              />
+            </label>
+          </div>
+          <p className="muted short-hint">Ví dụ bai-giang. Để trống thì hệ thống tự đặt mã ngẫu nhiên 6 ký tự.</p>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          {made && (
+            <div className="short-made" role="status">
+              <p className="muted">{made.existing ? 'Link này đã được rút gọn từ trước:' : 'Đã tạo link ngắn:'}</p>
+              <p className="short-url">{bare(made.short)}</p>
+              <div className="short-actions">
+                <button type="button" className="btn btn-secondary small" onClick={() => copy(made)}>
+                  <Icon name={copied === made.code ? 'check' : 'copy'} size={18} />
+                  {copied === made.code ? 'Đã sao chép' : 'Sao chép'}
+                </button>
+                {typeof navigator.share === 'function' && (
+                  <button type="button" className="btn btn-secondary small" onClick={() => share(made)}>
+                    <Icon name="share" size={18} />
+                    Chia sẻ
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+          <div className="row end sheet-actions">
+            {made && (
+              <button type="button" className="btn btn-plain" onClick={close}>
+                Xong
+              </button>
+            )}
+            <button className="btn btn-primary" disabled={busy}>
+              {busy ? 'Đang tạo…' : 'Rút gọn link'}
+            </button>
+          </div>
+        </form>
+      </Sheet>
     </section>
   );
 }

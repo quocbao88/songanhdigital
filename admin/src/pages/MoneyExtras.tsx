@@ -2,6 +2,7 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {api, errText} from '../api';
 import {CATS_OUT, CURRENCIES, DIGITS, money, parseAmount} from '../moneyData';
+import {Icon} from '../icons';
 
 export type Sum = {currency: string; kind: 'in' | 'out'; category: string; total: number};
 type Budget = {category: string; currency: string; amount: number};
@@ -191,7 +192,7 @@ export function Rules({version}: {version: number}) {
               aria-label={`Xóa khoản định kỳ ${r.category}`}
               onClick={() => confirm(`Ngừng ghi “${r.category}” hằng tháng? Các khoản đã ghi vẫn giữ nguyên.`) && run(() => api(`/tx-rules/${r.id}`, {method: 'DELETE'}))}
             >
-              🗑
+              <Icon name="trash" size={20} />
             </button>
           </li>
         ))}

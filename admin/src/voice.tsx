@@ -55,6 +55,15 @@ export function joinResults(results: ArrayLike<Result>) {
 }
 
 /**
+ * Chrome trên Android làm hỏng chế độ nghe liên tục (continuous): lượt đầu chạy, các lượt sau
+ * không nhận gì cho tới khi tải lại trang. Ở đó nghe từng câu (continuous = false) và tự nghe tiếp
+ * khi trình duyệt dừng, tới khi người dùng bấm Xong hoặc im lặng một lúc.
+ */
+const androidChrome = () => typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+
+type Session = {stop: () => void; finish: (cancel?: boolean) => void};
+
+/**
  * Nghe cho tới khi người dùng bấm Xong (hoặc im lặng lâu, hoặc quá maxMs).
  * text: phần đã nghe được, cập nhật liên tục để hiện ra màn hình.
  */
@@ -62,58 +71,118 @@ export function useDictation(maxMs = 90_000) {
   const [listening, setListening] = useState(false);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
-  const rec = useRef<Rec | null>(null);
+  const session = useRef<Session | null>(null);
 
-  useEffect(() => () => rec.current?.abort(), []);
+  useEffect(() => () => session.current?.finish(true), []);
 
   /** Gọi ngay trong lúc bấm nút (Safari chỉ cho mở micro khi người dùng vừa bấm). */
   const start = (onDone: (text: string) => void) => {
     const R = Recognition();
     if (!R) return setError('Trình duyệt này chưa nhận giọng nói. Hãy dùng Chrome hoặc Safari.');
-    rec.current?.abort();
-    const r = new R();
-    rec.current = r;
-    r.lang = 'vi-VN';
-    r.interimResults = true;
-    r.continuous = true;
-    r.maxAlternatives = 1;
+    session.current?.finish(true); // phiên cũ còn treo thì bỏ hẳn, nhả micro
+    const loop = androidChrome();
+    const deadline = Date.now() + maxMs;
+    let rec: Rec | null = null;
+    let kept = ''; // phần đã chốt ở các lượt nghe trước (Android)
     let heard = '';
     let err = '';
-    r.onresult = (e) => {
-      heard = joinResults(e.results);
-      setText(heard);
-    };
-    r.onerror = (e) => {
-      if (e.error !== 'aborted') err = e.error;
-    };
-    const timer = setTimeout(() => r.stop(), maxMs);
-    r.onend = () => {
+    let gotSpeech = false; // lượt nghe vừa rồi có nghe được gì không
+    let wantStop = false;
+    let ended = false;
+    let watchdog: ReturnType<typeof setTimeout> | undefined;
+
+    /** Kết thúc phiên: gỡ hết sự kiện, nhả micro. cancel = bỏ phần đã nghe, không báo gì. */
+    const finish = (cancel = false) => {
+      if (ended) return;
+      ended = true;
       clearTimeout(timer);
-      if (rec.current !== r) return;
-      rec.current = null;
+      clearTimeout(watchdog);
+      const r = rec;
+      rec = null;
+      if (r) {
+        r.onresult = r.onerror = r.onend = null;
+        try {
+          r.abort();
+        } catch {
+          /* đã dừng sẵn */
+        }
+      }
+      if (session.current === s) session.current = null;
+      if (cancel) return;
       setListening(false);
-      if (heard.trim()) onDone(heard.trim());
-      else if (err || !heard) setError(dictationError(err || 'no-speech'));
+      const t = heard.trim();
+      if (t) onDone(t);
+      else setError(dictationError(err || 'no-speech'));
     };
+
+    const listen = () => {
+      const r = new R();
+      rec = r;
+      r.lang = 'vi-VN';
+      r.interimResults = true;
+      r.continuous = !loop;
+      r.maxAlternatives = 1;
+      gotSpeech = false;
+      r.onresult = (e) => {
+        const now = joinResults(e.results);
+        if (now) gotSpeech = true;
+        heard = [kept, now].filter(Boolean).join(' ');
+        setText(heard);
+      };
+      r.onerror = (e) => {
+        if (e.error !== 'aborted' && e.error !== 'no-speech') err = e.error;
+      };
+      r.onend = () => {
+        if (rec !== r || ended) return;
+        kept = heard;
+        // Android: vừa nói xong một câu thì nghe tiếp; im lặng cả lượt, có lỗi hay hết giờ thì thôi.
+        if (loop && !wantStop && !err && gotSpeech && Date.now() < deadline) {
+          try {
+            listen();
+            return;
+          } catch {
+            /* không mở lại được: dừng với phần đã nghe */
+          }
+        }
+        finish();
+      };
+      r.start();
+    };
+
+    const s: Session = {
+      stop: () => {
+        wantStop = true;
+        try {
+          rec?.stop();
+        } catch {
+          finish();
+          return;
+        }
+        // Có máy không bao giờ báo đã dừng: chờ một chút rồi tự kết thúc với phần đã nghe.
+        clearTimeout(watchdog);
+        watchdog = setTimeout(() => finish(), 2500);
+      },
+      finish,
+    };
+    const timer = setTimeout(() => s.stop(), maxMs);
+    session.current = s;
     setText('');
     setError('');
     try {
-      r.start();
+      listen();
       setListening(true);
     } catch {
-      clearTimeout(timer);
-      rec.current = null;
+      finish(true);
+      setListening(false);
       setError(dictationError(''));
     }
   };
 
   /** Nói xong: dừng nghe, giữ phần đã nghe (onDone được gọi khi trình duyệt trả kết quả cuối). */
-  const stop = () => rec.current?.stop();
+  const stop = () => session.current?.stop();
   /** Hủy: bỏ phần đang nghe. */
   const cancel = () => {
-    const r = rec.current;
-    rec.current = null;
-    r?.abort();
+    session.current?.finish(true);
     setListening(false);
     setText('');
   };

@@ -1164,3 +1164,23 @@ dialog.sheet::backdrop {
   margin: 0;
   font-size: 1rem;
 }
+
+/* Trang chủ: đầu trang có lời chào, ngày dương/âm và phần chọn không gian. */
+.home-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.home-head .page-head {
+  margin-bottom: 0;
+}
+.home-head .space-switch {
+  flex-direction: row-reverse;
+}
+@media (max-width: 719px) {
+  .home-head .space-switch {
+    flex-direction: row;
+  }
+}

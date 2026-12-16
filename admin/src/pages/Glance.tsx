@@ -225,7 +225,7 @@ export function Glance() {
                 <span aria-hidden="true">{wmoIcon(w.now.code, w.now.day)}</span> {deg(w.now.temp)}
               </span>
               <span className="g-sub">
-                {w.days[0] ? `${Math.round(w.days[0].min)}–${deg(w.days[0].max)}` : wmoText(w.now.code)}
+                <span className="nowrap">{w.days[0] ? `${Math.round(w.days[0].min)}–${deg(w.days[0].max)}` : wmoText(w.now.code)}</span>
                 {rainSoon ? (
                   <span className="nowrap g-wet"> · ☔ {rain.start === 'bây giờ' ? 'đang mưa' : rain.start}</span>
                 ) : (

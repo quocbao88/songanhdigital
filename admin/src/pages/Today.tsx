@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {api, fmtDay} from '../api';
+import {api} from '../api';
 import {money} from '../moneyData';
 import {leftText} from './Papers';
 
@@ -32,14 +32,8 @@ export function Today() {
   return (
     <section className="card today" aria-labelledby="today-h">
       <div className="section-head flat">
-        <h2 id="today-h">
-          Hôm nay <span className="muted today-date">{`${d.weekday}, ${fmtDay(d.date)}`}</span>
-          {d.lunar && (
-            <span className="muted today-date" title={`Âm lịch: ${d.lunar.long}`}>
-              {' '}· {d.lunar.short} âm
-            </span>
-          )}
-        </h2>
+        {/* Ngày tháng (dương, âm) đã ở đầu trang chủ. */}
+        <h2 id="today-h">Hôm nay</h2>
       </div>
       {d.lunar?.today && <p className="today-note moon-text">🌕 Hôm nay là {d.lunar.today}</p>}
       {d.lunar?.tomorrow && <p className="today-note moon-text">🌕 Ngày mai là {d.lunar.tomorrow}</p>}

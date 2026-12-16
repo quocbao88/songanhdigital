@@ -64,6 +64,14 @@ Chỉ dùng trong hạn mức Free 10.000 neuron/ngày. Quy tắc cứng:
 - Sao lưu (`admin/worker/backup.ts`): file SQL (INSERT OR REPLACE, bảng cha trước bảng con) khôi phục được vào D1 mới đã áp migration. Quản trị viên tải ở Cài đặt › Sao lưu dữ liệu, hoặc bật nhận qua email tối Chủ nhật (ghép vào cron tuần, không thêm cron). Không gồm phiên đăng nhập, bộ nhớ tạm, nhật ký học, sổ AI và nội dung file (`file_chunks`, KV của Kho file); bản đầy đủ vẫn là `wrangler d1 export`. Thêm bảng mới thì tự có trong bản sao lưu; bảng chỉ là dữ liệu tạm thì thêm vào `SKIP`.
 - Gửi email: binding `[[send_email]] name = "MAIL"` trong `admin/wrangler.toml`. Thư chỉ đi khi tên miền đã bật Email Routing và địa chỉ nhận đã được xác minh trong Email Routing (việc của chủ dự án trên dashboard).
 
+## Thị trường (widget TradingView)
+
+- Tab Thu chi › Thị trường (`admin/src/pages/Market.tsx`, chỉ người lớn): 4 ô giá nhỏ (`mini-symbol-overview`) và một biểu đồ có tab (`symbol-overview`). Danh sách mã ở `SYMBOLS` (mã TradingView, ví dụ `OANDA:XAUUSD`, `FX_IDC:EURVND`).
+- Widget miễn phí, trình duyệt tải thẳng từ TradingView: không tốn request Worker, không cần API key. TradingView không có API dữ liệu miễn phí; đừng lấy giá từ đây cho Worker (cào dữ liệu trái điều khoản).
+- Nhúng thẳng iframe `https://www.tradingview-widget.com/embed-widget/<tên>/?locale=vi_VN#<JSON>`, KHÔNG chạy script `embed-widget-*.js` của TradingView trong trang admin (script lạ cùng tên miền với phiên đăng nhập). Nếu TradingView đổi địa chỉ iframe thì widget trắng: mở trang mẫu dùng script chính thức, xem `src` của iframe nó tạo rồi sửa `tvSrc`.
+- Widget TradingView KHÔNG hiện được mã sàn HOSE (ETF, cổ phiếu, chỉ số VN30 đều báo "Quyền bị từ chối"). ETF VN30 (`E1VFVN30`) nên lấy giá ở Worker: `GET /api/market` (người lớn). Nguồn chính là bảng giá công khai của VPS (`bgapidatafeed.vps.com.vn/getliststockdata/<mã,mã>`: giá khớp, tham chiếu, trần, sàn; giá theo nghìn đồng); VPS lỗi, thiếu mã hay giá ngoài trần/sàn thì sang API biểu đồ công khai của DNSE (`services.entrade.com.vn/chart-api/v2/ohlcs/stock`, giá đóng cửa phiên gần nhất so với phiên trước). Lưu tạm `ext_cache` 10 phút trong giờ giao dịch, sáng trước 9:00 lưu tới giờ mở cửa, còn lại 2 giờ. Giao diện là bảng "Chứng chỉ quỹ ETF" như bảng giá vàng, không có biểu đồ (`VnBoard`); chưa có lệnh khớp thì hiện giá tham chiếu và "—". Thêm mã HOSE khác: sửa `VN_STOCKS` trong `admin/worker/glance.ts`. Hai nguồn này không chính thức như các nguồn giá vàng, tỷ giá khác: cả hai hỏng thì dùng bản lưu cũ hoặc báo "Chưa lấy được giá ETF", các ô TradingView vẫn chạy.
+- iframe đặt `color-scheme: normal` (nếu không, giao diện tối làm nền iframe trắng đục); đổi sáng/tối thì tạo lại iframe. Giữ dòng ghi nguồn TradingView.
+
 ## Chống cạn 100.000 request Worker mỗi ngày
 
 Hạn mức này tính chung cả tài khoản; cạn thì `/api/*` của admin lỗi tới 7 giờ sáng hôm sau.

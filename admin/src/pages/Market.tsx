@@ -1,0 +1,161 @@
+/**
+ * Thị trường: bảng giá và biểu đồ nhúng từ TradingView (widget miễn phí, dữ liệu do TradingView cấp, không tốn request Worker).
+ * Mã sàn HOSE (ETF VN30) bị TradingView chặn trong widget, nên lấy giá qua /api/market (Worker: bảng giá VPS, dự phòng DNSE) và hiện bảng như giá vàng.
+ */
+import {useEffect, useState} from 'react';
+import {api} from '../api';
+
+/** Mã theo dõi: [mã TradingView, tên hiện]. Đổi danh sách ở đây. */
+export const SYMBOLS: readonly (readonly [string, string])[] = [
+  ['OANDA:XAUUSD', 'Vàng (XAU/USD)'],
+  ['FX_IDC:EURVND', 'EUR/VND'],
+  ['FX:EURUSD', 'EUR/USD'],
+  ['BITSTAMP:BTCUSD', 'Bitcoin (BTC/USD)'],
+];
+
+type Mode = 'light' | 'dark';
+const mode = (): Mode => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+
+/** Theo dõi sáng/tối của app để widget đổi màu cùng. */
+function useMode() {
+  const [m, setM] = useState<Mode>(mode);
+  useEffect(() => {
+    const o = new MutationObserver(() => setM(mode()));
+    o.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+    return () => o.disconnect();
+  }, []);
+  return m;
+}
+
+/**
+ * Nhúng thẳng iframe của widget thay vì chạy script embed-widget-*.js của TradingView trong trang:
+ * script lạ chạy cùng tên miền với phiên đăng nhập là không cần thiết. Cấu hình nằm sau dấu # nên không gửi lên máy chủ nào.
+ */
+const tvSrc = (widget: string, cfg: Record<string, unknown>) =>
+  `https://www.tradingview-widget.com/embed-widget/${widget}/?locale=vi_VN#${encodeURIComponent(JSON.stringify({...cfg, utm_source: location.host, utm_medium: 'widget', utm_campaign: widget, 'page-uri': location.host + '/'}))}`;
+
+function Widget({widget, cfg, title, height}: {widget: string; cfg: Record<string, unknown>; title: string; height: number}) {
+  return (
+    <div className="tv-box" style={{height}}>
+      <iframe
+        title={title}
+        src={tvSrc(widget, {...cfg, width: '100%', height})}
+        loading="lazy"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+        referrerPolicy="no-referrer"
+      />
+    </div>
+  );
+}
+
+type VnStock = {sym: string; name: string; price: number; ref: number | null; live: boolean; ceil: number | null; floor: number | null; date: string | null; source: 'VPS' | 'DNSE'};
+type VnData = {stocks: VnStock[]; at: number | null; stale: boolean};
+
+const vnd = (v: number) => v.toLocaleString('vi-VN');
+const pct = (v: number) => v.toLocaleString('vi-VN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const at = (t: number) => {
+  const d = new Date((t + 7 * 3600) * 1000).toISOString(); // giờ Việt Nam
+  return `${d.slice(11, 16)} ${d.slice(8, 10)}/${d.slice(5, 7)}`;
+};
+const dmy = (d: string) => d.split('-').reverse().join('/');
+
+/** Bảng giá ETF, cùng kiểu bảng "Giá vàng" ở Sổ vàng. */
+function VnBoard() {
+  const [d, setD] = useState<VnData | null>(null);
+  const [err, setErr] = useState(false);
+  useEffect(() => {
+    api<VnData>('/market')
+      .then(setD)
+      .catch(() => setErr(true));
+  }, []);
+  const rows = d?.stocks ?? [];
+  const waiting = rows.filter((s) => !s.live);
+  const src = [...new Set(rows.map((s) => s.source))].join(', ');
+  return (
+    <section className="card" aria-labelledby="mk-vn-h">
+      <h2 id="mk-vn-h">Chứng chỉ quỹ ETF (đồng)</h2>
+      {!d && !err && <p className="muted">Đang tải giá…</p>}
+      {(err || (d && !rows.length)) && <p className="muted">Chưa lấy được giá ETF, thử lại sau.</p>}
+      {rows.length > 0 && (
+        <>
+          <table className="g-table gold-table vn-table">
+            <thead>
+              <tr>
+                <th scope="col">Mã</th>
+                <th scope="col">Giá</th>
+                <th scope="col">Thay đổi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((s) => {
+                const ch = s.live && s.ref ? s.price - s.ref : null;
+                return (
+                  <tr key={s.sym}>
+                    <th scope="row">
+                      {s.sym}
+                      <span className="muted small-text vn-name">{s.name}</span>
+                    </th>
+                    <td className="num">{vnd(s.price)}</td>
+                    <td className={`num ${ch === null || ch === 0 ? 'muted' : ch > 0 ? 'pos' : 'neg'}`}>
+                      {ch === null ? '—' : ch === 0 ? '0 (0,00%)' : `${ch > 0 ? '+' : '−'}${vnd(Math.abs(ch))} (${pct((Math.abs(ch) / s.ref!) * 100)}%)`}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <p className="muted small-text">
+            {waiting.length > 0 && `${waiting.map((s) => s.sym).join(', ')} chưa có lệnh khớp trong phiên, đang hiện giá tham chiếu (giá đóng cửa phiên trước). `}
+            {rows.some((s) => s.date) && `Giá đóng cửa phiên ${rows.filter((s) => s.date).map((s) => dmy(s.date!))[0]}, thay đổi so với phiên trước. `}
+            Nguồn {src}
+            {d?.at ? `, cập nhật ${at(d.at)}` : ''}
+            {d?.stale ? '; chưa lấy được giá mới, đang dùng giá lần trước' : ''}. Trong giờ giao dịch giá cập nhật khoảng 10 phút một lần.
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+export function Market() {
+  const theme = useMode();
+  // Đổi sáng/tối thì tạo lại iframe (key) vì widget chỉ đọc màu lúc tải.
+  return (
+    <div className="market">
+      <section className="card" aria-labelledby="mk-quotes-h" key={`q-${theme}`}>
+        <h2 id="mk-quotes-h">Bảng giá</h2>
+        {/* Mỗi mã một widget nhỏ (giá, % và biểu đồ trong ngày): bảng market-quotes bị cắt cột trên điện thoại. */}
+        <div className="tv-grid">
+          {SYMBOLS.map(([s, n]) => (
+            <Widget key={s} widget="mini-symbol-overview" title={`Giá ${n}`} height={170} cfg={{symbol: s, colorTheme: theme, isTransparent: true, dateRange: '1D', chartOnly: false, noTimeScale: true}} />
+          ))}
+        </div>
+      </section>
+      <VnBoard />
+      <section className="card" aria-labelledby="mk-chart-h" key={`c-${theme}`}>
+        <h2 id="mk-chart-h">Biểu đồ</h2>
+        <Widget
+          widget="symbol-overview"
+          title="Biểu đồ giá"
+          height={420}
+          cfg={{
+            colorTheme: theme,
+            isTransparent: true,
+            chartType: 'area',
+            chartOnly: false,
+            showVolume: false,
+            autosize: false,
+            symbols: SYMBOLS.map(([s, n]) => [n, `${s}|1D`]),
+          }}
+        />
+      </section>
+      <p className="muted small-text">
+        Giá và biểu đồ vàng, tỷ giá, Bitcoin do{' '}
+        <a href="https://vn.tradingview.com/" target="_blank" rel="noreferrer noopener">
+          TradingView
+        </a>{' '}
+        cung cấp, có thể chậm vài phút so với sàn. Vàng ở đây là giá thế giới (USD/ounce), khác giá vàng trong nước ở Sổ vàng.
+      </p>
+    </div>
+  );
+}

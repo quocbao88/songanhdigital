@@ -555,6 +555,7 @@ async function api(req: Request, env: Env): Promise<Response> {
       return digestApi(req, env, user, parts);
     case 'glance':
     case 'places':
+    case 'market':
       return glanceApi(req, env, user, parts);
     case 'links':
     case 'files':

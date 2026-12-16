@@ -5,6 +5,7 @@ import {PhotoPick, Thumb, Viewer, type PhotoFile} from '../photos';
 import {compressImage, forgetPhoto, uploadFile} from '../shared';
 import {Budgets, exportCsv, Rules, type Sum} from './MoneyExtras';
 import {GoldBook} from './Gold';
+import {Market} from './Market';
 import {MoneyReport} from './MoneyReport';
 import {VoiceTx} from './VoiceTx';
 import {Icon} from '../icons';
@@ -57,9 +58,9 @@ export function Money() {
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
   const [sheet, setSheet] = useState(false);
-  const [tab, setTab] = useState<'book' | 'report' | 'gold'>(() => {
+  const [tab, setTab] = useState<'book' | 'report' | 'gold' | 'market'>(() => {
     const t = sessionStorage.getItem('moneyTab');
-    return t === 'report' || t === 'gold' ? t : 'book';
+    return t === 'report' || t === 'gold' || t === 'market' ? t : 'book';
   });
 
   const load = useCallback(async () => {
@@ -226,16 +227,17 @@ export function Money() {
     <>
       <div className="section-head page-head-row">
         <h1 className="page-title">Thu chi</h1>
-        {tab !== 'gold' && <MonthNav value={month} onChange={setMonth} />}
+        {(tab === 'book' || tab === 'report') && <MonthNav value={month} onChange={setMonth} />}
       </div>
       <SubTabs
         className="money-tabs no-print"
         label="Xem"
         tabs={
           [
-            ['book', 'Sổ thu chi'],
+            ['book', 'Sổ'],
             ['report', 'Báo cáo'],
             ['gold', 'Sổ vàng'],
+            ['market', 'Thị trường'],
           ] as const
         }
         value={tab}
@@ -244,7 +246,9 @@ export function Money() {
           sessionStorage.setItem('moneyTab', id);
         }}
       />
-      {tab === 'gold' ? (
+      {tab === 'market' ? (
+        <Market />
+      ) : tab === 'gold' ? (
         <GoldBook />
       ) : tab === 'report' ? (
         <MoneyReport month={month} />

@@ -375,10 +375,81 @@ const num = (v: unknown, min: number, max: number) => {
   return Math.round(n * 10_000) / 10_000;
 };
 
+/* ---------------- Chứng khoán Việt Nam (tab Thị trường) ---------------- */
+
+/**
+ * Widget TradingView không được hiện mã sàn HOSE ("Quyền bị từ chối"), nên giá ETF lấy ở Worker, không cần key:
+ *  - Chính: bảng giá công khai của VPS (bgapidatafeed.vps.com.vn): giá khớp trong phiên, tham chiếu, trần, sàn.
+ *  - Dự phòng: API biểu đồ công khai của DNSE (services.entrade.com.vn): giá đóng cửa phiên gần nhất và phiên trước.
+ * Giá sàn VN báo theo nghìn đồng (31.95), đưa về đồng. Chỉ gọi khi có người mở tab Thị trường.
+ */
+export const VN_STOCKS: readonly {sym: string; name: string}[] = [{sym: 'E1VFVN30', name: 'ETF VN30 (DCVFMVN30)'}];
+/** price: giá khớp gần nhất (live) hoặc giá tham chiếu khi phiên hôm nay chưa khớp lệnh. ref: tham chiếu (giá đóng cửa phiên trước). */
+export type VnStock = {sym: string; name: string; price: number; ref: number | null; live: boolean; ceil: number | null; floor: number | null; date: string | null; source: 'VPS' | 'DNSE'};
+
+const dong = (v: unknown) => {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0 || n > 10_000_000) return null;
+  return Math.round(n < 10_000 ? n * 1000 : n);
+};
+
+async function vnFromVps(): Promise<Map<string, VnStock>> {
+  const r = await (await get(`https://bgapidatafeed.vps.com.vn/getliststockdata/${VN_STOCKS.map((s) => s.sym).join(',')}`)).json<any>();
+  const out = new Map<string, VnStock>();
+  for (const x of Array.isArray(r) ? r : []) {
+    const s = VN_STOCKS.find((v) => v.sym === x?.sym);
+    if (!s) continue;
+    const ref = dong(x.r);
+    const last = dong(x.lastPrice);
+    const ceil = dong(x.c);
+    const floor = dong(x.f);
+    const price = last ?? ref;
+    // Giá khớp phải nằm trong biên độ trần/sàn; lệch thì coi là dữ liệu hỏng.
+    if (!price || (ceil && floor && (price > ceil || price < floor))) continue;
+    out.set(s.sym, {...s, price, ref, live: last !== null, ceil, floor, date: null, source: 'VPS'});
+  }
+  return out;
+}
+
+async function vnFromDnse(s: {sym: string; name: string}): Promise<VnStock> {
+  const to = now();
+  const r = await (await get(`https://services.entrade.com.vn/chart-api/v2/ohlcs/stock?from=${to - 20 * 86_400}&to=${to}&symbol=${s.sym}&resolution=1D`)).json<any>();
+  const t: unknown[] = Array.isArray(r?.t) ? r.t : [];
+  const c: unknown[] = Array.isArray(r?.c) ? r.c : [];
+  const bars = t.map((x, i) => [Number(x), dong(c[i])] as const).filter((b): b is readonly [number, number] => Number.isFinite(b[0]) && b[0] > 0 && b[1] !== null);
+  if (!bars.length) throw new Error(`DNSE không có giá ${s.sym}`);
+  const [time, price] = bars[bars.length - 1];
+  const ref = bars.length > 1 ? bars[bars.length - 2][1] : null;
+  return {...s, price, ref, live: true, ceil: null, floor: null, date: new Date((time + 7 * 3600) * 1000).toISOString().slice(0, 10), source: 'DNSE'};
+}
+
+async function loadVnStocks(): Promise<VnStock[]> {
+  const vps = await vnFromVps().catch((e) => {
+    console.error('vnstock VPS', e instanceof Error ? e.message : e);
+    return new Map<string, VnStock>();
+  });
+  return Promise.all(VN_STOCKS.map((s) => vps.get(s.sym) ?? vnFromDnse(s)));
+}
+
+/** Trong giờ giao dịch (thứ Hai–Sáu, 9:00–15:00 giờ VN) lưu 10 phút; sáng trước 9:00 lưu tới giờ mở cửa; còn lại lưu 2 giờ. */
+function vnTtl() {
+  const d = new Date((now() + 7 * 3600) * 1000);
+  const h = d.getUTCHours() + d.getUTCMinutes() / 60;
+  const weekday = d.getUTCDay() >= 1 && d.getUTCDay() <= 5;
+  if (weekday && h >= 9 && h < 15.1) return 10 * 60;
+  if (weekday && h < 9) return Math.max(60, Math.min(2 * 3600, Math.round((9 - h) * 3600)));
+  return 2 * 3600;
+}
+
 export async function glanceApi(req: Request, env: Env, u: User, parts: string[]) {
   const url = new URL(req.url);
   if (parts[0] === 'glance' && req.method === 'GET') {
     return json(await glance(env, u, Number(url.searchParams.get('place') ?? 0) || 0));
+  }
+  if (parts[0] === 'market' && !parts[1] && req.method === 'GET') {
+    if (!isAdult(u)) throw new HttpError(403, 'Tài khoản này không dùng được phần này');
+    const r = await cached(env, `vnstock2:${VN_STOCKS.map((s) => s.sym).join(',')}`, vnTtl(), loadVnStocks);
+    return json({stocks: r?.data ?? [], at: r?.at ?? null, stale: r?.stale ?? false});
   }
 
   // Thành phố xem thời tiết (chung cả nhà): quản trị viên chọn, tối đa 3.

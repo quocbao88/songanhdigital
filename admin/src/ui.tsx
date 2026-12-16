@@ -69,7 +69,7 @@ export function MonthNav({value, onChange}: {value: string; onChange: (m: string
   );
 }
 
-/** Tab con trong một trang (ví dụ Sổ thu chi / Báo cáo / Sổ vàng). */
+/** Tab con trong một trang (ví dụ Sổ / Báo cáo / Sổ vàng / Thị trường của Thu chi). */
 export function SubTabs<T extends string>({tabs, value, onChange, label, className = ''}: {tabs: readonly (readonly [T, string])[]; value: T; onChange: (t: T) => void; label: string; className?: string}) {
   return (
     <div className={`seg subtabs ${className}`} role="group" aria-label={label}>

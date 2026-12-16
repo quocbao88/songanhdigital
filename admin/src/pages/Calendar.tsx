@@ -2,6 +2,7 @@ import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
 import {api, daysBetween, errText, fmtDay, isAdult, today, type User} from '../api';
 import {SPACES, spaceLabel, useMembers, type Scope} from '../shared';
 import {Icon} from '../icons';
+import {lunarFeast, lunarLong, lunarShort, lunarYearly, toLunar} from '../lunar';
 
 type Ev = {
   id: number;
@@ -18,7 +19,7 @@ type Ev = {
   alarm: number | null;
 };
 type DueTodo = {id: number; text: string; due: string; scope: Scope};
-type Item = {key: string; date: string; time: string | null; title: string; sub: string; kind: Scope | 'todo'; ev?: Ev};
+type Item = {key: string; date: string; time: string | null; title: string; sub: string; kind: Scope | 'todo' | 'lunar'; ev?: Ev};
 
 const WEEK = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 const EV_REPEATS = [
@@ -26,6 +27,7 @@ const EV_REPEATS = [
   {id: 'weekly', label: 'Hằng tuần'},
   {id: 'monthly', label: 'Hằng tháng'},
   {id: 'yearly', label: 'Hằng năm'},
+  {id: 'lunar', label: 'Hằng năm (âm lịch)'},
 ];
 const TIMED_ALARMS = [
   {v: '', label: 'Không nhắc'},
@@ -68,6 +70,7 @@ const endTime = (time: string, dur: number) => {
 function occurrences(e: Ev, from: string, to: string): string[] {
   if (e.date > to) return [];
   if (!e.repeat) return e.date >= from ? [e.date] : [];
+  if (e.repeat === 'lunar') return lunarYearly(e.date, from, to);
   const out: string[] = [];
   if (e.repeat === 'weekly') {
     let d = addDays(e.date, Math.max(0, Math.ceil(daysBetween(e.date, from) / 7)) * 7);
@@ -131,6 +134,13 @@ function EventForm({form, set, onSave, onCancel, onDelete, me}: {form: Form; set
           </select>
         </label>
       </div>
+      {form.repeat === 'lunar' && (
+        <p className="muted small-text">
+          Lặp vào ngày {lunarShort({...toLunar(form.date), leap: false})} âm lịch mỗi năm (giỗ, sinh nhật âm lịch).
+          {toLunar(form.date).day === 30 ? ' Năm nào tháng đó chỉ có 29 ngày thì tính ngày 29.' : ''}
+          {toLunar(form.date).leap ? ' Ngày gốc ở tháng nhuận: các năm sau tính theo tháng thường.' : ''}
+        </p>
+      )}
       <label className="check">
         <input type="checkbox" checked={form.allDay} onChange={(e) => set({...form, allDay: e.target.checked, alarm: e.target.checked ? '-420' : '30'})} />
         Cả ngày
@@ -261,6 +271,11 @@ export function Calendar({user}: {user: User}) {
       }
     }
     for (const t of todos) if (t.due >= from && t.due <= to) push(t.due, {key: `t${t.id}`, date: t.due, time: null, title: t.text, sub: 'Hạn việc cần làm', kind: 'todo'});
+    // Lễ tết, mùng 1, rằm theo âm lịch: tự tính, không lưu.
+    for (let d = from; d <= to; d = addDays(d, 1)) {
+      const f = lunarFeast(d);
+      if (f) push(d, {key: `l${d}`, date: d, time: null, title: f.name, sub: `${lunarShort(toLunar(d))} âm lịch`, kind: 'lunar'});
+    }
     for (const list of map.values()) list.sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''));
     return map;
   }, [events, todos, grid, now, upcomingEnd]);
@@ -344,13 +359,13 @@ export function Calendar({user}: {user: User}) {
               {it.ev?.duration ? `–${endTime(it.time, it.ev.duration)}` : ''}
             </span>
           ) : (
-            <span>{it.kind === 'todo' ? 'Hạn' : 'Cả ngày'}</span>
+            <span>{it.kind === 'todo' ? 'Hạn' : it.kind === 'lunar' ? 'Âm lịch' : 'Cả ngày'}</span>
           )}
         </span>
         <span className="ev-main">
           <strong>{it.title}</strong>
           <span className="muted">
-            {[it.kind === 'todo' ? '' : spaceLabel(it.kind), it.ev?.repeat ? `↻ ${EV_REPEATS.find((r) => r.id === it.ev?.repeat)?.label}` : '', it.sub].filter(Boolean).join(' · ')}
+            {[it.kind === 'todo' || it.kind === 'lunar' ? '' : spaceLabel(it.kind), it.ev?.repeat ? `↻ ${EV_REPEATS.find((r) => r.id === it.ev?.repeat)?.label}` : '', it.sub].filter(Boolean).join(' · ')}
           </span>
         </span>
       </button>
@@ -400,17 +415,22 @@ export function Calendar({user}: {user: User}) {
               </span>
             ))}
             {grid.map((d) => {
-              const items = byDay.get(d) ?? [];
-              const label = `${D(d).toLocaleDateString('vi-VN', {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC'})}${items.length ? `, ${items.length} mục` : ''}`;
+              const items = (byDay.get(d) ?? []).filter((it) => it.kind !== 'lunar');
+              const lu = toLunar(d);
+              const feast = lunarFeast(d);
+              const label = `${D(d).toLocaleDateString('vi-VN', {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC'})}, ${lunarShort(lu)} âm lịch${feast ? `, ${feast.name}` : ''}${items.length ? `, ${items.length} mục` : ''}`;
               return (
                 <button
                   key={d}
-                  className={`cal-day${d.slice(0, 7) !== month ? ' out' : ''}${d === now ? ' today' : ''}`}
+                  className={`cal-day${d.slice(0, 7) !== month ? ' out' : ''}${d === now ? ' today' : ''}${feast ? (feast.major ? ' feast' : ' moon') : ''}`}
                   aria-pressed={d === day}
                   aria-label={label}
                   onClick={() => pick(d)}
                 >
                   <span className="cal-num">{Number(d.slice(8))}</span>
+                  <span className="cal-lunar" aria-hidden="true">
+                    {lu.day === 1 ? `${lu.day}/${lu.month}` : lu.day}
+                  </span>
                   <span className="cal-items" aria-hidden="true">
                     {items.slice(0, 3).map((it) => (
                       <i key={it.key} className={`chip-${it.kind}`}>
@@ -424,13 +444,14 @@ export function Calendar({user}: {user: User}) {
             })}
           </div>
           <p className="cal-legend muted small-text" aria-hidden="true">
-            <i className="chip-family" /> Gia đình <i className="chip-personal" /> Cá nhân <i className="chip-work" /> Công việc <i className="chip-todo" /> Hạn việc
+            <i className="chip-family" /> Gia đình <i className="chip-personal" /> Cá nhân <i className="chip-work" /> Công việc <i className="chip-todo" /> Hạn việc <span className="cal-lunar-key">8</span> Ngày âm lịch (đỏ: lễ tết, cam: mùng 1, rằm)
           </p>
         </section>
 
         <div className="stack">
           <section className="card">
             <h2>{dayName[0].toUpperCase() + dayName.slice(1)}</h2>
+            <p className="muted small-text cal-lunar-line">Âm lịch: {lunarLong(toLunar(day))}</p>
             <ul className="ev-list">
               {dayItems.map((it) => row(it))}
               {!dayItems.length && <li className="muted">Không có gì trong ngày này.</li>}

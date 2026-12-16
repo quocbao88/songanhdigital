@@ -11,6 +11,7 @@ import {fuelMain, glance, rainWindows, type Glance} from './glance';
 import {PAPER_KINDS, paperWhen, papersDue, papersToMail} from './papers';
 import {wmoText} from '../src/wmo';
 import {learnWeek, type KidWeek} from './learnweek';
+import {lunarFeast, lunarLong, lunarShort, lunarToSolar, toLunar} from '../src/lunar';
 
 export const CRON_DAILY = '30 23 * * *'; // 6:30 sáng giờ Việt Nam
 export const CRON_WEEKLY = '0 13 * * SUN'; // 20:00 tối Chủ nhật giờ Việt Nam
@@ -26,6 +27,11 @@ function occursOn(e: Ev, d: string) {
   if (e.repeat === 'weekly') return days(e.date, d) % 7 === 0;
   if (e.repeat === 'monthly') return e.date.slice(8) === d.slice(8);
   if (e.repeat === 'yearly') return e.date.slice(5) === d.slice(5);
+  if (e.repeat === 'lunar') {
+    // Ngày gốc ở tháng nhuận: năm đó là chính ngày gốc, các năm sau theo tháng thường.
+    const o = toLunar(e.date);
+    return e.date === d || lunarToSolar(o.day, o.month, toLunar(d).year) === d;
+  }
   return e.date === d;
 }
 
@@ -97,9 +103,13 @@ export async function buildDaily(env: Env, u: User, today = todayVN()) {
         .map((b) => ({category: b.category, scope: b.scope, spent: b.spent, amount: b.amount, currency: b.currency, pct: Math.round((b.spent / b.amount) * 100)}))
         .sort((a, b) => b.pct - a.pct)
     : [];
+  const feastToday = lunarFeast(today);
+  const feastTomorrow = lunarFeast(tomorrow);
   return {
     date: today,
     weekday: weekday(today),
+    /** Âm lịch: "8/11", tên đầy đủ, lễ tết / mùng 1 / rằm hôm nay và ngày mai. */
+    lunar: {short: lunarShort(toLunar(today)), long: lunarLong(toLunar(today)), today: feastToday?.name ?? null, tomorrow: tomorrow > today ? (feastTomorrow?.name ?? null) : null},
     events: eventLines(evs, today),
     tomorrow: eventLines(evs, tomorrow),
     overdue: todos.filter((t) => t.due < today).map(todo),
@@ -221,12 +231,14 @@ function glanceRows(g: Glance | null, today: string): string[] {
 const FOOT = 'Bạn nhận thư này vì đã bật bản tin trong Cài đặt của Song Anh. Tắt ở đó bất cứ lúc nào.';
 
 /** Bản tin sáng có nên gửi không: có lịch/việc/đồ cần mua/ngân sách, trời có thể mưa, hoặc giấy tờ tới mốc nhắc. */
-export const dailyWorthSending = (d: Daily, g: Glance | null) => !dailyIsEmpty(d) || papersToMail(d.papers, d.date).length > 0 || (!!g?.weather?.data && !g.weather.stale && !!rainWindows(g.weather.data, d.date));
+export const dailyWorthSending = (d: Daily, g: Glance | null) => !dailyIsEmpty(d) || !!d.lunar.today || !!d.lunar.tomorrow || papersToMail(d.papers, d.date).length > 0 || (!!g?.weather?.data && !g.weather.stale && !!rainWindows(g.weather.data, d.date));
 
 export function renderDaily(env: Env, d: Daily, g: Glance | null = null) {
   const s: {h: string; rows: string[]}[] = [];
   const gl = glanceRows(g, d.date);
   const papers = papersToMail(d.papers, d.date);
+  const moon = [d.lunar.today && `🌕 Hôm nay là <b>${esc(d.lunar.today)}</b>.`, d.lunar.tomorrow && `🌕 Ngày mai là <b>${esc(d.lunar.tomorrow)}</b>, nhớ chuẩn bị.`].filter(Boolean) as string[];
+  if (moon.length) s.push({h: 'Âm lịch', rows: moon});
   if (gl.length) s.push({h: 'Thời tiết & giá', rows: gl});
   if (d.events.length) s.push({h: 'Lịch hôm nay', rows: d.events.map(line)});
   if (d.overdue.length) s.push({h: `Quá hạn (${d.overdue.length})`, rows: d.overdue.map((t) => `<span style="color:#c4320a">●</span> ${esc(t.text)}${muted([`trễ ${t.late} ngày`, t.who].filter(Boolean).join(' · '))}`)});
@@ -240,10 +252,10 @@ export function renderDaily(env: Env, d: Daily, g: Glance | null = null) {
       rows: papers.map((p) => `<span style="color:${p.left < 0 ? '#c4320a' : '#b26a00'}">●</span> <b>${esc(p.title)}</b>${muted(PAPER_KINDS[p.kind] ?? '')}<br>${esc(paperWhen(p))}`),
     });
   if (d.tomorrow.length) s.push({h: 'Ngày mai', rows: d.tomorrow.map(line)});
-  if (s.length === (gl.length ? 1 : 0)) s.push({h: 'Hôm nay', rows: ['Không có lịch hay việc đến hạn. Chúc cả nhà một ngày nhẹ nhàng!']});
-  const title = `${d.weekday}, ${fmtDay(d.date)}`;
+  if (s.length === (gl.length ? 1 : 0) + (moon.length ? 1 : 0)) s.push({h: 'Hôm nay', rows: ['Không có lịch hay việc đến hạn. Chúc cả nhà một ngày nhẹ nhàng!']});
+  const title = `${d.weekday}, ${fmtDay(d.date)} · ${d.lunar.short} âm lịch`;
   const rainy = gl.some((r) => r.includes('☔'));
-  const bits = [rainy && 'có thể mưa', papers.length && `${papers.length} giấy tờ cần gia hạn`, d.events.length && `${d.events.length} lịch`, d.overdue.length + d.dueToday.length && `${d.overdue.length + d.dueToday.length} việc`, d.shop.length && `${d.shop.length} món cần mua`].filter(Boolean);
+  const bits = [d.lunar.today ?? (d.lunar.tomorrow && `mai là ${d.lunar.tomorrow.replace(/^./, (c) => c.toLowerCase())}`), rainy && 'có thể mưa', papers.length && `${papers.length} giấy tờ cần gia hạn`, d.events.length && `${d.events.length} lịch`, d.overdue.length + d.dueToday.length && `${d.overdue.length + d.dueToday.length} việc`, d.shop.length && `${d.shop.length} món cần mua`].filter(Boolean);
   return {subject: `Hôm nay ${fmtDay(d.date)}${bits.length ? `: ${bits.join(', ')}` : ''}`, ...layout(env, title, s, FOOT)};
 }
 

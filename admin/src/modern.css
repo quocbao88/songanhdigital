@@ -1055,3 +1055,112 @@ dialog.sheet::backdrop {
   display: block;
   font-weight: 400;
 }
+
+/* Lịch âm: ngày âm nhỏ trong ô; mùng 1, rằm màu cam; lễ tết màu đỏ. */
+.cal-day {
+  position: relative;
+}
+.cal-lunar {
+  font-size: 0.625rem;
+  line-height: 1;
+  color: var(--fg-2);
+  font-variant-numeric: tabular-nums;
+}
+.cal-day.moon .cal-lunar {
+  color: var(--warn);
+  font-weight: 600;
+}
+.cal-day.feast .cal-lunar {
+  color: var(--bad);
+  font-weight: 600;
+}
+@media (min-width: 700px) {
+  .cal-lunar {
+    position: absolute;
+    top: 9px;
+    right: 8px;
+    font-size: 0.6875rem;
+  }
+}
+.cal-lunar-key {
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 0.6875rem;
+}
+.cal-lunar-line {
+  margin: -4px 0 6px;
+}
+.ev-lunar .ev-open {
+  border-left-color: var(--warn);
+}
+.moon-text {
+  color: var(--warn);
+}
+
+/* Bản đồ Windy trong chi tiết thời tiết. */
+.windy {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+.windy-box {
+  height: min(420px, 70vh);
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--fill);
+}
+.windy-box iframe {
+  color-scheme: normal;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Mã QR nhận tiền (Thu chi). Mã luôn đen trên nền trắng để app ngân hàng quét được ở cả giao diện tối. */
+.money-actions > .btn-secondary {
+  min-height: 48px;
+}
+.qr-card {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.qr-svg {
+  display: block;
+  width: min(260px, 70vw);
+  height: auto;
+  border-radius: 12px;
+}
+.qr-bank,
+.qr-name {
+  margin: 0;
+}
+.qr-name {
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+}
+.qr-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.qr-list {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.qr-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+.qr-edit h3 {
+  margin: 0;
+  font-size: 1rem;
+}

@@ -10,6 +10,7 @@ import {MoneyReport} from './MoneyReport';
 import {VoiceTx} from './VoiceTx';
 import {Icon} from '../icons';
 import {IconLabel, MonthNav, Sheet, SubTabs} from '../ui';
+import {QrPay} from './QrPay';
 
 type Tx = {
   id: number;
@@ -312,6 +313,7 @@ export function Money() {
             <button className="btn btn-primary" onClick={openNew}>
               <IconLabel icon="plus">Ghi khoản</IconLabel>
             </button>
+            <QrPay />
           </div>
 
           {items.length > 0 && (

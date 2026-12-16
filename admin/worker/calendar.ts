@@ -3,9 +3,11 @@
  * Lời nhắc do lịch của điện thoại lo (VALARM), nên không cần máy chủ gửi thông báo.
  */
 import {tokenId, newToken} from './auth';
-import {HttpError, VISIBLE, VN_OFFSET, body, dateOrNull, int, intOrNull, isAdult, json, needAdult, now, scopeOf, str, type Env, type User} from './http';
+import {HttpError, VISIBLE, VN_OFFSET, body, dateOrNull, dayVN, int, intOrNull, isAdult, json, needAdult, now, scopeOf, str, type Env, type User} from './http';
+import {lunarShort, lunarYearly, toLunar} from '../src/lunar';
 
-const EV_REPEAT = ['', 'weekly', 'monthly', 'yearly'];
+/** lunar: hằng năm theo âm lịch (ngày giỗ, sinh nhật âm). */
+const EV_REPEAT = ['', 'weekly', 'monthly', 'yearly', 'lunar'];
 
 type EventRow = {
   id: number;
@@ -180,17 +182,22 @@ export async function icsFeed(env: Env, token: string, host: string) {
     'REFRESH-INTERVAL;VALUE=DURATION:PT1H',
     'X-PUBLISHED-TTL:PT1H',
   ];
-  for (const e of ev) {
-    L.push('BEGIN:VEVENT', `UID:event-${e.id}@${host}`, `DTSTAMP:${stamp}`, `LAST-MODIFIED:${utc(e.updated_at)}`);
+  // Lặp theo âm lịch không viết được bằng RRULE: ghi từng lần (1 năm trước tới 5 năm sau), mỗi lần một UID.
+  const lunarFrom = dayVN(-366);
+  const lunarTo = dayVN(5 * 366);
+  const runs = ev.flatMap((e) => (e.repeat === 'lunar' ? lunarYearly(e.date, lunarFrom, lunarTo).map((d) => ({e, d, uid: `event-${e.id}-${d}`})) : [{e, d: e.date, uid: `event-${e.id}`}]));
+  for (const {e, d, uid} of runs) {
+    L.push('BEGIN:VEVENT', `UID:${uid}@${host}`, `DTSTAMP:${stamp}`, `LAST-MODIFIED:${utc(e.updated_at)}`);
     if (e.time) {
-      const s = vnToUtc(e.date, e.time);
+      const s = vnToUtc(d, e.time);
       L.push(`DTSTART:${utc(s)}`, `DTEND:${utc(s + e.duration * 60)}`);
     } else {
-      L.push(`DTSTART;VALUE=DATE:${ymd(e.date)}`, `DTEND;VALUE=DATE:${ymd(dayAfter(e.date))}`);
+      L.push(`DTSTART;VALUE=DATE:${ymd(d)}`, `DTEND;VALUE=DATE:${ymd(dayAfter(d))}`);
     }
     if (RRULE[e.repeat]) L.push(`RRULE:${RRULE[e.repeat]}`);
     const who = e.member_name ? ` (${e.member_name})` : '';
-    L.push(`SUMMARY:${esc(e.title + who)}`);
+    const lunar = e.repeat === 'lunar' ? ` · ${lunarShort({...toLunar(e.date), leap: false})} âm lịch` : '';
+    L.push(`SUMMARY:${esc(e.title + who + lunar)}`);
     if (e.location) L.push(`LOCATION:${esc(e.location)}`);
     if (e.note) L.push(`DESCRIPTION:${esc(e.note)}`);
     if (e.scope !== 'family') L.push('CLASS:PRIVATE');

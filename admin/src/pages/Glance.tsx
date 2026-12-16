@@ -103,6 +103,63 @@ function Spark({values, label}: {values?: number[]; label: string}) {
   );
 }
 
+/**
+ * Bản đồ mưa, gió của Windy (widget nhúng miễn phí cho cá nhân, điều khoản tại account.windy.com/agreements/windy-terms-of-use:
+ * giữ nguyên widget và logo Windy). Không dùng lớp radar vì điều khoản loại trừ ảnh radar. Chỉ tải khi bấm nút.
+ */
+const windySrc = (p: Place, overlay: 'rain' | 'wind') =>
+  `https://embed.windy.com/embed2.html?${new URLSearchParams({
+    lat: String(p.lat),
+    lon: String(p.lon),
+    detailLat: String(p.lat),
+    detailLon: String(p.lon),
+    zoom: '6',
+    level: 'surface',
+    overlay,
+    product: 'ecmwf',
+    menu: '',
+    message: 'true',
+    marker: 'true',
+    calendar: 'now',
+    pressure: '',
+    type: 'map',
+    location: 'coordinates',
+    detail: '',
+    metricWind: 'km/h',
+    metricTemp: '°C',
+    radarRange: '-1',
+  })}`;
+
+function WindyMap({place}: {place: Place}) {
+  const [layer, setLayer] = useState<'rain' | 'wind' | null>(null);
+  return (
+    <div className="windy">
+      <div className="chips" role="group" aria-label="Bản đồ thời tiết Windy">
+        <button aria-pressed={layer === 'rain'} onClick={() => setLayer(layer === 'rain' ? null : 'rain')}>
+          🗺️ Bản đồ mưa
+        </button>
+        <button aria-pressed={layer === 'wind'} onClick={() => setLayer(layer === 'wind' ? null : 'wind')}>
+          🌀 Gió, bão
+        </button>
+      </div>
+      {layer && (
+        <>
+          <div className="windy-box">
+            <iframe
+              key={layer + place.lat + place.lon}
+              title={`Bản đồ ${layer === 'rain' ? 'mưa' : 'gió'} quanh ${place.name} (Windy)`}
+              src={windySrc(place, layer)}
+              sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+              referrerPolicy="no-referrer"
+            />
+          </div>
+          <p className="muted small-text">Dự báo của mô hình ECMWF trên Windy.com: bấm ▶ để xem mưa, gió các giờ tới; bấm lên bản đồ để xem dự báo điểm đó.</p>
+        </>
+      )}
+    </div>
+  );
+}
+
 function Updated({c, src}: {c: NonNullable<Cached<unknown>>; src: ReactNode}) {
   return (
     <p className="glance-src muted small-text">
@@ -286,6 +343,7 @@ export function Glance() {
                 Không khí: <strong>{aqiLevel(w.aqi.us).label}</strong> (AQI {w.aqi.us}, PM2.5 {Math.round(w.aqi.pm25)}). {aqiLevel(w.aqi.us).tip}
               </p>
             )}
+            {pl && <WindyMap place={pl} />}
             <ul className="g-days">
               {w.days.map((x, i) => (
                 <li key={x.date}>

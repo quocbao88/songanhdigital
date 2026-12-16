@@ -7,7 +7,7 @@ type Line = {title: string; time: string | null; sub: string};
 type Todo = {text: string; due: string; late: number; who: string};
 type Budget = {category: string; scope: string; spent: number; amount: number; currency: string; pct: number};
 type PaperDue = {title: string; kind: string; expires: string; left: number};
-export type Daily = {date: string; weekday: string; events: Line[]; tomorrow: Line[]; overdue: Todo[]; dueToday: Todo[]; shop: string[]; budgets: Budget[]; papers?: PaperDue[]};
+export type Daily = {date: string; weekday: string; events: Line[]; tomorrow: Line[]; overdue: Todo[]; dueToday: Todo[]; shop: string[]; budgets: Budget[]; papers?: PaperDue[]; lunar?: {short: string; long: string; today: string | null; tomorrow: string | null}};
 
 /** Thẻ "Hôm nay": lịch hôm nay, ngày mai, việc trễ hạn, ngân sách sắp vượt và giấy tờ sắp hết hạn. Cùng dữ liệu với bản tin email buổi sáng. */
 export function Today() {
@@ -34,8 +34,15 @@ export function Today() {
       <div className="section-head flat">
         <h2 id="today-h">
           Hôm nay <span className="muted today-date">{`${d.weekday}, ${fmtDay(d.date)}`}</span>
+          {d.lunar && (
+            <span className="muted today-date" title={`Âm lịch: ${d.lunar.long}`}>
+              {' '}· {d.lunar.short} âm
+            </span>
+          )}
         </h2>
       </div>
+      {d.lunar?.today && <p className="today-note moon-text">🌕 Hôm nay là {d.lunar.today}</p>}
+      {d.lunar?.tomorrow && <p className="today-note moon-text">🌕 Ngày mai là {d.lunar.tomorrow}</p>}
       {d.events.length > 0 ? <ul className="today-list">{d.events.map(line)}</ul> : <p className="muted">Không có lịch hôm nay.</p>}
       {d.tomorrow.length > 0 && (
         <>

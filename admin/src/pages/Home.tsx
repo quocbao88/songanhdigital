@@ -6,10 +6,13 @@ import {Notes} from './Notes';
 import {Shop} from './Shop';
 import {Today} from './Today';
 import {Todos} from './Todos';
+import {lunarShort, toLunar} from '../lunar';
 
 const todayText = () => {
   const t = new Date().toLocaleDateString('vi-VN', {weekday: 'long', day: 'numeric', month: 'numeric'});
-  return t.charAt(0).toUpperCase() + t.slice(1);
+  // Ngày theo giờ Việt Nam để tính âm lịch.
+  const vn = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+  return `${t.charAt(0).toUpperCase() + t.slice(1)} (${lunarShort(toLunar(vn))} âm)`;
 };
 const greet = () => {
   const h = new Date().getHours();

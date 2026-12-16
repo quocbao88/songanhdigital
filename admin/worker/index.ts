@@ -4,6 +4,7 @@ import {events, icsFeed, icsManage} from './calendar';
 import {CRON_WEEKLY, digestApi, scheduled} from './digest';
 import {backupApi, sendBackups} from './backup';
 import {papersApi} from './papers';
+import {qrApi} from './qr';
 import {glanceApi} from './glance';
 import {goldApi} from './gold';
 import {applyRules, budgets, ruleFromTx, txExport, txReport, txRules} from './finance';
@@ -564,6 +565,8 @@ async function api(req: Request, env: Env): Promise<Response> {
       return shortApi(req, env, user, parts);
     case 'papers':
       return papersApi(req, env, user, parts);
+    case 'qr-accounts':
+      return qrApi(req, env, user);
     case 'backup':
       return backupApi(req, env, user, parts);
     case 'users':

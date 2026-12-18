@@ -101,8 +101,16 @@ async function mailBackup(env: Env, to: string) {
   });
 }
 
-/** Cron tối Chủ nhật: gửi bản sao lưu cho quản trị viên đã bật. */
+/** Cron tối Chủ nhật: lưu bản sao lưu lên R2 (nếu có) và gửi cho quản trị viên đã bật. */
 export async function sendBackups(env: Env) {
+  if (env.BLOBS) {
+    try {
+      const {sql} = await buildBackup(env);
+      await env.BLOBS.put(`backups/${fileName()}`, new TextEncoder().encode(sql), {httpMetadata: {contentType: 'application/sql'}});
+    } catch (e) {
+      console.error('backup to R2', e);
+    }
+  }
   const r = await env.DB.prepare("SELECT id, email FROM users WHERE role = 'admin' AND mail_backup = 1 AND email IS NOT NULL").all<{id: number; email: string}>();
   for (const u of r.results) {
     try {

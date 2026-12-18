@@ -1,12 +1,12 @@
 /**
- * API quản lý file (chỉ người lớn đã đăng nhập). Nội dung file chia mảnh 10 MB lưu ở KV (khóa f/<id>/<n>), D1 giữ danh sách.
+ * API quản lý file (chỉ người lớn đã đăng nhập). Nội dung file chia mảnh 10 MB lưu ở R2 (khóa f/<id>/<n>), D1 giữ danh sách.
  * Tải lên: POST /api/files (khai tên, dung lượng) → PUT /api/files/<id>/c/<n> từng mảnh → POST /api/files/<id>/done.
  */
 import {HttpError, body, int, json, needAdult, now, type User} from '../../admin/worker/http';
 import {canInline, cleanName} from './names';
 import {CHUNK, MAX_FILE, MAX_FILES, MAX_TOTAL, chunkCount, chunkKey, chunkLen, fileResponse} from './serve';
 
-export type FilesEnv = {DB: D1Database; ASSETS: Fetcher; BLOBS: KVNamespace; SHORT_BASE?: string};
+export type FilesEnv = {DB: D1Database; ASSETS: Fetcher; BLOBS: R2Bucket; SHORT_BASE?: string};
 
 const ID_RE = /^[a-f0-9]{24}$/;
 export const TOKEN_RE = /^[a-z2-9]{24}$/;
@@ -31,7 +31,8 @@ export const shareUrl = (origin: string, token: string) => `${origin}/f/${token}
 const shareView = (origin: string, s: ShareRow) => ({token: s.token, url: shareUrl(origin, s.token), expires_at: s.expires_at, created_at: s.created_at});
 
 async function dropBlobs(env: FilesEnv, id: string, chunks: number) {
-  await Promise.all(Array.from({length: chunks}, (_, n) => env.BLOBS.delete(chunkKey(id, n))));
+  if (chunks <= 0) return;
+  await env.BLOBS.delete(Array.from({length: chunks}, (_, n) => chunkKey(id, n)));
 }
 
 /** Dọn dần: file tải lên dở quá 1 ngày, link chia sẻ đã hết hạn (kèm link rút gọn trỏ vào nó). Không cần cron riêng. */
@@ -126,7 +127,7 @@ export async function filesApi(req: Request, env: FilesEnv, user: User, parts: s
       return json({id: f.id, name, inline: canInline(name)});
     }
     if (m === 'DELETE') {
-      // Xóa nội dung trước: nếu KV lỗi giữa chừng thì dòng D1 còn đó và xóa lại được.
+      // Xóa nội dung trước: nếu R2 lỗi giữa chừng thì dòng D1 còn đó và xóa lại được.
       await dropBlobs(env, f.id, f.chunks);
       const sh = await env.DB.prepare('SELECT token FROM tray_shares WHERE file_id = ?').bind(f.id).all<{token: string}>();
       await env.DB.batch([

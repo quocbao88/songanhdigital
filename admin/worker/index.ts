@@ -3,6 +3,7 @@ import {currentUser, login, logout} from './session';
 import {events, icsFeed, icsManage} from './calendar';
 import {CRON_WEEKLY, digestApi, scheduled} from './digest';
 import {backupApi, sendBackups} from './backup';
+import {dropFileBlobs, getFileChunk, hasAllFileChunks, putFileChunk} from './blobs';
 import {papersApi} from './papers';
 import {qrApi} from './qr';
 import {glanceApi} from './glance';
@@ -96,9 +97,11 @@ async function notes(req: Request, env: Env, u: User, parts: string[]) {
     return json({ok: true});
   }
   if (m === 'DELETE') {
-    // Ảnh của ghi chú bị xóa theo (khóa ngoại ON DELETE CASCADE, cả các mảnh dữ liệu).
+    // Ảnh của ghi chú bị xóa theo (cả trên R2 lẫn bảng cũ file_chunks).
     const ok = await env.DB.prepare(`SELECT 1 FROM notes WHERE id = ? AND ${VISIBLE()}`).bind(nid, u.id).first();
     if (!ok) throw new HttpError(404, 'Không tìm thấy ghi chú');
+    const attached = await env.DB.prepare('SELECT id, chunks FROM files WHERE note_id = ?').bind(nid).all<{id: number; chunks: number}>();
+    await dropFileBlobs(env, attached.results);
     await env.DB.batch([
       env.DB.prepare('DELETE FROM file_chunks WHERE file_id IN (SELECT id FROM files WHERE note_id = ?)').bind(nid),
       env.DB.prepare('DELETE FROM files WHERE note_id = ?').bind(nid),
@@ -290,6 +293,8 @@ async function money(req: Request, env: Env, u: User, parts: string[]) {
     const ok = await env.DB.prepare(`SELECT 1 FROM tx WHERE id = ? AND ${VISIBLE()}`).bind(tid, u.id).first();
     if (!ok) throw new HttpError(404, 'Không tìm thấy khoản thu chi');
     // Xóa cả ảnh hóa đơn, bỏ liên kết với danh sách đi chợ.
+    const attached = await env.DB.prepare('SELECT id, chunks FROM files WHERE tx_id = ?').bind(tid).all<{id: number; chunks: number}>();
+    await dropFileBlobs(env, attached.results);
     await env.DB.batch([
       env.DB.prepare('DELETE FROM file_chunks WHERE file_id IN (SELECT id FROM files WHERE tx_id = ?)').bind(tid),
       env.DB.prepare('DELETE FROM files WHERE tx_id = ?').bind(tid),
@@ -346,6 +351,8 @@ async function docs(req: Request, env: Env, u: User, parts: string[]) {
       const space = spaceParam(req, u);
       // Dọn các lần tải lên bị bỏ dở quá một ngày.
       const stale = now() - 86_400;
+      const staleRows = await env.DB.prepare('SELECT id, chunks FROM files WHERE complete = 0 AND created_at < ?').bind(stale).all<{id: number; chunks: number}>();
+      await dropFileBlobs(env, staleRows.results);
       await env.DB.batch([
         env.DB.prepare('DELETE FROM file_chunks WHERE file_id IN (SELECT id FROM files WHERE complete = 0 AND created_at < ?)').bind(stale),
         env.DB.prepare('DELETE FROM files WHERE complete = 0 AND created_at < ?').bind(stale),
@@ -402,24 +409,24 @@ async function docs(req: Request, env: Env, u: User, parts: string[]) {
         const b = await body<{data?: string}>(req, 1_000_000);
         const data = typeof b.data === 'string' ? b.data : '';
         if (!data || !/^[A-Za-z0-9+/=]+$/.test(data)) throw new HttpError(400, 'Dữ liệu mảnh không hợp lệ');
-        await env.DB.prepare('INSERT OR REPLACE INTO file_chunks (file_id, idx, data) VALUES (?, ?, ?)').bind(fid, i, data).run();
+        await putFileChunk(env, fid, i, data);
         return json({ok: true});
       }
       if (m === 'GET') {
         if (!file.complete) throw new HttpError(409, 'File chưa tải lên xong');
-        const data = await env.DB.prepare('SELECT data FROM file_chunks WHERE file_id = ? AND idx = ?').bind(fid, i).first<string>('data');
+        const data = await getFileChunk(env, fid, i);
         if (data == null) throw new HttpError(404, 'Thiếu mảnh dữ liệu');
         return json({data});
       }
     }
     if (sub === 'complete' && m === 'POST') {
-      const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM file_chunks WHERE file_id = ?').bind(fid).first<number>('n');
-      if (n !== file.chunks) throw new HttpError(400, 'Tải lên chưa đủ dữ liệu');
+      if (!(await hasAllFileChunks(env, fid, file.chunks))) throw new HttpError(400, 'Tải lên chưa đủ dữ liệu');
       await env.DB.prepare('UPDATE files SET complete = 1 WHERE id = ?').bind(fid).run();
       return json({ok: true});
     }
     if (!sub && m === 'GET') return json({file});
     if (!sub && m === 'DELETE') {
+      await dropFileBlobs(env, [{id: fid, chunks: file.chunks}]);
       await env.DB.batch([env.DB.prepare('DELETE FROM file_chunks WHERE file_id = ?').bind(fid), env.DB.prepare('DELETE FROM files WHERE id = ?').bind(fid)]);
       return json({ok: true});
     }

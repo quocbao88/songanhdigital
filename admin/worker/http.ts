@@ -3,6 +3,8 @@
 export interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
+  /** R2 lưu mảnh file đính kèm và bản sao lưu tuần (Standard Storage). */
+  BLOBS?: R2Bucket;
   /** Gửi email qua Cloudflare Email Routing (chỉ có khi đã bật trong wrangler.toml). */
   MAIL?: SendEmail;
   /** Workers AI (gói Free), chỉ dùng qua spend() trong ai.ts */

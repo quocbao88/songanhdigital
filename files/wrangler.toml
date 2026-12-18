@@ -1,6 +1,6 @@
 # "Kho file": trang tải file lên để in (files.songanh.ap.vn). Giao diện là file tĩnh; Worker chỉ chạy cho /api/*, /f/* và /s/*.
-# Nội dung file ở Workers KV (gói Free: 1 GB, 1.000 lần ghi/ngày), danh sách ở D1 dùng chung với admin (migration 0010).
-# Tài khoản dùng chung với admin (admin/worker/session.ts). Mọi thứ nằm trong gói Free, không cần thẻ.
+# Nội dung file ở Cloudflare R2 (gói Free: 10 GB, 1 triệu ghi/tháng, 10 triệu đọc/tháng, 0đ băng thông), danh sách ở D1 dùng chung với admin (migration 0010).
+# Tài khoản dùng chung với admin (admin/worker/session.ts). Mọi thứ nằm trong gói Free (Standard Storage).
 name = "songanh-files"
 main = "worker/index.ts"
 compatibility_date = "2026-12-01"
@@ -25,7 +25,7 @@ database_name = "songanh-admin"
 database_id = "ba684111-e54c-4d9f-bc98-5d4cd2b005c7"
 migrations_dir = "../admin/migrations"
 
-# Namespace KV tạo bằng `npx wrangler kv namespace create songanh-files`.
-[[kv_namespaces]]
+# Bucket R2 tạo bằng `npx wrangler r2 bucket create songanh-files` (Standard Storage).
+[[r2_buckets]]
 binding = "BLOBS"
-id = "3493898e14ad49da8a55a9165de0aefc"
+bucket_name = "songanh-files"

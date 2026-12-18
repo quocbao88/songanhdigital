@@ -2,7 +2,7 @@
 // - file tĩnh trong dist (giống Static Assets: SPA fallback),
 // - Worker /api/*, /f/*, /s/* đóng gói bằng esbuild,
 // - D1 giả dùng CHUNG file với admin (admin/.local/<LOCAL_DB>), nên tài khoản tạo ở admin đăng nhập được ở đây,
-// - KV giả trong bộ nhớ. Xem khóa: GET /__kv ; làm mất một mảnh (giả lập KV chưa đồng bộ): GET /__kv?drop=<khóa> ; xóa hết: GET /__kv?clear=1
+// - R2 giả trong bộ nhớ. Xem khóa: GET /__r2 ; làm mất một mảnh: GET /__r2?drop=<khóa> ; xóa hết: GET /__r2?clear=1
 // Dùng: npm run build && node scripts/local.mjs   → http://localhost:8797
 import {build} from 'esbuild';
 import {existsSync, mkdirSync, readFileSync} from 'node:fs';
@@ -29,21 +29,25 @@ const ASSETS = {
   },
 };
 
-// KV giả: chỉ phần Worker dùng (get arrayBuffer, put ArrayBuffer, delete). Đếm số lần ghi/xóa để kiểm.
-const kv = new Map();
-const kvStats = {puts: 0, deletes: 0};
+// R2 giả: chỉ phần Worker dùng (get().arrayBuffer(), put ArrayBuffer, delete string|string[]). Đếm số lần ghi/xóa để kiểm.
+const r2 = new Map();
+const r2Stats = {puts: 0, deletes: 0};
 const BLOBS = {
   async get(key) {
-    const v = kv.get(key);
-    return v ? v.slice(0) : null;
+    const v = r2.get(key);
+    if (!v) return null;
+    const copy = v.slice(0);
+    return {size: copy.byteLength, arrayBuffer: async () => copy};
   },
   async put(key, value) {
-    kvStats.puts++;
-    kv.set(key, value instanceof ArrayBuffer ? value.slice(0) : new Uint8Array(value).buffer);
+    r2Stats.puts++;
+    r2.set(key, value instanceof ArrayBuffer ? value.slice(0) : new Uint8Array(value).buffer);
   },
-  async delete(key) {
-    kvStats.deletes++;
-    kv.delete(key);
+  async delete(keys) {
+    for (const key of Array.isArray(keys) ? keys : [keys]) {
+      r2Stats.deletes++;
+      r2.delete(key);
+    }
   },
 };
 
@@ -55,10 +59,10 @@ const env = {DB, ASSETS, BLOBS, SHORT_BASE: process.env.SHORT_BASE};
 
 createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
-  if (url.pathname === '/__kv') {
-    if (url.searchParams.has('drop')) kv.delete(url.searchParams.get('drop'));
-    if (url.searchParams.has('clear')) kv.clear();
-    return res.writeHead(200, {'content-type': 'application/json'}).end(JSON.stringify({keys: [...kv.keys()].sort(), bytes: [...kv.values()].reduce((a, b) => a + b.byteLength, 0), ...kvStats}));
+  if (url.pathname === '/__r2') {
+    if (url.searchParams.has('drop')) r2.delete(url.searchParams.get('drop'));
+    if (url.searchParams.has('clear')) r2.clear();
+    return res.writeHead(200, {'content-type': 'application/json'}).end(JSON.stringify({keys: [...r2.keys()].sort(), bytes: [...r2.values()].reduce((a, b) => a + b.byteLength, 0), ...r2Stats}));
   }
   // Giống run_worker_first = ["/api/*", "/f/*", "/s/*"].
   if (!/^\/(api|f|s)\//.test(url.pathname)) {

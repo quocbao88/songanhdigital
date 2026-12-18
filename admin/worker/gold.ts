@@ -2,6 +2,7 @@
 import {BRANDS, QTY, norm, type Metal} from '../src/goldData';
 import {brandPrice, vnBoardsOf} from './glance';
 import {HttpError, body, int, json, needAdult, now, str, todayVN, type Env, type User} from './http';
+import {dropFileBlobs} from './blobs';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const SILVER_KEY = 'silver_price';
@@ -192,6 +193,8 @@ export async function goldApi(req: Request, env: Env, u: User, parts: string[]) 
   }
 
   if (m === 'DELETE' && !sub) {
+    const attached = await env.DB.prepare('SELECT id, chunks FROM files WHERE gold_id = ?').bind(gid).all<{id: number; chunks: number}>();
+    await dropFileBlobs(env, attached.results);
     await env.DB.batch([
       env.DB.prepare('DELETE FROM file_chunks WHERE file_id IN (SELECT id FROM files WHERE gold_id = ?)').bind(gid),
       env.DB.prepare('DELETE FROM files WHERE gold_id = ?').bind(gid),

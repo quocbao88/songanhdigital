@@ -1,4 +1,4 @@
-/** Link chia sẻ công khai: /f/<token> mở hoặc tải file. Chỉ ĐỌC D1 và KV, không ghi gì (không đếm lượt tải). */
+/** Link chia sẻ công khai: /f/<token> mở hoặc tải file. Chỉ ĐỌC D1 và R2, không ghi gì (không đếm lượt tải). */
 import {HttpError, now} from '../../admin/worker/http';
 import {TOKEN_RE, type FilesEnv} from './files';
 import {fileResponse} from './serve';

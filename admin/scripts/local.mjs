@@ -52,7 +52,27 @@ const AI = {
     return {response: ai.llm ?? '{"nhanxet": "Tuần này con học rất chăm, cô khen con. Con cần luyện thêm phần còn sai. Bố mẹ cùng con đọc to mỗi tối 10 phút nhé."}', usage: {prompt_tokens: 400, completion_tokens: 80}};
   },
 };
-const env = {DB, ASSETS, AI: process.env.NO_AI ? undefined : AI, APP_URL: `http://localhost:${PORT}`, SHORT_BASE: process.env.SHORT_BASE, MAIL: {
+// R2 giả trong bộ nhớ (mảnh file đính kèm + bản sao lưu tuần). Xem ở /__r2.
+const r2 = new Map();
+const BLOBS = {
+  async get(key) {
+    const v = r2.get(key);
+    if (!v) return null;
+    const copy = v.slice(0);
+    return {size: copy.byteLength, arrayBuffer: async () => copy, text: async () => new TextDecoder().decode(copy)};
+  },
+  async put(key, value) {
+    const buf = typeof value === 'string' ? new TextEncoder().encode(value).buffer : value instanceof ArrayBuffer ? value.slice(0) : new Uint8Array(value).buffer;
+    r2.set(key, buf);
+  },
+  async delete(keys) {
+    for (const key of Array.isArray(keys) ? keys : [keys]) r2.delete(key);
+  },
+  async list({prefix = ''} = {}) {
+    return {objects: [...r2.keys()].filter((k) => k.startsWith(prefix)).map((key) => ({key, size: r2.get(key).byteLength})), truncated: false};
+  },
+};
+const env = {DB, ASSETS, BLOBS, AI: process.env.NO_AI ? undefined : AI, APP_URL: `http://localhost:${PORT}`, SHORT_BASE: process.env.SHORT_BASE, MAIL: {
     // File đính kèm giữ dạng chữ để xem được ở /__mails.
     send: async (m) => void mails.push({...m, attachments: m.attachments?.map((a) => ({...a, content: typeof a.content === 'string' ? a.content : new TextDecoder().decode(a.content)})), at: Date.now()}),
   }};
@@ -72,6 +92,7 @@ createServer(async (req, res) => {
     return res.writeHead(200, {'content-type': 'application/json'}).end(JSON.stringify(ai));
   }
   if (req.url === '/__mails') return res.writeHead(200, {'content-type': 'application/json'}).end(JSON.stringify(mails));
+  if (req.url === '/__r2') return res.writeHead(200, {'content-type': 'application/json'}).end(JSON.stringify({keys: [...r2.keys()].sort(), bytes: [...r2.values()].reduce((a, b) => a + b.byteLength, 0)}));
   if (req.url.startsWith('/__cron')) {
     const c = new URL(request.url).searchParams.get('c');
     const jobs = [];

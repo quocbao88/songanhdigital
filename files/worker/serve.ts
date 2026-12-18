@@ -1,13 +1,13 @@
-/** Phát file từ các mảnh trong KV: có Range (xem video, tải tiếp), nạp từng mảnh một nên không giữ cả file trong bộ nhớ. */
+/** Phát file từ các mảnh trong R2: có Range (xem video, tải tiếp), nạp từng mảnh một nên không giữ cả file trong bộ nhớ. */
 import {HttpError} from '../../admin/worker/http';
 import {canInline, contentDisposition, mimeOf} from './names';
 
-/** Mỗi mảnh 10 MB: vừa dưới giới hạn body 100 MB, vừa ít lần ghi KV (gói Free chỉ có 1.000 lần ghi mỗi ngày). */
+/** Mỗi mảnh 10 MB: vừa dưới giới hạn body 100 MB của Worker và giữ RAM thấp khi tải lên/phát. */
 export const CHUNK = 10 * 1024 * 1024;
-export const MAX_FILE = 100 * 1024 * 1024;
-/** Gói Free của KV có 1 GB; chừa phần dư cho sai số. */
-export const MAX_TOTAL = 900 * 1024 * 1024;
-export const MAX_FILES = 300;
+export const MAX_FILE = 200 * 1024 * 1024;
+/** Gói Free của R2 có 10 GB (Standard Storage); chừa 1 GB dự phòng. */
+export const MAX_TOTAL = 9 * 1024 * 1024 * 1024;
+export const MAX_FILES = 1000;
 
 export const chunkKey = (id: string, n: number) => `f/${id}/${n}`;
 export const chunkCount = (size: number) => Math.ceil(size / CHUNK);
@@ -35,7 +35,14 @@ function parseRange(h: string | null, size: number): {start: number; end: number
   return {start, end};
 }
 
-export async function fileResponse(req: Request, env: {BLOBS: KVNamespace}, f: Blobbed, download: boolean): Promise<Response> {
+async function readChunk(bucket: R2Bucket, id: string, size: number, i: number): Promise<ArrayBuffer | null> {
+  const obj = await bucket.get(chunkKey(id, i));
+  if (!obj) return null;
+  const buf = await obj.arrayBuffer();
+  return buf.byteLength === chunkLen(size, i) ? buf : null;
+}
+
+export async function fileResponse(req: Request, env: {BLOBS: R2Bucket}, f: Blobbed, download: boolean): Promise<Response> {
   const range = parseRange(req.headers.get('Range'), f.size);
   const base: Record<string, string> = {
     'Content-Type': mimeOf(f.name),
@@ -55,17 +62,17 @@ export async function fileResponse(req: Request, env: {BLOBS: KVNamespace}, f: B
 
   const first = Math.floor(start / CHUNK);
   const last = Math.floor(end / CHUNK);
-  // KV nhất quán muộn: file vừa tải lên có thể chưa thấy ở mọi vùng. Kiểm mảnh đầu trước khi gửi tiêu đề để trả lỗi rõ ràng.
-  const firstBuf = await env.BLOBS.get(chunkKey(f.id, first), 'arrayBuffer');
-  if (!firstBuf || firstBuf.byteLength !== chunkLen(f.size, first)) throw new HttpError(503, 'File đang được đồng bộ, thử lại sau ít phút');
+  // Kiểm mảnh đầu trước khi gửi tiêu đề để trả lỗi rõ ràng nếu thiếu dữ liệu.
+  const firstBuf = await readChunk(env.BLOBS, f.id, f.size, first);
+  if (!firstBuf) throw new HttpError(503, 'Không đọc được dữ liệu file, thử lại sau ít phút');
 
   let i = first;
   let pre: ArrayBuffer | null = firstBuf;
   const stream = new ReadableStream<Uint8Array>({
     async pull(ctrl) {
-      const buf = pre ?? (await env.BLOBS.get(chunkKey(f.id, i), 'arrayBuffer'));
+      const buf = pre ?? (await readChunk(env.BLOBS, f.id, f.size, i));
       pre = null;
-      if (!buf || buf.byteLength !== chunkLen(f.size, i)) return ctrl.error(new Error('thiếu mảnh'));
+      if (!buf) return ctrl.error(new Error('thiếu mảnh'));
       const from = i === first ? start - i * CHUNK : 0;
       const to = i === last ? end - i * CHUNK + 1 : buf.byteLength;
       ctrl.enqueue(new Uint8Array(buf, from, to - from));

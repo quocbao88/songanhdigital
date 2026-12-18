@@ -33,6 +33,11 @@ crons = ["30 23 * * *", "0 13 * * SUN"]
 [ai]
 binding = "AI"
 
+# R2 (gói Free: 10 GB Standard Storage, chung tài khoản với Kho file): lưu mảnh file đính kèm và bản sao lưu tuần.
+[[r2_buckets]]
+binding = "BLOBS"
+bucket_name = "songanh-admin"
+
 [vars]
 APP_URL = "https://admin.songanhdigital.io.vn"
 MAIL_FROM = "ban-tin@songanhdigital.io.vn"

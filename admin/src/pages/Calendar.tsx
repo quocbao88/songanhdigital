@@ -2,7 +2,8 @@ import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
 import {api, daysBetween, errText, fmtDay, isAdult, today, type User} from '../api';
 import {SPACES, spaceLabel, useMembers, type Scope} from '../shared';
 import {Icon} from '../icons';
-import {lunarFeast, lunarLong, lunarShort, lunarYearly, toLunar} from '../lunar';
+import {lunarFeast, lunarLong, lunarShort, lunarYearly, toLunar, vnHolidays, type VnHoliday} from '../lunar';
+import {Sheet} from '../ui';
 
 type Ev = {
   id: number;
@@ -65,6 +66,8 @@ const endTime = (time: string, dur: number) => {
   const t = (h * 60 + m + dur) % 1440;
   return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`;
 };
+
+const sameTitle = (a: string, b: string) => a.trim().normalize('NFC').toLowerCase() === b.trim().normalize('NFC').toLowerCase();
 
 /** Các ngày sự kiện xảy ra trong [from, to]. Giống ứng dụng lịch: ngày 31 không có trong tháng thì tháng đó bỏ qua. */
 function occurrences(e: Ev, from: string, to: string): string[] {
@@ -223,6 +226,218 @@ function EventForm({form, set, onSave, onCancel, onDelete, me}: {form: Form; set
   );
 }
 
+function HolidaySheet({
+  open,
+  onClose,
+  defaultYear,
+  events,
+  onImported,
+}: {
+  open: boolean;
+  onClose: () => void;
+  defaultYear: number;
+  events: Ev[];
+  onImported: () => Promise<void>;
+}) {
+  const [year, setYear] = useState(defaultYear);
+  const [q, setQ] = useState('');
+  const [kind, setKind] = useState<'all' | 'off' | 'lunar' | 'solar'>('all');
+  const [space, setSpace] = useState<Scope>('family');
+  const [alarm, setAlarm] = useState('-420');
+  const [repeat, setRepeat] = useState(true);
+  const [picked, setPicked] = useState<Set<string>>(() => new Set());
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    if (open) {
+      setYear(defaultYear);
+      setPicked(new Set());
+      setErr('');
+    }
+  }, [open, defaultYear]);
+
+  const list = useMemo(() => {
+    const kw = q.trim().normalize('NFC').toLowerCase();
+    return vnHolidays(year).filter((h) => {
+      if (kind === 'off' && h.tag !== 'Nghỉ lễ') return false;
+      if (kind === 'lunar' && h.calendar !== 'lunar') return false;
+      if (kind === 'solar' && h.calendar !== 'solar') return false;
+      if (!kw) return true;
+      const dmy = h.date.split('-').reverse().join('/');
+      return h.name.normalize('NFC').toLowerCase().includes(kw) || dmy.includes(kw) || h.lunarLabel.toLowerCase().includes(kw) || h.tag.toLowerCase().includes(kw);
+    });
+  }, [year, q, kind]);
+
+  // Đã có: cùng tên và đang tự lặp, hoặc đúng ngày đó (bản không lặp của năm khác không tính).
+  const isExisting = (h: VnHoliday) => events.some((e) => sameTitle(e.title, h.name) && (e.repeat !== '' || e.date === h.date));
+  // Lấy từ cả năm, không theo ô tìm kiếm hay bộ lọc đang chọn.
+  const targets = vnHolidays(year).filter((h) => picked.has(h.id) && !isExisting(h));
+  const toggle = (id: string) =>
+    setPicked((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+
+  const selectAllNew = (onlyOff = false) => {
+    const n = new Set<string>();
+    for (const h of list) if (!isExisting(h) && (!onlyOff || h.tag === 'Nghỉ lễ')) n.add(h.id);
+    setPicked(n);
+  };
+
+  const runImport = async () => {
+    if (!targets.length) return;
+    setBusy(true);
+    setErr('');
+    try {
+      for (const h of targets) {
+        await api('/events', {
+          body: {
+            title: h.name,
+            date: (repeat && h.start) || h.date,
+            time: null,
+            duration: 0,
+            repeat: repeat ? h.repeat : '',
+            member_id: null,
+            location: '',
+            note: h.calendar === 'lunar' ? `Ngày lễ âm lịch (${h.lunarLabel})` : 'Ngày lễ Việt Nam',
+            alarm: alarm === '' ? null : Number(alarm),
+            space,
+          },
+        });
+      }
+      await onImported();
+      onClose();
+    } catch (e) {
+      // Tải lại để những ngày đã lưu thành "Đã có", bấm lại không tạo trùng.
+      await onImported();
+      setErr(errText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Sheet open={open} onClose={onClose} title="Ngày lễ Việt Nam">
+      <div className="stack">
+        <div className="hol-bar">
+          <input
+            type="search"
+            aria-label="Tìm ngày lễ Việt Nam"
+            placeholder="Tìm tên lễ, ngày (vd: 30/4, Trung thu)…"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+          <select aria-label="Năm" value={year} onChange={(e) => {
+              setYear(Number(e.target.value));
+              setPicked(new Set());
+            }}
+          >
+            {[defaultYear - 1, defaultYear, defaultYear + 1, defaultYear + 2].map((y) => (
+              <option key={y} value={y}>
+                Năm {y}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="seg" role="group" aria-label="Lọc ngày lễ">
+          {(
+            [
+              ['all', 'Tất cả'],
+              ['off', 'Nghỉ lễ'],
+              ['lunar', 'Âm lịch'],
+              ['solar', 'Dương lịch'],
+            ] as const
+          ).map(([k, label]) => (
+            <button type="button" key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="grid2">
+          <label className="field">
+            <span>Không gian</span>
+            <select value={space} onChange={(e) => setSpace(e.target.value as Scope)}>
+              {SPACES.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>Nhắc nhở</span>
+            <select value={alarm} onChange={(e) => setAlarm(e.target.value)}>
+              {DAY_ALARMS.map((a) => (
+                <option key={a.v} value={a.v}>
+                  {a.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="hol-actions">
+          <label className="check">
+            <input type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />
+            <span>Tự lặp hằng năm</span>
+          </label>
+          <div className="row wrap">
+            <button type="button" className="btn btn-plain small" onClick={() => selectAllNew(true)}>
+              Chọn ngày nghỉ lễ
+            </button>
+            <button type="button" className="btn btn-plain small" onClick={() => selectAllNew(false)}>
+              Chọn chưa có
+            </button>
+            {picked.size > 0 && (
+              <button type="button" className="btn btn-plain small" onClick={() => setPicked(new Set())}>
+                Bỏ chọn
+              </button>
+            )}
+          </div>
+        </div>
+        {err && (
+          <p className="error" role="alert">
+            {err}
+          </p>
+        )}
+        <ul className="hol-list">
+          {list.map((h) => {
+            const exists = isExisting(h);
+            return (
+              <li key={h.id} className={exists ? 'is-exists' : undefined}>
+                <label className="hol-row">
+                  <input type="checkbox" checked={!exists && picked.has(h.id)} disabled={exists} onChange={() => toggle(h.id)} />
+                  <span className="hol-main">
+                    <strong>
+                      {h.name}
+                      {h.tag === 'Nghỉ lễ' && <span className="hol-tag">Nghỉ lễ</span>}
+                    </strong>
+                    <span className="muted small-text">
+                      {h.date.split('-').reverse().join('/')} · {h.lunarLabel}
+                    </span>
+                  </span>
+                  {exists && <span className="muted small-text">Đã có</span>}
+                </label>
+              </li>
+            );
+          })}
+          {!list.length && <li className="muted">Không tìm thấy ngày lễ nào.</li>}
+        </ul>
+        <div className="row end">
+          <button type="button" className="btn btn-plain" onClick={onClose} disabled={busy}>
+            Đóng
+          </button>
+          <button type="button" className="btn btn-primary" disabled={!targets.length || busy} onClick={runImport}>
+            {busy ? 'Đang nhập…' : `Nhập ${targets.length || ''} ngày lễ`}
+          </button>
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
 export function Calendar({user}: {user: User}) {
   const adult = isAdult(user);
   const now = today();
@@ -231,6 +446,7 @@ export function Calendar({user}: {user: User}) {
   const [events, setEvents] = useState<Ev[]>([]);
   const [todos, setTodos] = useState<DueTodo[]>([]);
   const [form, setForm] = useState<Form | null>(null);
+  const [holOpen, setHolOpen] = useState(false);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
@@ -271,10 +487,10 @@ export function Calendar({user}: {user: User}) {
       }
     }
     for (const t of todos) if (t.due >= from && t.due <= to) push(t.due, {key: `t${t.id}`, date: t.due, time: null, title: t.text, sub: 'Hạn việc cần làm', kind: 'todo'});
-    // Lễ tết, mùng 1, rằm theo âm lịch: tự tính, không lưu.
+    // Lễ tết, mùng 1, rằm theo âm lịch: tự tính, không lưu. Ngày đã có sự kiện cùng tên (nhập từ "Ngày lễ VN") thì không thêm nữa.
     for (let d = from; d <= to; d = addDays(d, 1)) {
       const f = lunarFeast(d);
-      if (f) push(d, {key: `l${d}`, date: d, time: null, title: f.name, sub: `${lunarShort(toLunar(d))} âm lịch`, kind: 'lunar'});
+      if (f && !map.get(d)?.some((it) => it.ev && sameTitle(it.title, f.name))) push(d, {key: `l${d}`, date: d, time: null, title: f.name, sub: `${lunarShort(toLunar(d))} âm lịch`, kind: 'lunar'});
     }
     for (const list of map.values()) list.sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''));
     return map;
@@ -381,11 +597,17 @@ export function Calendar({user}: {user: User}) {
       <div className="section-head">
         <h1 className="page-title">Lịch gia đình</h1>
         {adult && !form && (
-          <button className="btn btn-primary" onClick={() => setForm(blank(day))}>
-            + Sự kiện
-          </button>
+          <div className="cal-head-actions">
+            <button className="btn btn-secondary" onClick={() => setHolOpen(true)}>
+              Ngày lễ VN
+            </button>
+            <button className="btn btn-primary" onClick={() => setForm(blank(day))}>
+              + Sự kiện
+            </button>
+          </div>
         )}
       </div>
+      <HolidaySheet open={holOpen} onClose={() => setHolOpen(false)} defaultYear={Number(month.slice(0, 4))} events={events} onImported={load} />
       {error && (
         <p className="error" role="alert">
           {error}

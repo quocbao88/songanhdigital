@@ -3,6 +3,7 @@ import {lunarLong, lunarShort, toLunar} from '../lunar';
 import {SpaceSwitch, useSpace} from '../shared';
 import {Glance} from './Glance';
 import {GoldCard} from './Gold';
+import {Market} from './Market';
 import {Notes} from './Notes';
 import {Shop} from './Shop';
 import {Today} from './Today';
@@ -68,6 +69,7 @@ export function Home({user}: {user: User}) {
         <SpaceSwitch space={space} onChange={setSpace} />
       </Hello>
       <Glance />
+      <Market compact />
       <div className="home-grid">
         <div className="home-col">
           <Today />

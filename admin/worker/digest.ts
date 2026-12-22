@@ -51,6 +51,9 @@ const eventLines = (evs: Ev[], d: string): Line[] =>
       sub: [e.member_name, e.location].filter(Boolean).join(' · '),
     }));
 
+/** Bỏ sự kiện cả ngày chỉ nhắc lại đúng ngày lễ âm lịch mà mục "Âm lịch" đã báo. */
+const notFeast = (feast: {name: string} | null) => (l: Line) => !(l.title === feast?.name && !l.time && !l.sub);
+
 const DIGITS: Record<string, number> = {VND: 0, EUR: 2, USD: 2};
 export const fmtMoney = (minor: number, cur: string) => {
   const d = DIGITS[cur] ?? 0;
@@ -110,8 +113,8 @@ export async function buildDaily(env: Env, u: User, today = todayVN()) {
     weekday: weekday(today),
     /** Âm lịch: "8/11", tên đầy đủ, lễ tết / mùng 1 / rằm hôm nay và ngày mai. */
     lunar: {short: lunarShort(toLunar(today)), long: lunarLong(toLunar(today)), today: feastToday?.name ?? null, tomorrow: tomorrow > today ? (feastTomorrow?.name ?? null) : null},
-    events: eventLines(evs, today),
-    tomorrow: eventLines(evs, tomorrow),
+    events: eventLines(evs, today).filter(notFeast(feastToday)),
+    tomorrow: eventLines(evs, tomorrow).filter(notFeast(feastTomorrow)),
     overdue: todos.filter((t) => t.due < today).map(todo),
     dueToday: todos.filter((t) => t.due === today).map(todo),
     shop: shop.results.map((s) => s.text),

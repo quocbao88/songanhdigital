@@ -44,6 +44,8 @@ const blank = (): Form => ({
   monthly: false,
 });
 const MAX_RECEIPTS = 4;
+const PAGE_SIZE = 10;
+const norm = (s: string) => s.normalize('NFC').toLowerCase();
 
 export function Money() {
   const [month, setMonth] = useState(thisMonth);
@@ -59,6 +61,10 @@ export function Money() {
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
   const [sheet, setSheet] = useState(false);
+  const [kindFilter, setKindFilter] = useState<'all' | 'out' | 'in'>('all');
+  const [catFilter, setCatFilter] = useState('');
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
   const [tab, setTab] = useState<'book' | 'report' | 'gold' | 'market'>(() => {
     const t = sessionStorage.getItem('moneyTab');
     return t === 'report' || t === 'gold' || t === 'market' ? t : 'book';
@@ -77,6 +83,9 @@ export function Money() {
   useEffect(() => {
     if (tab === 'book') load();
   }, [load, tab]);
+  useEffect(() => {
+    setPage(1);
+  }, [month, kindFilter, catFilter, query]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -219,6 +228,33 @@ export function Money() {
     return [...m.entries()];
   }, [summary]);
 
+  const catOptions = useMemo(() => {
+    const s = new Set<string>();
+    for (const t of items) if (kindFilter === 'all' || t.kind === kindFilter) s.add(t.category);
+    return [...s];
+  }, [items, kindFilter]);
+
+  const filteredItems = useMemo(() => {
+    const q = norm(query.trim());
+    return items.filter((t) => {
+      if (kindFilter !== 'all' && t.kind !== kindFilter) return false;
+      if (catFilter && t.category !== catFilter) return false;
+      if (!q) return true;
+      const dmy = t.date.split('-').reverse().join('/');
+      return norm(t.category).includes(q) || norm(t.note).includes(q) || norm(t.by_name ?? '').includes(q) || dmy.includes(q);
+    });
+  }, [items, kindFilter, catFilter, query]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedItems = useMemo(() => filteredItems.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE), [filteredItems, safePage]);
+  const hasFilter = kindFilter !== 'all' || catFilter !== '' || query.trim() !== '';
+  const clearFilters = () => {
+    setKindFilter('all');
+    setCatFilter('');
+    setQuery('');
+  };
+
   const cats = form.kind === 'out' ? CATS_OUT : CATS_IN;
   const receipts = form.id ? photos.filter((p) => p.tx_id === form.id) : [];
   const receiptCount = form.id ? receipts.length : pending.length;
@@ -318,31 +354,101 @@ export function Money() {
 
           {items.length > 0 && (
             <section className="card">
-              <h2>Các khoản trong tháng</h2>
-              <ul className="tx-list">
-                {items.map((t) => (
-                  <li key={t.id}>
-                    <button className="tx-open" onClick={() => edit(t)} aria-label={`Sửa ${t.category} ngày ${t.date}`}>
-                      <span className="tx-main">
-                        <strong>{t.category}</strong>
-                        <span className="muted">
-                          {t.date.split('-').reverse().join('/')}
-                          {t.note ? ` · ${t.note}` : ''}
-                          {t.by_name ? ` · ${t.by_name}` : ''}
-                          {photoCount(t.id) > 0 && <span aria-label={`${photoCount(t.id)} ảnh hóa đơn`}> · <Icon name="receipt" size={14} className="inline-ico" />{photoCount(t.id) > 1 ? photoCount(t.id) : ''}</span>}
+              <div className="section-head">
+                <h2>Các khoản trong tháng</h2>
+                <span className="muted small-text">
+                  {hasFilter ? `${filteredItems.length} / ${items.length} khoản` : `${items.length} khoản`}
+                </span>
+              </div>
+              <div className="tx-filters">
+                <div className="seg" role="group" aria-label="Lọc theo loại">
+                  {(
+                    [
+                      ['all', 'Tất cả'],
+                      ['out', 'Chi'],
+                      ['in', 'Thu'],
+                    ] as const
+                  ).map(([k, label]) => (
+                    <button
+                      type="button"
+                      key={k}
+                      aria-pressed={kindFilter === k}
+                      onClick={() => {
+                        setKindFilter(k);
+                        if (k !== 'all' && catFilter && !items.some((t) => t.kind === k && t.category === catFilter)) setCatFilter('');
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <select aria-label="Lọc theo danh mục" value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
+                  <option value="">Tất cả danh mục</option>
+                  {catOptions.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="search"
+                  aria-label="Tìm khoản thu chi"
+                  placeholder="Tìm ghi chú, ngày, người ghi…"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                {hasFilter && (
+                  <button type="button" className="btn btn-secondary small" onClick={clearFilters}>
+                    Xóa lọc
+                  </button>
+                )}
+              </div>
+              {pagedItems.length === 0 ? (
+                <p className="muted tx-empty">Không có khoản nào khớp bộ lọc.</p>
+              ) : (
+                <ul className="tx-list">
+                  {pagedItems.map((t) => (
+                    <li key={t.id}>
+                      <button className="tx-open" onClick={() => edit(t)} aria-label={`Sửa ${t.category} ngày ${t.date}`}>
+                        <span className="tx-main">
+                          <strong>{t.category}</strong>
+                          <span className="muted">
+                            {t.date.split('-').reverse().join('/')}
+                            {t.note ? ` · ${t.note}` : ''}
+                            {t.by_name ? ` · ${t.by_name}` : ''}
+                            {photoCount(t.id) > 0 && <span aria-label={`${photoCount(t.id)} ảnh hóa đơn`}> · <Icon name="receipt" size={14} className="inline-ico" />{photoCount(t.id) > 1 ? photoCount(t.id) : ''}</span>}
+                          </span>
                         </span>
-                      </span>
-                      <span className={`num ${t.kind === 'in' ? 'pos' : ''}`}>
-                        {t.kind === 'in' ? '+' : '−'}
-                        {money(t.amount, t.currency)}
-                      </span>
+                        <span className={`num ${t.kind === 'in' ? 'pos' : ''}`}>
+                          {t.kind === 'in' ? '+' : '−'}
+                          {money(t.amount, t.currency)}
+                        </span>
+                      </button>
+                      <button className="icon-btn" aria-label={`Xóa ${t.category} ngày ${t.date}`} onClick={() => remove(t)}>
+                        <Icon name="trash" size={20} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {totalPages > 1 && (
+                <nav className="tx-pager" aria-label="Phân trang khoản thu chi">
+                  <span className="muted small-text">
+                    {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filteredItems.length)} / {filteredItems.length}
+                  </span>
+                  <div className="tx-pager-btns">
+                    <button type="button" className="btn btn-secondary small" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>
+                      ‹ Trước
                     </button>
-                    <button className="icon-btn" aria-label={`Xóa ${t.category} ngày ${t.date}`} onClick={() => remove(t)}>
-                      <Icon name="trash" size={20} />
+                    <span className="small-text">
+                      Trang {safePage}/{totalPages}
+                    </span>
+                    <button type="button" className="btn btn-secondary small" disabled={safePage >= totalPages} onClick={() => setPage(safePage + 1)}>
+                      Sau ›
                     </button>
-                  </li>
-                ))}
-              </ul>
+                  </div>
+                </nav>
+              )}
             </section>
           )}
 

@@ -117,13 +117,21 @@ function VnBoard() {
   );
 }
 
-export function Market() {
+export function Market({compact = false}: {compact?: boolean}) {
   const theme = useMode();
+  const [showChart, setShowChart] = useState(!compact);
   // Đổi sáng/tối thì tạo lại iframe (key) vì widget chỉ đọc màu lúc tải.
   return (
     <div className="market">
       <section className="card" aria-labelledby="mk-quotes-h" key={`q-${theme}`}>
-        <h2 id="mk-quotes-h">Bảng giá</h2>
+        <div className="section-head">
+          <h2 id="mk-quotes-h">Thị trường</h2>
+          {compact && (
+            <button type="button" className="btn btn-secondary small" aria-expanded={showChart} onClick={() => setShowChart((v) => !v)}>
+              {showChart ? 'Ẩn biểu đồ' : 'Xem biểu đồ'}
+            </button>
+          )}
+        </div>
         {/* Mỗi mã một widget nhỏ (giá, % và biểu đồ trong ngày): bảng market-quotes bị cắt cột trên điện thoại. */}
         <div className="tv-grid">
           {SYMBOLS.map(([s, n]) => (
@@ -132,23 +140,25 @@ export function Market() {
         </div>
       </section>
       <VnBoard />
-      <section className="card" aria-labelledby="mk-chart-h" key={`c-${theme}`}>
-        <h2 id="mk-chart-h">Biểu đồ</h2>
-        <Widget
-          widget="symbol-overview"
-          title="Biểu đồ giá"
-          height={420}
-          cfg={{
-            colorTheme: theme,
-            isTransparent: true,
-            chartType: 'area',
-            chartOnly: false,
-            showVolume: false,
-            autosize: false,
-            symbols: SYMBOLS.map(([s, n]) => [n, `${s}|1D`]),
-          }}
-        />
-      </section>
+      {showChart && (
+        <section className="card" aria-labelledby="mk-chart-h" key={`c-${theme}`}>
+          <h2 id="mk-chart-h">Biểu đồ</h2>
+          <Widget
+            widget="symbol-overview"
+            title="Biểu đồ giá"
+            height={420}
+            cfg={{
+              colorTheme: theme,
+              isTransparent: true,
+              chartType: 'area',
+              chartOnly: false,
+              showVolume: false,
+              autosize: false,
+              symbols: SYMBOLS.map(([s, n]) => [n, `${s}|1D`]),
+            }}
+          />
+        </section>
+      )}
       <p className="muted small-text">
         Giá và biểu đồ vàng, tỷ giá, Bitcoin do{' '}
         <a href="https://vn.tradingview.com/" target="_blank" rel="noreferrer noopener">

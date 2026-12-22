@@ -206,6 +206,93 @@ const FEASTS: Record<string, string> = {
 };
 
 const nextDay = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+const prevDay = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+
+export type VnHoliday = {
+  id: string;
+  name: string;
+  date: string;
+  /** Ngày gốc phải lưu khi sự kiện tự lặp, nếu khác date. */
+  start?: string;
+  calendar: 'solar' | 'lunar';
+  lunarLabel: string;
+  repeat: 'yearly' | 'lunar';
+  tag: 'Nghỉ lễ' | 'Truyền thống' | 'Kỷ niệm';
+};
+
+const SOLAR_HOLIDAYS: readonly {mmdd: string; name: string; tag: VnHoliday['tag']}[] = [
+  {mmdd: '01-01', name: 'Tết Dương lịch', tag: 'Nghỉ lễ'},
+  {mmdd: '02-14', name: 'Lễ Tình nhân (Valentine)', tag: 'Kỷ niệm'},
+  {mmdd: '02-27', name: 'Ngày Thầy thuốc Việt Nam', tag: 'Kỷ niệm'},
+  {mmdd: '03-08', name: 'Ngày Quốc tế Phụ nữ', tag: 'Kỷ niệm'},
+  {mmdd: '03-26', name: 'Ngày thành lập Đoàn TNCS HCM', tag: 'Kỷ niệm'},
+  {mmdd: '04-30', name: 'Ngày Giải phóng miền Nam', tag: 'Nghỉ lễ'},
+  {mmdd: '05-01', name: 'Ngày Quốc tế Lao động', tag: 'Nghỉ lễ'},
+  {mmdd: '06-01', name: 'Ngày Quốc tế Thiếu nhi', tag: 'Kỷ niệm'},
+  {mmdd: '06-28', name: 'Ngày Gia đình Việt Nam', tag: 'Kỷ niệm'},
+  {mmdd: '07-27', name: 'Ngày Thương binh - Liệt sĩ', tag: 'Kỷ niệm'},
+  {mmdd: '08-19', name: 'Ngày Cách mạng tháng Tám', tag: 'Kỷ niệm'},
+  {mmdd: '09-02', name: 'Ngày Quốc khánh', tag: 'Nghỉ lễ'},
+  {mmdd: '10-10', name: 'Ngày Giải phóng Thủ đô', tag: 'Kỷ niệm'},
+  {mmdd: '10-13', name: 'Ngày Doanh nhân Việt Nam', tag: 'Kỷ niệm'},
+  {mmdd: '10-20', name: 'Ngày Phụ nữ Việt Nam', tag: 'Kỷ niệm'},
+  {mmdd: '11-20', name: 'Ngày Nhà giáo Việt Nam', tag: 'Kỷ niệm'},
+  {mmdd: '12-22', name: 'Ngày thành lập QĐND Việt Nam', tag: 'Kỷ niệm'},
+  {mmdd: '12-24', name: 'Đêm Giáng sinh', tag: 'Kỷ niệm'},
+  {mmdd: '12-25', name: 'Lễ Giáng sinh', tag: 'Kỷ niệm'},
+];
+
+const LUNAR_HOLIDAY_OFF: ReadonlySet<string> = new Set(['1-1', '1-2', '1-3', '3-10']);
+
+/** Danh sách ngày lễ Việt Nam (cả dương lịch và âm lịch) quy đổi ra ngày dương trong năm `year`. */
+export function vnHolidays(year: number): VnHoliday[] {
+  const out: VnHoliday[] = SOLAR_HOLIDAYS.map((h) => ({
+    id: `s-${h.mmdd}`,
+    name: h.name,
+    date: `${year}-${h.mmdd}`,
+    calendar: 'solar',
+    lunarLabel: `${lunarShort(toLunar(`${year}-${h.mmdd}`))} âm lịch`,
+    repeat: 'yearly',
+    tag: h.tag,
+  }));
+  const yStr = String(year);
+  for (const ly of [year - 1, year]) {
+    const tet = lunarToSolar(1, 1, ly);
+    if (tet) {
+      const eve = prevDay(tet);
+      if (eve.startsWith(yStr)) {
+        // Tháng Chạp có năm 29, có năm 30 ngày: lặp từ một ngày 30 thì năm nào cũng rơi vào ngày cuối (tháng thiếu tự lấy 29).
+        let y = toLunar(eve).year;
+        while (toLunar(lunarToSolar(30, 12, y)!).day !== 30) y--;
+        out.push({
+          id: `l-eve-${eve}`,
+          name: 'Giao thừa (Tất niên)',
+          date: eve,
+          start: lunarToSolar(30, 12, y)!,
+          calendar: 'lunar',
+          lunarLabel: `${lunarShort(toLunar(eve))} âm lịch`,
+          repeat: 'lunar',
+          tag: 'Truyền thống',
+        });
+      }
+    }
+    for (const [md, name] of Object.entries(FEASTS)) {
+      const [m, d] = md.split('-').map(Number);
+      const date = lunarToSolar(d, m, ly);
+      if (!date || !date.startsWith(yStr)) continue;
+      out.push({
+        id: `l-${md}-${date}`,
+        name,
+        date,
+        calendar: 'lunar',
+        lunarLabel: `${d}/${m} âm lịch`,
+        repeat: 'lunar',
+        tag: LUNAR_HOLIDAY_OFF.has(md) ? 'Nghỉ lễ' : 'Truyền thống',
+      });
+    }
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
 
 /**
  * Tên ngày đặc biệt theo âm lịch: lễ tết, giao thừa, mùng 1, rằm. Ngày thường thì null.

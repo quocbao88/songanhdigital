@@ -1737,7 +1737,7 @@ textarea:focus {
 }
 .g-days li {
   display: grid;
-  grid-template-columns: 96px 28px minmax(0, 1fr) auto 64px;
+  grid-template-columns: 128px 28px minmax(0, 1fr) auto 64px;
   white-space: nowrap;
   align-items: center;
   gap: 8px;
@@ -1794,7 +1794,7 @@ textarea:focus {
   }
   /* Điện thoại: bỏ chữ mô tả (đã có biểu tượng), giữ khả năng mưa. */
   .g-days li {
-    grid-template-columns: minmax(0, 1fr) 24px auto 52px;
+    grid-template-columns: minmax(0, 1fr) 24px auto 64px;
   }
   .g-days li > :nth-child(3) {
     display: none;

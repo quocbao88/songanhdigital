@@ -76,7 +76,7 @@ const when = (sec: number) => {
   return t.slice(0, 10) === today ? t.slice(11, 16) : `${t.slice(11, 16)} ${t.slice(8, 10)}/${t.slice(5, 7)}`;
 };
 const DAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-const dayName = (d: string, i: number) => (i === 0 ? 'Hôm nay' : i === 1 ? 'Ngày mai' : DAYS[new Date(`${d}T00:00:00Z`).getUTCDay()]);
+const dayName = (d: string, i: number) => (i === 0 ? 'Hôm nay' : i === 1 ? 'Ngày mai' : `${DAYS[new Date(`${d}T00:00:00Z`).getUTCDay()]} ${d.slice(8, 10)}/${d.slice(5, 7)}`);
 
 /** Tăng/giảm so với giá chốt hôm qua. */
 function Delta({cur, prev, fmt}: {cur?: number | null; prev?: number; fmt: (d: number) => string}) {

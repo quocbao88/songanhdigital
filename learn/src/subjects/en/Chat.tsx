@@ -31,6 +31,8 @@ export function Chat({module, record}: ViewProps) {
   const [tap, setTap] = useState(hearMode() === null);
   const [note, setNote] = useState('');
   const [aiMia, setAiMia] = useState(false);
+  // Cô chưa nghe được câu nào: hiện thêm câu mẫu để chạm, bé ngại nói không bị kẹt.
+  const [quiet, setQuiet] = useState(false);
   const alive = useRef(true);
   const tries = useRef(0);
   useEffect(() => {
@@ -48,6 +50,7 @@ export function Chat({module, record}: ViewProps) {
     tries.current = 0;
     setHeard('');
     setAiMia(false);
+    setQuiet(false);
     setStage('ask');
     setBubble(qs[k].ask);
     await say(qs[k].ask);
@@ -112,6 +115,7 @@ export function Chat({module, record}: ViewProps) {
       return;
     }
     if (!r.texts.length) {
+      setQuiet(true);
       setBubble('Can you say that again?');
       setStage('ask');
       await say('Can you say that again?');
@@ -211,7 +215,7 @@ export function Chat({module, record}: ViewProps) {
             </button>
           </>
         )}
-        {stage === 'listen' && tap && (
+        {stage === 'listen' && (tap || quiet) && (
           <>
             <p className="muted">Con chạm một câu rồi đọc to lên nhé:</p>
             <div className="chat-says">

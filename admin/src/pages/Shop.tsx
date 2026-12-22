@@ -25,6 +25,7 @@ export function Shop({user}: {user: User}) {
   const [often, setOften] = useState<Often[]>([]);
   const [text, setText] = useState('');
   const [pay, setPay] = useState<string | null>(null);
+  const [paying, setPaying] = useState(false);
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
   const dict = useDictation(45_000);
@@ -69,11 +70,12 @@ export function Shop({user}: {user: User}) {
     // Nhận cả "235.000", "235k", "235" (hiểu là nghìn đồng).
     const amount = parseMoneySpeech(pay ?? '', today())[0]?.amount ?? parseAmount(pay ?? '', 'VND');
     if (!amount) return setError('Số tiền không hợp lệ');
+    setPaying(true);
     run(async () => {
       await api('/shop/checkout', {body: {ids: unpaid.map((b) => b.id), amount}});
       setPay(null);
       setNote(`Đã ghi ${money(amount, 'VND')} vào Thu chi (Ăn uống).`);
-    });
+    }).finally(() => setPaying(false));
   };
 
   return (
@@ -162,7 +164,7 @@ export function Shop({user}: {user: User}) {
               <button type="button" className="btn btn-plain" onClick={() => setPay(null)}>
                 Hủy
               </button>
-              <button className="btn btn-primary">Ghi chi</button>
+              <button className="btn btn-primary" disabled={paying}>Ghi chi</button>
             </form>
           )}
         </details>

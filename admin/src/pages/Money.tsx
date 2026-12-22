@@ -92,6 +92,8 @@ export function Money() {
     setError('');
     const amount = parseAmount(form.amount, form.currency);
     if (!amount) return setError('Số tiền không hợp lệ');
+    // Khóa nút Lưu trong lúc gửi, bấm hai lần không thành hai khoản.
+    setBusy('Đang lưu…');
     try {
       const b = {
         date: form.date,
@@ -109,10 +111,15 @@ export function Money() {
         if (form.monthly) setRulesV((v) => v + 1);
         if (pending.length) {
           setBusy('Đang tải ảnh hóa đơn…');
-          for (const p of pending)
-            await uploadFile(p.blob, `hoa-don-${Date.now()}.jpg`, {
-              tx_id: id,
-            });
+          try {
+            for (const p of pending) await uploadFile(p.blob, `hoa-don-${Date.now()}.jpg`, {tx_id: id});
+          } catch (err) {
+            // Khoản đã lưu rồi: chuyển sang sửa khoản đó, bấm Lưu lại không tạo khoản thứ hai.
+            clearPending();
+            setForm((f) => ({...f, id}));
+            await load();
+            return setError(`Đã lưu khoản, nhưng ảnh chưa tải lên đủ (${errText(err)}). Chọn lại ảnh còn thiếu.`);
+          }
           clearPending();
         }
       }
@@ -231,8 +238,10 @@ export function Money() {
   const catOptions = useMemo(() => {
     const s = new Set<string>();
     for (const t of items) if (kindFilter === 'all' || t.kind === kindFilter) s.add(t.category);
+    // Đổi tháng vẫn giữ bộ lọc: danh mục đang lọc phải còn trong ô chọn, kể cả khi tháng này không có.
+    if (catFilter) s.add(catFilter);
     return [...s];
-  }, [items, kindFilter]);
+  }, [items, kindFilter, catFilter]);
 
   const filteredItems = useMemo(() => {
     const q = norm(query.trim());

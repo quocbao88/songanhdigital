@@ -3,7 +3,7 @@ import {HttpError, MONEY_SCOPE, body, int, isAdult, json, needAdult, now, str, t
 
 const DAY = 86_400;
 /** So sánh tên món không phân biệt hoa thường, kể cả chữ có dấu (lower() của SQLite chỉ đổi chữ ASCII). */
-const key = (t: string) => t.normalize('NFC').toLocaleLowerCase('vi').replace(/s+/g, ' ').trim();
+const key = (t: string) => t.normalize('NFC').toLocaleLowerCase('vi').replace(/\s+/g, ' ').trim();
 
 export async function shop(req: Request, env: Env, u: User, parts: string[]) {
   const [, id] = parts;

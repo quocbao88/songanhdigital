@@ -474,8 +474,9 @@ async function users(req: Request, env: Env, me: User, parts: string[]) {
     const b = await body<Record<string, unknown>>(req, 2000);
     if (typeof b.password === 'string') {
       if (b.password.length < 8) throw new HttpError(400, 'Mật khẩu tạm cần ít nhất 8 ký tự');
+      // Đặt lại mật khẩu (ví dụ mất máy) thì link lịch cũ cũng hết hiệu lực.
       await env.DB.batch([
-        env.DB.prepare('UPDATE users SET pass = ?, must_change = 1 WHERE id = ?').bind(await hashPassword(b.password), uid),
+        env.DB.prepare('UPDATE users SET pass = ?, must_change = 1, ics_hash = NULL WHERE id = ?').bind(await hashPassword(b.password), uid),
         env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(uid),
       ]);
     }

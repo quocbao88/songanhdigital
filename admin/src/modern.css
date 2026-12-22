@@ -1093,6 +1093,14 @@ dialog.sheet::backdrop {
   display: block;
   font-weight: 400;
 }
+.vn-table .vn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 6px;
+  font-weight: 400;
+}
 
 /* Lịch âm: ngày âm nhỏ trong ô; mùng 1, rằm màu cam; lễ tết màu đỏ. */
 .cal-day {

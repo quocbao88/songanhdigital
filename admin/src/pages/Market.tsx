@@ -1,6 +1,8 @@
 /**
  * Thị trường: bảng giá và biểu đồ nhúng từ TradingView (widget miễn phí, dữ liệu do TradingView cấp, không tốn request Worker).
  * Mã sàn HOSE (ETF VN30) bị TradingView chặn trong widget, nên lấy giá qua /api/market (Worker: bảng giá VPS, dự phòng DNSE) và hiện bảng như giá vàng.
+ * Biểu đồ của các mã này nhúng từ trang dchart của VNDIRECT, bấm mới tải. Đó không phải widget công bố chính thức nên có thể bị chặn;
+ * link sang tradingview.com (trang đó cấm nhúng) để dự phòng.
  */
 import {useEffect, useState} from 'react';
 import {api} from '../api';
@@ -34,18 +36,17 @@ function useMode() {
 const tvSrc = (widget: string, cfg: Record<string, unknown>) =>
   `https://www.tradingview-widget.com/embed-widget/${widget}/?locale=vi_VN#${encodeURIComponent(JSON.stringify({...cfg, utm_source: location.host, utm_medium: 'widget', utm_campaign: widget, 'page-uri': location.host + '/'}))}`;
 
-function Widget({widget, cfg, title, height}: {widget: string; cfg: Record<string, unknown>; title: string; height: number}) {
+/** Khung nhúng chung. Trang nhúng khác tên miền nên không đọc được phiên đăng nhập. */
+function Frame({src, title, height}: {src: string; title: string; height: number}) {
   return (
     <div className="tv-box" style={{height}}>
-      <iframe
-        title={title}
-        src={tvSrc(widget, {...cfg, width: '100%', height})}
-        loading="lazy"
-        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-        referrerPolicy="no-referrer"
-      />
+      <iframe title={title} src={src} loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerPolicy="no-referrer" />
     </div>
   );
+}
+
+function Widget({widget, cfg, title, height}: {widget: string; cfg: Record<string, unknown>; title: string; height: number}) {
+  return <Frame title={title} height={height} src={tvSrc(widget, {...cfg, width: '100%', height})} />;
 }
 
 type VnStock = {sym: string; name: string; price: number; ref: number | null; live: boolean; ceil: number | null; floor: number | null; date: string | null; source: 'VPS' | 'DNSE'};
@@ -60,7 +61,8 @@ const at = (t: number) => {
 const dmy = (d: string) => d.split('-').reverse().join('/');
 
 /** Bảng giá ETF, cùng kiểu bảng "Giá vàng" ở Sổ vàng. */
-function VnBoard() {
+function VnBoard({theme}: {theme: Mode}) {
+  const [chart, setChart] = useState(''); // mã đang mở biểu đồ
   const [d, setD] = useState<VnData | null>(null);
   const [err, setErr] = useState(false);
   useEffect(() => {
@@ -94,6 +96,14 @@ function VnBoard() {
                     <th scope="row">
                       {s.sym}
                       <span className="muted small-text vn-name">{s.name}</span>
+                      <span className="vn-actions">
+                        <button type="button" className="btn btn-secondary small" aria-expanded={chart === s.sym} onClick={() => setChart((c) => (c === s.sym ? '' : s.sym))}>
+                          {chart === s.sym ? 'Ẩn biểu đồ' : 'Xem biểu đồ'}
+                        </button>
+                        <a className="small-text" href={`https://www.tradingview.com/chart/?symbol=${encodeURIComponent(`HOSE:${s.sym}`)}`} target="_blank" rel="noreferrer noopener" aria-label={`Xem biểu đồ ${s.sym} trên TradingView`}>
+                          TradingView ↗
+                        </a>
+                      </span>
                     </th>
                     <td className="num">{vnd(s.price)}</td>
                     <td className={`num ${ch === null || ch === 0 ? 'muted' : ch > 0 ? 'pos' : 'neg'}`}>
@@ -104,6 +114,12 @@ function VnBoard() {
               })}
             </tbody>
           </table>
+          {chart && (
+            <>
+              <Frame key={`${chart}-${theme}`} title={`Biểu đồ ${chart}`} height={460} src={`https://dchart.vndirect.com.vn/?symbol=${encodeURIComponent(chart)}&theme=${theme}`} />
+              <p className="muted small-text">Biểu đồ của VNDIRECT, có thể mất vài chục giây mới hiện. Không hiện được thì mở bằng link TradingView.</p>
+            </>
+          )}
           <p className="muted small-text">
             {waiting.length > 0 && `${waiting.map((s) => s.sym).join(', ')} chưa có lệnh khớp trong phiên, đang hiện giá tham chiếu (giá đóng cửa phiên trước). `}
             {rows.some((s) => s.date) && `Giá đóng cửa phiên ${rows.filter((s) => s.date).map((s) => dmy(s.date!))[0]}, thay đổi so với phiên trước. `}
@@ -139,7 +155,7 @@ export function Market({compact = false}: {compact?: boolean}) {
           ))}
         </div>
       </section>
-      <VnBoard />
+      <VnBoard theme={theme} />
       {showChart && (
         <section className="card" aria-labelledby="mk-chart-h" key={`c-${theme}`}>
           <h2 id="mk-chart-h">Biểu đồ</h2>

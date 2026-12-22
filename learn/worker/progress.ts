@@ -15,9 +15,11 @@ const subjectOf = (v: unknown): Subject => {
 const GAP_SQL = (box: string) => `(CASE ${box} WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 3 THEN 4 WHEN 4 THEN 8 ELSE 16 END)`;
 
 const KEY = /^(en|vi|math):[^\u0000-\u001f]{1,140}$/;
+/** Câu hỏi lưu để ôn lại; hình SVG trong câu dài nhất khoảng 10.500 ký tự. Giữ bằng MAX_Q ở src/progress.ts. */
+const MAX_Q = 12_000;
 
 type Item = {key?: unknown; ok?: unknown; heard?: unknown; q?: unknown};
-type Post = {subject?: unknown; module?: unknown; title?: unknown; score?: unknown; total?: unknown; items?: unknown};
+type Post = {subject?: unknown; module?: unknown; title?: unknown; score?: unknown; total?: unknown; items?: unknown; at?: unknown; user?: unknown};
 
 export async function progress(req: Request, env: LearnEnv, user: User, parts: string[]): Promise<Response> {
   const m = req.method;
@@ -25,16 +27,19 @@ export async function progress(req: Request, env: LearnEnv, user: User, parts: s
     const since = now() - 120 * 86_400;
     const today = todayVN();
     // Chỉ gửi thẻ đến hạn (để ôn) và thẻ hay sai (cho phụ huynh), kèm số thẻ theo hộp: không gửi cả kho thẻ.
-    const [results, due, weak, boxes, days] = await env.DB.batch([
+    const [results, due, weak, boxes, days, best] = await env.DB.batch([
       env.DB.prepare('SELECT subject, module, score, total, created_at FROM learn_results WHERE user_id = ? ORDER BY created_at DESC LIMIT 400').bind(user.id),
       env.DB.prepare('SELECT key, subject, q, box, due, seen, wrong FROM learn_cards WHERE user_id = ? AND due <= ? AND q IS NOT NULL ORDER BY box, due LIMIT 40').bind(user.id, today),
       env.DB.prepare('SELECT key, subject, q, box, due, seen, wrong FROM learn_cards WHERE user_id = ? AND wrong > 0 ORDER BY wrong * 1.0 / seen DESC, wrong DESC, last_at DESC LIMIT 20').bind(user.id),
       env.DB.prepare('SELECT subject, box, COUNT(*) AS n FROM learn_cards WHERE user_id = ? GROUP BY subject, box').bind(user.id),
       env.DB.prepare("SELECT DISTINCT date(created_at + 25200, 'unixepoch') AS d FROM learn_results WHERE user_id = ? AND created_at > ? ORDER BY d DESC").bind(user.id, since),
+      // Lần làm tốt nhất của từng bài, tính trên toàn bộ lịch sử: sao và bài mở khóa không mất khi quá 400 kết quả.
+      env.DB.prepare('SELECT subject, module, score, total, MAX(score * 1.0 / total) AS r FROM learn_results WHERE user_id = ? GROUP BY subject, module').bind(user.id),
     ]);
     return json({
       today,
       results: results.results,
+      best: best.results,
       due: due.results,
       weak: weak.results,
       boxes: boxes.results,
@@ -44,14 +49,22 @@ export async function progress(req: Request, env: LearnEnv, user: User, parts: s
   }
 
   if (m === 'POST' && !parts[1]) {
-    const b = await body<Post>(req, 200_000);
+    const b = await body<Post>(req, 1_000_000);
+    // Hộp chờ của bé này mà phiên đã là của người khác: không nhận, máy giữ lại chờ đúng bé đăng nhập.
+    if (b.user !== undefined && b.user !== user.id) throw new HttpError(409, 'Kết quả này của tài khoản khác');
     const subject = subjectOf(b.subject);
     const module = str(b.module, 80, 'bài', 1);
     const total = int(b.total, 'tổng số câu', 1, 200);
     const score = int(b.score, 'điểm', 0, total);
     const title = typeof b.title === 'string' ? b.title.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 80) || null : null;
     const items = (Array.isArray(b.items) ? b.items : []).slice(0, 80) as Item[];
-    const t = now();
+    // Giờ làm bài do máy gửi (bài gửi muộn vẫn tính đúng ngày); giờ lệch quá thì lấy giờ máy chủ.
+    const at = Number(b.at);
+    const sentAt = Number.isInteger(at) && at > now() - 30 * 86_400 && at < now() + 3600;
+    const t = sentAt ? at : now();
+    // Gửi lại một bài đã lưu (đóng máy trước khi nhận trả lời): bỏ qua, không ghi hai lần.
+    if (sentAt && (await env.DB.prepare('SELECT 1 FROM learn_results WHERE user_id = ? AND created_at = ? AND subject = ? AND module = ? LIMIT 1').bind(user.id, t, subject, module).first()))
+      return json({ok: true});
     const today = todayVN();
     const stmts: D1PreparedStatement[] = [
       env.DB.prepare('INSERT INTO learn_results (user_id, subject, module, title, score, total, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(user.id, subject, module, title, score, total, t),
@@ -60,7 +73,7 @@ export async function progress(req: Request, env: LearnEnv, user: User, parts: s
       if (typeof it.key !== 'string' || !KEY.test(it.key) || !it.key.startsWith(`${subject}:`)) continue;
       const ok = it.ok === true ? 1 : 0;
       const heard = typeof it.heard === 'string' ? it.heard.slice(0, 200) : null;
-      const q = typeof it.q === 'string' && it.q.length <= 2000 ? it.q : null;
+      const q = typeof it.q === 'string' && it.q.length <= MAX_Q ? it.q : null;
       stmts.push(
         env.DB.prepare('INSERT INTO learn_events (user_id, at, subject, module, key, ok, heard) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(user.id, t, subject, module, it.key, ok, heard),
         env.DB.prepare(

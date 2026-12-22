@@ -33,12 +33,18 @@ export async function buildBackup(env: Env) {
   ).results
     .map((t) => t.name)
     .filter((t) => !SKIP.has(t));
+  // Đọc mọi bảng trong một db.batch (tính là 1 truy vấn): gọi lẻ từng bảng thì vượt trần 50 truy vấn mỗi lượt của gói Free.
+  // Theo rowid: dòng cha trong cùng bảng (tự tham chiếu) thường có id nhỏ hơn.
+  const info = await env.DB.batch<Record<string, unknown>>(
+    names.flatMap((t) => [
+      env.DB.prepare(`PRAGMA foreign_key_list(${ident(t)})`),
+      env.DB.prepare(`PRAGMA table_info(${ident(t)})`),
+      env.DB.prepare(`SELECT * FROM ${ident(t)} ORDER BY rowid`),
+    ]),
+  );
+  const read = (t: string, part: 0 | 1 | 2) => info[names.indexOf(t) * 3 + part].results;
   // Bảng cha trước bảng con (khóa ngoại), để khôi phục từng lệnh một không bị lỗi.
-  const parents = new Map<string, string[]>();
-  for (const t of names) {
-    const fk = (await env.DB.prepare(`PRAGMA foreign_key_list(${ident(t)})`).all<{table: string}>()).results;
-    parents.set(t, [...new Set(fk.map((f) => f.table))].filter((p) => p !== t && names.includes(p)));
-  }
+  const parents = new Map(names.map((t) => [t, [...new Set(read(t, 0).map((f) => String(f.table)))].filter((p) => p !== t && names.includes(p))]));
   const tables: string[] = [];
   const visit = (t: string, path: Set<string>) => {
     if (tables.includes(t) || path.has(t)) return;
@@ -55,10 +61,9 @@ export async function buildBackup(env: Env) {
   ];
   const counts: Record<string, number> = {};
   for (const t of tables) {
-    const cols = (await env.DB.prepare(`PRAGMA table_info(${ident(t)})`).all<{name: string}>()).results.map((c) => c.name);
+    const cols = read(t, 1).map((c) => String(c.name));
     if (!cols.length) continue;
-    // Theo rowid: dòng cha trong cùng bảng (tự tham chiếu) thường có id nhỏ hơn.
-    const rows = (await env.DB.prepare(`SELECT * FROM ${ident(t)} ORDER BY rowid`).all<Record<string, unknown>>()).results;
+    const rows = read(t, 2);
     counts[t] = rows.length;
     if (!rows.length) continue;
     const head = `INSERT OR REPLACE INTO ${ident(t)} (${cols.map(ident).join(', ')}) VALUES `;

@@ -192,7 +192,7 @@ function Parents({p}: {p: Progress}) {
 
 /* ---------- Trang chính ---------- */
 export function Home({user}: {user: User}) {
-  const P = useProgress(true);
+  const P = useProgress(user.id);
   const [subj, setSubjState] = useState<SubjectId>(() => {
     const v = localStorage.getItem(SUBJ_KEY);
     return v === 'en' || v === 'vi' || v === 'math' ? v : 'vi';
@@ -210,9 +210,10 @@ export function Home({user}: {user: User}) {
 
   const best = useMemo(() => {
     const m = new Map<string, number>();
-    for (const r of P.data?.results ?? []) m.set(`${r.subject}:${r.module}`, Math.max(m.get(`${r.subject}:${r.module}`) ?? 0, starsOf(r.score, r.total)));
+    // best: toàn bộ lịch sử từ máy chủ; results: thêm bài vừa làm.
+    for (const r of [...(P.data?.best ?? []), ...(P.data?.results ?? [])]) m.set(`${r.subject}:${r.module}`, Math.max(m.get(`${r.subject}:${r.module}`) ?? 0, starsOf(r.score, r.total)));
     return m;
-  }, [P.data?.results]);
+  }, [P.data?.best, P.data?.results]);
 
   const doneToday = useMemo(() => {
     const set = new Set<string>();

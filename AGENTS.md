@@ -70,6 +70,14 @@ Chỉ dùng trong hạn mức Free 10.000 neuron/ngày. Quy tắc cứng:
 - Mỗi việc là một dòng `todos` thường, ghi "Môn: nội dung" (không thêm cột); danh sách hiện môn thành nhãn. Hạn mặc định là ngày đi học kế tiếp sau ngày ghi trong tin; tin có dòng "Hạn nộp … dd/mm" thì các việc của tin đó lấy ngày này.
 - Cô đổi cách viết làm tách sai thì thêm mẫu vào `admin/scripts/check-homework.mjs`, không chép tên cô, tên lớp, tên trường.
 
+## Đọc chữ từ ảnh chụp màn hình (admin)
+
+- `ImageText` (`admin/src/ocr.tsx`) đọc ảnh bằng Tesseract (`tesseract.js`, Apache-2.0) ngay trên trình duyệt: ảnh không gửi đi đâu, không tốn request Worker hay neuron. Bộ đọc (khoảng 5 MB) chỉ tải khi bấm chọn ảnh, từ chính trang admin, không dùng CDN. Dữ liệu chữ tiếng Việt được `vite.config.ts` chép vào `dist/ocr/`.
+- Ảnh được phóng to và đổi thành chữ đen nền trắng trước khi đọc (`clean`), nhờ vậy nền tối và chữ đỏ mới đọc được.
+- Dùng ở: Dán tin cô giáo (`homework.ts`), Thu chi (ảnh chuyển khoản), Lịch (thông báo, giấy mời), Giấy tờ (chỉ lấy loại và ngày hết hạn), Đi chợ, Ghi chú. Luật lấy dữ liệu ở `admin/src/fromText.ts`, kiểm bằng `scripts/check-fromtext.mjs`.
+- Kết quả chỉ được điền vào ô để người dùng xem rồi mới lưu; không tự lưu. Ảnh chụp nghiêng và chữ viết tay đọc kém.
+- Ảnh thật (tin của cô, ảnh ngân hàng) không commit vào repo; mẫu thử là chữ tự viết.
+
 ## Thị trường (widget TradingView)
 
 - Tab Thu chi › Thị trường (`admin/src/pages/Market.tsx`, chỉ người lớn): 4 ô giá nhỏ (`mini-symbol-overview`) và một biểu đồ có tab (`symbol-overview`). Danh sách mã ở `SYMBOLS` (mã TradingView, ví dụ `OANDA:XAUUSD`, `FX_IDC:EURVND`).
@@ -108,4 +116,4 @@ Hạn mức này tính chung cả tài khoản; cạn thì `/api/*` của admin 
 - Không đăng nhập vào bản chạy thật, không gõ mật khẩu hay token thật. Thông tin đăng nhập thử tạo trong `admin/.local/` (gitignore).
 - Chạy thử trên máy: `cd admin && npm run local` (D1 giả bằng SQLite, có `/__mails`, `/__cron?c=<cron>` và `/__ai` để đổi chế độ AI giả). Trang học: `cd learn && npm run local` (cổng 8789; cần `npm run build` trước, dùng chung file SQLite với admin qua `LOCAL_DB`; `/__ai?mode=ok|wrong|fail|bad&llm=…&say=…` điều khiển Workers AI giả).
 - Chỉ deploy (`wrangler deploy`, `wrangler d1 migrations apply --remote`) khi chủ dự án bảo deploy. Làm xong và kiểm thử trên máy hết các chức năng rồi deploy một lần.
-- Trước khi deploy: `npm run lint` và `npm run build` sạch ở `admin/`, `learn/` và `files/`, `node scripts/check-content.mjs` và `node scripts/check-progress.mjs` ở `learn/`, `node scripts/check-backup.mjs`, `node scripts/check-holidays.mjs` và `node scripts/check-homework.mjs` ở `admin/` đạt, sao lưu D1 (`wrangler d1 export`), rồi áp migration trước khi deploy Worker mới (admin trước, rồi trang học, rồi Kho file).
+- Trước khi deploy: `npm run lint` và `npm run build` sạch ở `admin/`, `learn/` và `files/`, `node scripts/check-content.mjs` và `node scripts/check-progress.mjs` ở `learn/`, `node scripts/check-backup.mjs`, `node scripts/check-holidays.mjs`, `node scripts/check-homework.mjs` và `node scripts/check-fromtext.mjs` ở `admin/` đạt, sao lưu D1 (`wrangler d1 export`), rồi áp migration trước khi deploy Worker mới (admin trước, rồi trang học, rồi Kho file).

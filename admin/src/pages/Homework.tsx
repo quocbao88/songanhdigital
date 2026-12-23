@@ -1,6 +1,7 @@
 import {useState, type FormEvent} from 'react';
 import {api, errText} from '../api';
 import {parseHomework} from '../homework';
+import {ImageText} from '../ocr';
 import {useMembers} from '../shared';
 import {Sheet} from '../ui';
 
@@ -57,6 +58,7 @@ export function PasteHomework({todos, today, onSaved}: {todos: Existing[]; today
             <span>Tin nhắn của cô (dán cả tin, nhiều tin cũng được)</span>
             <textarea rows={5} value={message} onChange={(e) => paste(e.target.value)} autoFocus />
           </label>
+          <ImageText label="Đọc từ ảnh chụp tin" onText={(texts) => paste([message, ...texts].filter(Boolean).join('\n'))} />
           <label className="field">
             <span>Người làm</span>
             <select value={assignee} onChange={(e) => setWho(e.target.value)}>

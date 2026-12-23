@@ -1,5 +1,7 @@
 import {useState, type FormEvent} from 'react';
 import {api, errText} from '../api';
+import {parseBank} from '../fromText';
+import {ImageText} from '../ocr';
 import {CATS_IN, CATS_OUT, CURRENCIES, DIGITS, money, parseAmount, today} from '../moneyData';
 import {parseMoneySpeech, type Kind} from '../moneySpeech';
 import {Listening, MicButton, canDictate, useDictation} from '../voice';
@@ -18,20 +20,18 @@ export function VoiceTx({onSaved}: {onSaved: (dates: string[]) => void}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const understand = (text: string) => {
+  const review = (source: string, drafts: {kind: Kind; amount: number; currency?: string; category: string; date: string; note: string; guessed?: boolean}[]) => {
     setError('');
-    setHeard(text);
-    setRows(
-      parseMoneySpeech(text, today()).map((d) => ({
-        kind: d.kind,
-        amount: amountText(d.amount, d.currency),
-        currency: d.currency,
-        category: d.category,
-        date: d.date,
-        note: d.note,
-        guessed: d.guessed,
-      })),
-    );
+    setHeard(source);
+    setRows(drafts.map(({currency = 'VND', guessed = false, ...d}) => ({...d, amount: amountText(d.amount, currency), currency, guessed})));
+  };
+  const understand = (text: string) => review(text, parseMoneySpeech(text, today()));
+
+  /** Mỗi ảnh chuyển khoản / biến động số dư là một khoản. */
+  const fromImages = (texts: string[]) => {
+    const found = texts.map((t) => parseBank(t, today())).filter((d) => d !== null);
+    if (found.length) review('ảnh chụp màn hình', found);
+    if (found.length < texts.length) setError(`Không thấy số tiền trong ${texts.length - found.length} ảnh.`);
   };
 
   const submitTyped = (e: FormEvent) => {
@@ -87,6 +87,7 @@ export function VoiceTx({onSaved}: {onSaved: (dates: string[]) => void}) {
           <button className="btn btn-secondary">Hiểu</button>
         </form>
       )}
+      <ImageText label="Đọc từ ảnh chuyển khoản" onText={fromImages} />
       {(dict.error || error) && (
         <p className="error" role="alert">
           {error || dict.error}

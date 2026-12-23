@@ -88,6 +88,22 @@ assert.deepEqual(parseHomework(speaking, '2026-12-22'), [
   {text: 'Tiếng Anh: Hoàn thành Worksheet 4.7 - trang 62 (sách TA tăng cường)', due: '2026-12-11'},
 ]);
 
+// Chữ đọc từ ảnh chụp màn hình: ký tự rác trước đầu dòng, "Đọc" đọc nhầm, dòng ngày dính giờ.
+const shot = `201314/12/2026
+Ai Cô A xin gửi bố mẹ dặn dò ngày hôm nay:
+CA Hoàn thành phiếu ôn tập môn Tiếng Việt
+{Đ bọc và trả lời câu hỏi BÀI ĐỌC 4 trong Phiếu luyện đọc
+Ñg Làm bài tập Tiết 1 - VBT Toán (trang 59 - 61)
+L2] Hạn nộp video: Thứ 6 ngày 18/12.`;
+assert.deepEqual(parseHomework(shot, '2026-12-22'), [
+  {text: 'Tiếng Việt: Hoàn thành phiếu ôn tập môn Tiếng Việt', due: '2026-12-18'},
+  {text: 'Tiếng Việt: Đọc và trả lời câu hỏi BÀI ĐỌC 4 trong Phiếu luyện đọc', due: '2026-12-18'},
+  {text: 'Toán: Làm bài tập Tiết 1 - VBT Toán (trang 59 - 61)', due: '2026-12-18'},
+]);
+assert.deepEqual(parseHomework('—ÚHÐ.”—ú-ø7øõ7—_C_-—D—GÙ9-⁄<⁄ợ77Y\n—mrrr mt:bmrm\' mxmxmorf©f 91: :', '2026-12-22'), []);
+assert.equal(parseHomework('T416/12/2026\n- Đọc bài', '2026-12-22')[0].due, '2026-12-17');
+assert.equal(parseHomework('1510/12/2026\n- Đọc bài', '2026-12-22')[0].due, '2026-12-11');
+
 // Tin ngày 31/12 dán vào đầu năm sau vẫn thuộc năm cũ; tin không có ngày lấy hôm nay.
 assert.equal(parseHomework('Ngày 31/12\n- Đọc bài', '2027-01-02')[0].due, '2027-01-01');
 assert.equal(parseHomework('làm bài tập toán', '2026-12-22')[0].due, '2026-12-23');

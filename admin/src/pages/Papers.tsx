@@ -2,6 +2,8 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {api, errText} from '../api';
 import {IconLabel, Sheet} from '../ui';
+import {parsePaper} from '../fromText';
+import {ImageText} from '../ocr';
 import {Icon} from '../icons';
 
 type Paper = {id: number; kind: string; title: string; expires: string; note: string; created_at: number; by_name: string | null};
@@ -76,6 +78,16 @@ export function Papers() {
     setForm({id: p.id, kind: p.kind, title: p.title, expires: p.expires, note: p.note});
     setError('');
     setOpen(true);
+  };
+
+  /** Điền loại và ngày hết hạn đọc được; người dùng xem lại rồi mới lưu. */
+  const fromImages = (texts: string[]) => {
+    const found = parsePaper(texts.join('\n'));
+    setError(found.expires ? '' : 'Không thấy ngày hết hạn trong ảnh.');
+    setForm((f) => {
+      const kind = found.kind === 'other' ? f.kind : found.kind;
+      return {...f, kind, title: f.title || (found.kind === 'other' ? '' : KIND[kind]), expires: found.expires || f.expires};
+    });
   };
 
   const save = async (e: FormEvent) => {
@@ -153,6 +165,7 @@ export function Papers() {
 
       <Sheet open={open} onClose={() => setOpen(false)} title={form.id ? 'Sửa giấy tờ' : 'Thêm giấy tờ'}>
         <form className="stack" onSubmit={save}>
+          <ImageText label="Đọc từ ảnh giấy tờ" onText={fromImages} />
           <label className="field">
             <span>Loại</span>
             <select value={form.kind} onChange={(e) => setForm({...form, kind: e.target.value})}>

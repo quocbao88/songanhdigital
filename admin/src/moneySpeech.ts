@@ -213,7 +213,7 @@ function guessKind(s: string): Kind | null {
   return best?.kind ?? null;
 }
 
-function guessCategory(s: string, kind: Kind) {
+export function guessCategory(s: string, kind: Kind) {
   let best = {cat: 'Khác', score: 0};
   for (const [cat, words] of Object.entries(kind === 'out' ? OUT_CATS : IN_CATS)) {
     for (const w of words) if (at(s, w) >= 0 && w.length > best.score) best = {cat, score: w.length};

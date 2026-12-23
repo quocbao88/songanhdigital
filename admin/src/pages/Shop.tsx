@@ -2,6 +2,8 @@ import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {api, errText, isAdult, type User} from '../api';
 import {money, parseAmount, today} from '../moneyData';
 import {parseMoneySpeech} from '../moneySpeech';
+import {parseItems} from '../fromText';
+import {ImageText} from '../ocr';
 import {Listening, MicButton, useDictation} from '../voice';
 import {Icon} from '../icons';
 
@@ -106,6 +108,14 @@ export function Shop({user}: {user: User}) {
           {dict.error}
         </p>
       )}
+      {/* Đọc xong thì điền vào ô ở trên để xem lại rồi mới bấm Thêm. */}
+      <ImageText
+        onText={(texts) => {
+          const items = parseItems(texts.join('\n'));
+          setError(items.length ? '' : 'Không thấy món nào trong ảnh.');
+          if (items.length) setText(items.join('; '));
+        }}
+      />
 
       {often.length > 0 && (
         <div className="chips" role="group" aria-label="Mua lại">

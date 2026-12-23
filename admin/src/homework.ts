@@ -22,9 +22,15 @@ const PREPARE = /(?<!\p{L})(?:chuẩn bị|mang theo)(?!\p{L}).*/iu;
 // Lời nhắc chỉ thành việc khi có đồ cần mang ("chuẩn bị tâm thế thoải mái" thì không).
 const SUPPLIES = /(?<!\p{L})(?:đồ|bút|sách|vở|tẩy|thước|màu|giấy|keo|kéo|áo|mũ|giày|bình nước|phiếu)(?!\p{L})/iu;
 const DEADLINE = /^(?:hạn|thời hạn|deadline)(?!\p{L})/iu;
+// Dòng gạch đầu dòng phải có ít nhất hai từ thật (thanh thả tim đọc từ ảnh thành "—mrrr mt:bmrm'…").
+const REAL_WORDS = /(?:(?<!\S)\p{L}{2,}[,.:)]?(?!\S)[\s\S]*?){2}/u;
+// Chữ đọc từ ảnh chụp: biểu tượng ✅ ⏰ thành một hai "từ" rác ("CA", "Ñ", "L2]") trước chữ đầu dòng, "Đọc" thành "bọc".
+const OCR_JUNK = /^(?:\S{1,3}\s+){1,2}(?=(?:Đọc|[bp]ọc|Làm|Hoàn thành|Ôn|Viết|Luyện|Xem lại|Nghe|Lắng nghe|Quay|Tập|Chuẩn bị|Đồ dùng|Hạn|Nhớ)(?!\p{L}))/u;
 // Ngày của tin: "Ngày 22/12", "T4 16/12/2026", "20:13 14/12/2026".
 const MESSAGE_DATE = /(?:ngày|^T[2-7]|^CN|^\d{1,2}:\d{2})\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?/iu;
 const ANY_DATE = /(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?/;
+// Dòng ngày đọc từ ảnh bị dính giờ hoặc thứ: "201314/12/2026", "T416/12/2026", "1510/12/2026" (T đọc thành 1).
+const GLUED_DATE = /^.{0,6}?(\d{2})\/(\d{1,2})\/(\d{4})$/;
 
 const iso = (y: number, m: number, d: number) => new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10);
 
@@ -59,6 +65,8 @@ export function parseHomework(message: string, today: string): HomeTask[] {
       .replace(/@All/gi, '')
       .replace(/^[^\p{L}\p{N}]+/u, '')
       .replace(/^\d{1,2}[.)]\s+/, '')
+      .replace(OCR_JUNK, '')
+      .replace(/^[bp]ọc(?= (?:và|nhiều|bài))/u, 'Đọc')
       .trim();
     if (!line) continue;
     if (DEADLINE.test(line)) {
@@ -67,9 +75,9 @@ export function parseHomework(message: string, today: string): HomeTask[] {
       if (deadline) for (const t of tasks.slice(start)) t.due = deadline;
       continue;
     }
-    let task = BULLET.test(raw) || ACTION.test(line) ? line : '';
+    let task = (BULLET.test(raw) && REAL_WORDS.test(line)) || ACTION.test(line) ? line : '';
     if (!task) {
-      const found = readDate(MESSAGE_DATE.exec(line), today);
+      const found = readDate(MESSAGE_DATE.exec(line) ?? GLUED_DATE.exec(line), today);
       if (found) date = found;
       // Lời mở đầu một tin mới đặt lại môn, hạn; câu có "môn …" thì đổi môn.
       const opening = /dặn dò|xin gửi|thân mến/i.test(line);

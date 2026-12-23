@@ -4,6 +4,8 @@ import {SPACES, spaceLabel, useMembers, type Scope} from '../shared';
 import {Icon} from '../icons';
 import {lunarFeast, lunarLong, lunarShort, lunarYearly, toLunar, vnHolidays, type VnHoliday} from '../lunar';
 import {Sheet} from '../ui';
+import {parseEvent} from '../fromText';
+import {ImageText} from '../ocr';
 
 type Ev = {
   id: number;
@@ -107,6 +109,21 @@ type Form = {
   alarm: string;
 };
 
+/** Điền sự kiện từ chữ đọc trong ảnh thông báo, giấy mời; người dùng xem lại rồi mới lưu. */
+function fillEvent(form: Form, texts: string[]): Form {
+  const found = parseEvent(texts.join('\n'), today());
+  return {
+    ...form,
+    title: found.title || form.title,
+    date: found.date || form.date,
+    allDay: !found.time,
+    time: found.time || form.time,
+    alarm: found.time ? '30' : '-420',
+    location: found.location || form.location,
+    note: found.note,
+  };
+}
+
 function EventForm({form, set, onSave, onCancel, onDelete, me}: {form: Form; set: (f: Form) => void; onSave: () => void; onCancel: () => void; onDelete?: () => void; me: User}) {
   const members = useMembers();
   const alarms = form.allDay ? DAY_ALARMS : TIMED_ALARMS;
@@ -117,6 +134,7 @@ function EventForm({form, set, onSave, onCancel, onDelete, me}: {form: Form; set
   return (
     <form className="card stack" onSubmit={submit}>
       <h2>{form.id ? 'Sửa sự kiện' : 'Sự kiện mới'}</h2>
+      {!form.id && <ImageText label="Đọc từ ảnh thông báo" onText={(texts) => set(fillEvent(form, texts))} />}
       <label className="field">
         <span>Tên sự kiện</span>
         <input value={form.title} onChange={(e) => set({...form, title: e.target.value})} placeholder="Ví dụ: Họp phụ huynh lớp 1A" maxLength={200} required autoFocus />

@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {api, errText, fmtDate} from '../api';
 import {PhotoPick, Thumb, Viewer} from '../photos';
+import {ImageText} from '../ocr';
 import {compressImage, forgetPhoto, uploadFile, type Scope} from '../shared';
 import {Listening, canDictate, tidySpeech, titleFrom, useDictation} from '../voice';
 import {Icon} from '../icons';
@@ -23,9 +24,12 @@ export function Notes({space}: {space: Scope}) {
   const dict = useDictation(120_000);
 
   /** Lời nói thêm vào cuối nội dung; chưa có tiêu đề thì lấy mấy chữ đầu làm tiêu đề. */
-  const applySpeech = (raw: string) => {
-    const t = tidySpeech(raw);
-    setDraft((d) => (d ? {...d, body: d.body ? `${d.body}\n${t}` : t, title: d.title || titleFrom(t)} : d));
+  const append = (t: string) => setDraft((d) => (d ? {...d, body: d.body ? `${d.body}\n${t}` : t, title: d.title || titleFrom(t)} : d));
+  const applySpeech = (raw: string) => append(tidySpeech(raw));
+  /** Chữ đọc từ ảnh chụp: mở luôn một ghi chú mới. */
+  const noteFromImages = (texts: string[]) => {
+    const body = texts.join('\n').slice(0, 50000);
+    setDraft({title: titleFrom(body), body, pinned: false, pending: []});
   };
   const voiceNote = () => {
     close();
@@ -142,6 +146,7 @@ export function Notes({space}: {space: Scope}) {
               </button>
             )}
             <PhotoPick label={<IconLabel icon="camera">Chụp ảnh</IconLabel>} capture onPick={quickPhoto} disabled={!!busy} />
+            <ImageText onText={noteFromImages} />
             <button className="btn btn-secondary small" onClick={() => setDraft({title: '', body: '', pinned: false, pending: []})}>
               + Ghi chú mới
             </button>
@@ -203,6 +208,7 @@ export function Notes({space}: {space: Scope}) {
             )}
             <PhotoPick label={<IconLabel icon="camera">Chụp ảnh</IconLabel>} capture onPick={addPhotos} disabled={!!busy || draftCount >= MAX_PHOTOS} />
             <PhotoPick label={<IconLabel icon="image">Thêm ảnh có sẵn</IconLabel>} onPick={addPhotos} disabled={!!busy || draftCount >= MAX_PHOTOS} />
+            <ImageText label="Lấy chữ từ ảnh" onText={(texts) => append(texts.join('\n'))} />
           </div>
           {draft.pending.length > 0 && <p className="muted small-text">Ảnh được thu nhỏ trên máy trước khi tải lên và bỏ thông tin vị trí. Bấm Lưu để tải lên.</p>}
 

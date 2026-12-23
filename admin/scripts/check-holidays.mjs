@@ -8,7 +8,20 @@ import {pathToFileURL} from 'node:url';
 const root = new URL('..', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
 const out = join(root, '.local', 'holidays-check.mjs');
 await build({entryPoints: [join(root, 'src', 'lunar.ts')], bundle: true, format: 'esm', platform: 'neutral', outfile: out, logLevel: 'error'});
-const {vnHolidays, lunarYearly, toLunar} = await import(pathToFileURL(out).href + `?t=${Date.now()}`);
+const {vnHolidays, lunarYearly, toLunar, tetCountdown} = await import(pathToFileURL(out).href + `?t=${Date.now()}`);
+
+// Lịch nghỉ 2027 chép tay: đủ 23 ngày, không lặp, và mốc âm lịch đúng như bài công bố.
+const off = vnHolidays(2027).filter((h) => h.id.startsWith('off-'));
+assert.equal(off.length, 23);
+assert.ok(off.every((h) => h.repeat === '' && h.tag === 'Nghỉ lễ'));
+const lunarDay = (d) => `${toLunar(d).day}/${toLunar(d).month}`;
+assert.deepEqual(['2027-02-04', '2027-02-10', '2027-04-16'].map(lunarDay), ['28/12', '5/1', '10/3']);
+assert.equal(vnHolidays(2026).find((h) => h.name.startsWith('Ngày Thương binh')).tag, 'Kỷ niệm');
+
+assert.deepEqual(tetCountdown('2026-12-22'), {year: 'Đinh Mùi', date: '2027-02-06', left: 46});
+assert.equal(tetCountdown('2027-02-05').left, 1);
+assert.deepEqual(tetCountdown('2027-02-06'), {year: 'Đinh Mùi', day: 1});
+assert.equal(tetCountdown('2027-02-09'), null);
 
 const YEARS = Array.from({length: 25}, (_, i) => 2026 + i);
 const eve = (y) => vnHolidays(y).find((h) => h.name.startsWith('Giao thừa'));

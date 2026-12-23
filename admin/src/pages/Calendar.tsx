@@ -281,9 +281,12 @@ function HolidaySheet({
       return n;
     });
 
+  // Năm đã có lịch nghỉ công bố thì "nghỉ lễ" là các ngày được nghỉ, không chọn thêm sự kiện ngày lễ trùng lên đó.
+  const published = vnHolidays(year).some((h) => h.id.startsWith('off-'));
+  const isDayOff = (h: VnHoliday) => (published ? h.id.startsWith('off-') : h.tag === 'Nghỉ lễ');
   const selectAllNew = (onlyOff = false) => {
     const n = new Set<string>();
-    for (const h of list) if (!isExisting(h) && (!onlyOff || h.tag === 'Nghỉ lễ')) n.add(h.id);
+    for (const h of list) if (!isExisting(h) && (!onlyOff || isDayOff(h))) n.add(h.id);
     setPicked(n);
   };
 
@@ -303,7 +306,8 @@ function HolidaySheet({
             member_id: null,
             location: '',
             note: h.calendar === 'lunar' ? `Ngày lễ âm lịch (${h.lunarLabel})` : 'Ngày lễ Việt Nam',
-            alarm: alarm === '' ? null : Number(alarm),
+            // Đánh dấu ngày nghỉ thì không cần nhắc: cả chục ngày cùng réo mỗi sáng.
+            alarm: alarm === '' || h.id.startsWith('off-') ? null : Number(alarm),
             space,
           },
         });
@@ -385,7 +389,7 @@ function HolidaySheet({
           </label>
           <div className="row wrap">
             <button type="button" className="btn btn-plain small" onClick={() => selectAllNew(true)}>
-              Chọn ngày nghỉ lễ
+              {published ? `Chọn lịch nghỉ ${year}` : 'Chọn ngày nghỉ lễ'}
             </button>
             <button type="button" className="btn btn-plain small" onClick={() => selectAllNew(false)}>
               Chọn chưa có

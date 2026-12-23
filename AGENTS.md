@@ -64,6 +64,12 @@ Chỉ dùng trong hạn mức Free 10.000 neuron/ngày. Quy tắc cứng:
 - Sao lưu (`admin/worker/backup.ts`): file SQL (INSERT OR REPLACE, bảng cha trước bảng con) khôi phục được vào D1 mới đã áp migration. Quản trị viên tải ở Cài đặt › Sao lưu dữ liệu, hoặc bật nhận qua email tối Chủ nhật (ghép vào cron tuần, không thêm cron). Không gồm phiên đăng nhập, bộ nhớ tạm, nhật ký học, sổ AI và nội dung file (`file_chunks`, KV của Kho file); bản đầy đủ vẫn là `wrangler d1 export`. Thêm bảng mới thì tự có trong bản sao lưu; bảng chỉ là dữ liệu tạm thì thêm vào `SKIP`.
 - Gửi email: binding `[[send_email]] name = "MAIL"` trong `admin/wrangler.toml`. Thư chỉ đi khi tên miền đã bật Email Routing và địa chỉ nhận đã được xác minh trong Email Routing (việc của chủ dự án trên dashboard).
 
+## Bài về nhà từ tin nhắn cô giáo (admin)
+
+- Trang đầu › Việc (không gian Gia đình, người lớn) có nút "Dán tin cô giáo": `parseHomework` (`admin/src/homework.ts`) tách tin thành từng việc bằng luật chữ, không gọi AI. Người lớn xem, sửa, bỏ chọn rồi mới thêm; việc đã có (cùng nội dung, hạn, người làm) được bỏ chọn sẵn.
+- Mỗi việc là một dòng `todos` thường, ghi "Môn: nội dung" (không thêm cột); danh sách hiện môn thành nhãn. Hạn mặc định là ngày đi học kế tiếp sau ngày ghi trong tin; tin có dòng "Hạn nộp … dd/mm" thì các việc của tin đó lấy ngày này.
+- Cô đổi cách viết làm tách sai thì thêm mẫu vào `admin/scripts/check-homework.mjs`, không chép tên cô, tên lớp, tên trường.
+
 ## Thị trường (widget TradingView)
 
 - Tab Thu chi › Thị trường (`admin/src/pages/Market.tsx`, chỉ người lớn): 4 ô giá nhỏ (`mini-symbol-overview`) và một biểu đồ có tab (`symbol-overview`). Danh sách mã ở `SYMBOLS` (mã TradingView, ví dụ `OANDA:XAUUSD`, `FX_IDC:EURVND`).
@@ -78,6 +84,8 @@ Chỉ dùng trong hạn mức Free 10.000 neuron/ngày. Quy tắc cứng:
   - Trang Lịch: ô ngày có ngày âm (mùng 1, rằm màu cam; lễ tết màu đỏ), lễ tết hiện trong danh sách như mục "Âm lịch" (tự tính, không lưu). Danh sách lễ ở `FEASTS`.
   - Kiểu lặp `lunar` ("Hằng năm (âm lịch)") cho ngày giỗ, sinh nhật âm: `occurrences()` ở giao diện, `occursOn()` ở bản tin, link iCal ghi từng lần (1 năm trước tới 5 năm sau, UID `event-<id>-<ngày>`) vì RRULE không diễn tả được. Ngày 30 mà năm đó tháng thiếu thì lấy 29; gốc ở tháng nhuận thì các năm sau theo tháng thường.
   - Trang chủ, thẻ Hôm nay, tiêu đề bản tin sáng có ngày âm; hôm nay hoặc ngày mai là lễ, mùng 1, rằm thì bản tin có mục "Âm lịch" và vẫn gửi dù không có việc gì khác.
+  - Lịch nghỉ lễ đã công bố (nghỉ bù đổi theo năm, không tính được) chép tay ở `DAYS_OFF`; mỗi năm thêm một dòng, sửa số ngày trong `scripts/check-holidays.mjs`. Trang Lịch › Ngày lễ › "Chọn lịch nghỉ <năm>" nhập thành sự kiện cả ngày, không lặp, không nhắc.
+  - Trang đầu có thẻ đếm ngược Tết (`tetCountdown`), hiện từ 100 ngày trước và trong ba ngày Tết.
 - Bản đồ Windy (trong chi tiết thời tiết, `WindyMap` ở `Glance.tsx`): iframe `embed.windy.com/embed2.html`, chỉ tải khi bấm "Bản đồ mưa" hoặc "Gió, bão". Điều khoản Windy (account.windy.com/agreements/windy-terms-of-use): widget nhúng miễn phí cho cá nhân, phải giữ logo Windy, không sửa widget, không dùng cho trang thương mại. Không dùng lớp radar (điều khoản loại trừ ảnh radar). iframe đặt `color-scheme: normal`.
 - Mã QR nhận tiền (Thu chi › Sổ › "Mã QR nhận tiền", `QrPay.tsx`): chuỗi VietQR (EMVCo của Napas, CRC16-CCITT) tạo ở trình duyệt bằng `vietQrPayload` (`admin/src/vietqr.ts`), vẽ bằng thư viện `qrcode-generator` (MIT); không gọi dịch vụ ngoài. Đã đối chiếu trùng từng ký tự với ảnh của img.vietqr.io. Danh sách ngân hàng (`admin/src/banks.ts`) chép một lần từ api.vietqr.io/v2/banks; ngân hàng mới thì chép lại file này. Tài khoản nhận (tối đa 5, chỉ ngân hàng, số tài khoản, tên, tên gợi nhớ) lưu chung cho người lớn ở bảng `settings` khóa `qr_accounts` qua `GET/PUT /api/qr-accounts` (`admin/worker/qr.ts`). Mã luôn đen trên nền trắng để quét được ở giao diện tối.
 
@@ -100,4 +108,4 @@ Hạn mức này tính chung cả tài khoản; cạn thì `/api/*` của admin 
 - Không đăng nhập vào bản chạy thật, không gõ mật khẩu hay token thật. Thông tin đăng nhập thử tạo trong `admin/.local/` (gitignore).
 - Chạy thử trên máy: `cd admin && npm run local` (D1 giả bằng SQLite, có `/__mails`, `/__cron?c=<cron>` và `/__ai` để đổi chế độ AI giả). Trang học: `cd learn && npm run local` (cổng 8789; cần `npm run build` trước, dùng chung file SQLite với admin qua `LOCAL_DB`; `/__ai?mode=ok|wrong|fail|bad&llm=…&say=…` điều khiển Workers AI giả).
 - Chỉ deploy (`wrangler deploy`, `wrangler d1 migrations apply --remote`) khi chủ dự án bảo deploy. Làm xong và kiểm thử trên máy hết các chức năng rồi deploy một lần.
-- Trước khi deploy: `npm run lint` và `npm run build` sạch ở `admin/`, `learn/` và `files/`, `node scripts/check-content.mjs` và `node scripts/check-progress.mjs` ở `learn/`, `node scripts/check-backup.mjs` và `node scripts/check-holidays.mjs` ở `admin/` đạt, sao lưu D1 (`wrangler d1 export`), rồi áp migration trước khi deploy Worker mới (admin trước, rồi trang học, rồi Kho file).
+- Trước khi deploy: `npm run lint` và `npm run build` sạch ở `admin/`, `learn/` và `files/`, `node scripts/check-content.mjs` và `node scripts/check-progress.mjs` ở `learn/`, `node scripts/check-backup.mjs`, `node scripts/check-holidays.mjs` và `node scripts/check-homework.mjs` ở `admin/` đạt, sao lưu D1 (`wrangler d1 export`), rồi áp migration trước khi deploy Worker mới (admin trước, rồi trang học, rồi Kho file).

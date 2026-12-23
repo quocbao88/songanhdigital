@@ -3,6 +3,8 @@ import {api, daysBetween, errText, fmtDay, isAdult, type User} from '../api';
 import {useMembers, type Scope} from '../shared';
 import {Listening, MicButton, tidySpeech, useDictation} from '../voice';
 import {Icon} from '../icons';
+import {SUBJECT_PREFIX} from '../homework';
+import {PasteHomework} from './Homework';
 
 type Todo = {
   id: number;
@@ -211,6 +213,7 @@ export function Todos({user, space}: {user: User; space: Scope}) {
           )}
         </form>
       )}
+      {adult && space === 'family' && today && <PasteHomework todos={todos} today={today} onSaved={load} />}
 
       <p className="ok" role="status">
         {note}
@@ -236,7 +239,14 @@ export function Todos({user, space}: {user: User; space: Scope}) {
               <label>
                 <input type="checkbox" checked={false} onChange={() => toggle(t)} />
                 <span className="todo-text">
-                  <span>{t.text}</span>
+                  {/* Bài về nhà ghi "Môn: nội dung": hiện môn thành nhãn cho bé dễ nhìn. */}
+                  {SUBJECT_PREFIX.test(t.text) ? (
+                    <span>
+                      <span className="tag subj">{t.text.replace(SUBJECT_PREFIX, '$1')}</span> {t.text.replace(SUBJECT_PREFIX, '$2')}
+                    </span>
+                  ) : (
+                    <span>{t.text}</span>
+                  )}
                   {meta(t)}
                 </span>
               </label>

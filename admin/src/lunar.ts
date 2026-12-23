@@ -216,11 +216,29 @@ export type VnHoliday = {
   start?: string;
   calendar: 'solar' | 'lunar';
   lunarLabel: string;
-  repeat: 'yearly' | 'lunar';
+  /** '' là chỉ đúng ngày đó, không lặp (ngày trong đợt nghỉ của một năm). */
+  repeat: 'yearly' | 'lunar' | '';
   tag: 'Nghỉ lễ' | 'Truyền thống' | 'Kỷ niệm';
 };
 
-const SOLAR_HOLIDAYS: readonly {mmdd: string; name: string; tag: VnHoliday['tag']}[] = [
+/**
+ * Lịch nghỉ đã công bố cho người nghỉ thứ Bảy, Chủ nhật: [tên, từ ngày, đến ngày]. Nghỉ bù đổi theo từng năm nên chép tay.
+ * 2027: laodong.vn, bài "Cập nhật lịch nghỉ lễ, Tết năm 2027" ngày 26/11/2026.
+ */
+const DAYS_OFF: Record<number, readonly (readonly [string, string, string])[]> = {
+  2027: [
+    ['Nghỉ Tết Dương lịch', '01-01', '01-03'],
+    ['Nghỉ Tết Nguyên đán', '02-04', '02-10'],
+    ['Nghỉ Giỗ Tổ Hùng Vương', '04-16', '04-18'],
+    ['Nghỉ lễ 30/4 - 1/5', '04-30', '05-03'],
+    ['Nghỉ ngày Thương binh - Liệt sĩ', '07-27', '07-27'],
+    ['Nghỉ lễ Quốc khánh', '09-02', '09-05'],
+    ['Nghỉ Ngày Văn hóa Việt Nam', '11-24', '11-24'],
+  ],
+};
+
+/** offFrom: từ năm này là ngày nghỉ lễ hưởng lương. */
+const SOLAR_HOLIDAYS: readonly {mmdd: string; name: string; tag: VnHoliday['tag']; offFrom?: number}[] = [
   {mmdd: '01-01', name: 'Tết Dương lịch', tag: 'Nghỉ lễ'},
   {mmdd: '02-14', name: 'Lễ Tình nhân (Valentine)', tag: 'Kỷ niệm'},
   {mmdd: '02-27', name: 'Ngày Thầy thuốc Việt Nam', tag: 'Kỷ niệm'},
@@ -230,13 +248,14 @@ const SOLAR_HOLIDAYS: readonly {mmdd: string; name: string; tag: VnHoliday['tag'
   {mmdd: '05-01', name: 'Ngày Quốc tế Lao động', tag: 'Nghỉ lễ'},
   {mmdd: '06-01', name: 'Ngày Quốc tế Thiếu nhi', tag: 'Kỷ niệm'},
   {mmdd: '06-28', name: 'Ngày Gia đình Việt Nam', tag: 'Kỷ niệm'},
-  {mmdd: '07-27', name: 'Ngày Thương binh - Liệt sĩ', tag: 'Kỷ niệm'},
+  {mmdd: '07-27', name: 'Ngày Thương binh - Liệt sĩ', tag: 'Kỷ niệm', offFrom: 2027},
   {mmdd: '08-19', name: 'Ngày Cách mạng tháng Tám', tag: 'Kỷ niệm'},
   {mmdd: '09-02', name: 'Ngày Quốc khánh', tag: 'Nghỉ lễ'},
   {mmdd: '10-10', name: 'Ngày Giải phóng Thủ đô', tag: 'Kỷ niệm'},
   {mmdd: '10-13', name: 'Ngày Doanh nhân Việt Nam', tag: 'Kỷ niệm'},
   {mmdd: '10-20', name: 'Ngày Phụ nữ Việt Nam', tag: 'Kỷ niệm'},
   {mmdd: '11-20', name: 'Ngày Nhà giáo Việt Nam', tag: 'Kỷ niệm'},
+  {mmdd: '11-24', name: 'Ngày Văn hóa Việt Nam', tag: 'Kỷ niệm', offFrom: 2026},
   {mmdd: '12-22', name: 'Ngày thành lập QĐND Việt Nam', tag: 'Kỷ niệm'},
   {mmdd: '12-24', name: 'Đêm Giáng sinh', tag: 'Kỷ niệm'},
   {mmdd: '12-25', name: 'Lễ Giáng sinh', tag: 'Kỷ niệm'},
@@ -253,8 +272,13 @@ export function vnHolidays(year: number): VnHoliday[] {
     calendar: 'solar',
     lunarLabel: `${lunarShort(toLunar(`${year}-${h.mmdd}`))} âm lịch`,
     repeat: 'yearly',
-    tag: h.tag,
+    tag: h.offFrom && year >= h.offFrom ? 'Nghỉ lễ' : h.tag,
   }));
+  for (const [name, from, to] of DAYS_OFF[year] ?? []) {
+    for (let date = `${year}-${from}`; date <= `${year}-${to}`; date = nextDay(date)) {
+      out.push({id: `off-${date}`, name, date, calendar: 'solar', lunarLabel: `${lunarShort(toLunar(date))} âm lịch`, repeat: '', tag: 'Nghỉ lễ'});
+    }
+  }
   const yStr = String(year);
   for (const ly of [year - 1, year]) {
     const tet = lunarToSolar(1, 1, ly);
@@ -292,6 +316,20 @@ export function vnHolidays(year: number): VnHoliday[] {
     }
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * Đếm ngược Tết cho trang đầu: left là số ngày còn lại tới mùng 1 (date), còn trong ba ngày Tết thì trả day (mùng mấy).
+ * Còn hơn 100 ngày thì null.
+ */
+export function tetCountdown(today: string): {year: string; day: number} | {year: string; date: string; left: number} | null {
+  const l = toLunar(today);
+  if (l.month === 1 && !l.leap && l.day <= 3) return {year: canChi(l.year), day: l.day};
+  const y = Number(today.slice(0, 4));
+  const thisTet = lunarToSolar(1, 1, y)!;
+  const date = thisTet > today ? thisTet : lunarToSolar(1, 1, y + 1)!;
+  const left = Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000);
+  return left <= 100 ? {year: canChi(Number(date.slice(0, 4))), date, left} : null;
 }
 
 /**

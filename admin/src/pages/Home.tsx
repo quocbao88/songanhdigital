@@ -1,5 +1,5 @@
 import {isAdult, type User} from '../api';
-import {lunarLong, lunarShort, toLunar} from '../lunar';
+import {lunarLong, lunarShort, tetCountdown, toLunar} from '../lunar';
 import {SpaceSwitch, useSpace} from '../shared';
 import {Glance} from './Glance';
 import {GoldCard} from './Gold';
@@ -39,6 +39,29 @@ function Hello({user, children}: {user: User; children?: React.ReactNode}) {
   );
 }
 
+/** Đếm ngược Tết: hiện từ 100 ngày trước, tính tại chỗ theo âm lịch. */
+function Tet() {
+  const t = tetCountdown(nowVN().date);
+  if (!t) return null;
+  return (
+    <p className="card tet-card">
+      <span className="tet-icon" aria-hidden="true">
+        🧧
+      </span>
+      {'day' in t ? (
+        <span>
+          Chúc mừng năm mới! Hôm nay mùng {t.day} Tết {t.year}.
+        </span>
+      ) : (
+        <span>
+          Còn <strong>{t.left}</strong> ngày nữa tới Tết {t.year}
+          <span className="muted small-text"> · mùng 1 là {t.date.split('-').reverse().join('/')}</span>
+        </span>
+      )}
+    </p>
+  );
+}
+
 /**
  * Trang đầu. Thứ tự theo mức hay dùng: thông tin nhanh (thời tiết, giá) → hôm nay → việc cần làm → đi chợ → vàng → ghi chú.
  * Máy tính rộng: hai cột (hôm nay, việc | đi chợ, vàng, ghi chú). Trẻ em, khách chỉ thấy việc được giao và đi chợ.
@@ -49,6 +72,7 @@ export function Home({user}: {user: User}) {
     return (
       <>
         <Hello user={user} />
+        <Tet />
         <Glance />
         <div className="home-grid">
           <div className="home-col">
@@ -68,6 +92,7 @@ export function Home({user}: {user: User}) {
       <Hello user={user}>
         <SpaceSwitch space={space} onChange={setSpace} />
       </Hello>
+      <Tet />
       <Glance />
       <Market compact />
       <div className="home-grid">

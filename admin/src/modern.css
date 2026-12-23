@@ -1102,6 +1102,21 @@ dialog.sheet::backdrop {
   font-weight: 400;
 }
 
+/* Đếm ngược Tết ở trang đầu. */
+.tet-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+.tet-card .tet-icon {
+  font-size: 1.75rem;
+}
+.tet-card strong {
+  font-size: 1.5rem;
+  color: var(--bad);
+}
+
 /* Lịch âm: ngày âm nhỏ trong ô; mùng 1, rằm màu cam; lễ tết màu đỏ. */
 .cal-day {
   position: relative;
@@ -1298,4 +1313,33 @@ dialog.sheet::backdrop {
   .home-head .space-switch {
     flex-direction: row;
   }
+}
+
+/* Bài về nhà: nhãn môn và danh sách xem trước khi dán tin. */
+.tag.subj {
+  color: var(--c-todo);
+  font-weight: 700;
+}
+.hw-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.hw-list li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 10px;
+  align-items: start;
+}
+.hw-list textarea {
+  width: 100%;
+  resize: vertical;
+}
+.hw-due {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }

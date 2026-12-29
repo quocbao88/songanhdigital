@@ -12,7 +12,16 @@ export class ApiError extends Error {
   }
 }
 
+/** Không đăng nhập thì không có phần AI: báo ngay, khỏi tốn request Worker. Giao diện tự dùng câu soạn sẵn. */
+const AI = ['coach', 'chat', 'speech'];
+let signedIn = false;
+export const isSignedIn = () => signedIn;
+export const setSignedIn = (v: boolean) => {
+  signedIn = v;
+};
+
 export async function api<T>(path: string, body?: unknown): Promise<T> {
+  if (!signedIn && AI.includes(path)) throw new ApiError(401, 'Chưa đăng nhập');
   let r: Response;
   try {
     r = await fetch(`/api/${path}`, {

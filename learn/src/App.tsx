@@ -1,19 +1,30 @@
 import {useEffect, useState} from 'react';
-import {api, type AiLeft, type User} from './api';
+import {api, setSignedIn, type User} from './api';
 import {Home} from './Home';
 import {Login} from './Login';
 
 const ADMIN_URL = 'https://admin.songanhdigital.io.vn';
+/** Máy này từng đăng nhập: mất mạng thì chờ tài khoản, không lặng lẽ chuyển sang tiến độ trên máy. */
+const HAD_USER = 'learn-user';
 
 export default function App() {
-  const [user, setUser] = useState<User | null | undefined>(undefined);
+  // null: học không đăng nhập (mặc định).
+  const [user, setUserState] = useState<User | null | undefined>(undefined);
   const [error, setError] = useState('');
+  const [login, setLogin] = useState(false);
 
+  const setUser = (u: User | null) => {
+    setSignedIn(!!u && !u.must_change);
+    if (u) localStorage.setItem(HAD_USER, '1');
+    else localStorage.removeItem(HAD_USER);
+    setUserState(u);
+    setLogin(false);
+  };
   const check = () => {
     setError('');
-    api<{user: User | null; ai?: AiLeft}>('me')
+    api<{user: User | null}>('me')
       .then((r) => setUser(r.user))
-      .catch((e) => setError(e instanceof Error ? e.message : 'Không kết nối được'));
+      .catch((e) => (localStorage.getItem(HAD_USER) ? setError(e instanceof Error ? e.message : 'Không kết nối được') : setUser(null)));
   };
   useEffect(check, []);
 
@@ -39,6 +50,11 @@ export default function App() {
               Đăng xuất
             </button>
           )}
+          {user === null && !login && (
+            <button className="btn btn-plain small" onClick={() => setLogin(true)}>
+              Bố mẹ đăng nhập
+            </button>
+          )}
         </div>
       </header>
       <main className="page">
@@ -48,23 +64,26 @@ export default function App() {
             <button className="btn btn-primary" onClick={check}>
               Thử lại
             </button>
+            <button className="btn btn-plain" onClick={() => setUser(null)}>
+              Học luôn, không đăng nhập
+            </button>
           </div>
         ) : user === undefined ? (
           <p className="muted">Đang mở…</p>
-        ) : user === null ? (
-          <Login onIn={setUser} />
-        ) : user.must_change ? (
+        ) : login ? (
+          <Login onIn={setUser} onCancel={() => setLogin(false)} />
+        ) : user?.must_change ? (
           <div className="card">
             <h1 className="page-title">Cần đổi mật khẩu trước</h1>
             <p>
               Tài khoản này đang dùng mật khẩu tạm. Bố mẹ mở <a href={ADMIN_URL}>trang quản lý gia đình</a>, đăng nhập và đổi mật khẩu, rồi quay lại đây đăng nhập.
             </p>
             <button className="btn btn-primary" onClick={logout}>
-              Đã đổi, đăng nhập lại
+              Học luôn, không đăng nhập
             </button>
           </div>
         ) : (
-          <Home user={user} />
+          <Home key={user?.id ?? 0} user={user} />
         )}
       </main>
     </div>

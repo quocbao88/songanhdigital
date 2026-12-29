@@ -3,7 +3,7 @@
 Repo gồm bốn phần:
 - Trang giới thiệu (`/`, Worker `polished-field-21af`).
 - Ứng dụng gia đình (`admin/`, Worker `songanh-admin`, D1 `songanh-admin`, admin.songanhdigital.io.vn).
-- Trang học lớp 1 cho bé (`learn/`, `songanh-learn`, songanh.ap.vn): ba môn Tiếng Anh (Our World 1), Tiếng Việt và Toán (Kết nối tri thức) cả năm 2026–2027. Giao diện là file tĩnh; chỉ `/api/*` chạy Worker (`learn/worker/`). Đăng nhập chung tài khoản với admin (cùng D1 `songanh-admin`, cookie `__Host-sid`), tiến độ và thẻ ôn tập lưu ở D1. Có Workers AI (xem mục riêng). Tranh đề cương tiếng Anh được chép vào `dist/img/` lúc build.
+- Trang học lớp 1 cho bé (`learn/`, `songanh-learn`, songanh.ap.vn): ba môn Tiếng Anh (Our World 1), Tiếng Việt và Toán (Kết nối tri thức) cả năm 2026–2027. Giao diện là file tĩnh; chỉ `/api/*` chạy Worker (`learn/worker/`). Mở là học được, không cần đăng nhập: khi đó tiến độ và thẻ ôn nằm trên máy (`learn/src/guest.ts`), không ghi D1 và không dùng AI. Bố mẹ có thể đăng nhập (chung tài khoản với admin, cùng D1 `songanh-admin`, cookie `__Host-sid`) để tiến độ lưu ở D1, dùng chung giữa các máy, có báo cáo tuần và phần AI. Có Workers AI (xem mục riêng). Tranh đề cương tiếng Anh được chép vào `dist/img/` lúc build.
 - Trang quản lý file "Kho file" (`files/`, Worker `songanh-files`, files.songanh.ap.vn): danh sách file, link chia sẻ và quản lý link rút gọn. Xem mục riêng bên dưới.
 
 ## Bắt buộc: mọi thứ nằm trong gói MIỄN PHÍ của Cloudflare
@@ -37,6 +37,21 @@ Chỉ dùng trong hạn mức Free 10.000 neuron/ngày. Quy tắc cứng:
 - Khuôn mẫu chặt: dữ kiện gửi AI có cấu trúc, không có tên bé; đầu ra phải qua `safeVi()` / `safeEn()` / kiểm JSON, không đạt thì dùng câu soạn sẵn. Hết hạn mức, AI lỗi hay mất mạng thì giao diện vẫn chạy (câu soạn sẵn, nhận giọng của trình duyệt, bố mẹ chấm); không có chức năng nào được kẹt vì AI.
 - Chất lượng AI thật (giọng trẻ em, tiếng Việt có dấu) chưa kiểm chứng đầy đủ; bố mẹ luôn là người chấm cuối cùng cho phần đọc/nói.
 - Thêm lời gọi AI mới thì thêm vào cả bộ AI giả của máy chạy thử (`learn/scripts/local.mjs`, `admin/scripts/local.mjs`) và thử các nhánh lỗi: hết hạn mức, AI lỗi, đầu ra xấu.
+
+## Trang học không cần đăng nhập
+
+- `/api/progress`, `/api/coach`, `/api/chat`, `/api/speech` vẫn đòi đăng nhập: trang là công khai, mở ra cho khách thì người lạ ghi được vào D1 và dùng hết hạn mức AI. Đừng bỏ bước kiểm này.
+- Khách: `api()` tự từ chối các đường AI, không tốn request; giao diện dùng câu soạn sẵn, nhận giọng của trình duyệt, bố mẹ chấm. Cách tính thẻ ôn ở `guest.ts` phải giống `worker/progress.ts`; `check-progress.mjs` so hai bên từng bước.
+- Khi đang đăng nhập, sao và thẻ ôn được chép về máy để hết phiên (30 ngày) bé không thấy mất hết. Chiều ngược lại không có: bài làm khi chưa đăng nhập không được đưa lên tài khoản.
+
+## Đề luyện thi Hương, Trạng Nguyên Tiếng Việt (trang học)
+
+- 5 đề ở `learn/src/subjects/vi/huong.ts`, phòng thi ở `HuongExam.tsx`: 30 câu, 30 phút, 300 điểm, 5 câu mỗi trang, nộp bài mới chấm, hết giờ tự nộp. Đề là nội dung tĩnh, không gọi AI để ra đề hay chấm.
+- Mọi câu tự soạn theo cấu trúc được công bố, không chép đề của Ban Tổ chức hay đề trên mạng. Chỉ dùng âm, vần đã học tới bài 83.
+- Khóa ôn tập là `vi:huong-<đề>:<số câu>`: sửa câu thì giữ nguyên vị trí. Chỉ câu sai vào "Ôn bài cũ".
+- Kéo thả và nối ô (`useDrag` trong `engine/Answer.tsx`) dùng Pointer Events, chạy cả chuột lẫn cảm ứng; chạm lần lượt và bàn phím vẫn phải dùng được. Ô kéo được có `touch-action: none`.
+- Tranh minh họa tự dựng ở `engine/Art.tsx` (nền SVG và biểu tượng emoji), viết trong đề dạng `art: 'nền: vật x y cỡ, …'`. Không lấy tranh của đề thật. Chỉ dùng emoji từ bản 13 trở xuống để máy tính bảng cũ hiện được; tranh không được trái nội dung hay làm lộ đáp án.
+- Ô trả lời của mọi dạng câu (xếp thứ tự, điền, chọn nhiều, ghép cặp, xếp nhóm, chọn từ) nằm chung ở `learn/src/engine/Answer.tsx`. Thêm dạng mới thì thêm phép chấm ở đó và phép kiểm trong `huongCheck` (`vi/check.ts`).
 
 ## Link rút gọn (songanh.ap.vn/s/<mã>)
 
@@ -109,7 +124,7 @@ Hạn mức này tính chung cả tài khoản; cạn thì `/api/*` của admin 
 
 ## Quy tắc khác
 
-- Ảnh và PDF của trường (đề cương học) để trong `learn/private/` (đã gitignore), chép vào `dist/img/` lúc build (`learn/scripts/copy-private.mjs`). Không đưa vào `public/` hay GitHub (repo công khai). Trang học nay có đăng nhập nhưng `dist/img/` vẫn là file tĩnh ai biết địa chỉ cũng mở được; không thêm các ảnh khác của trường vào đây nếu chưa hỏi.
+- Ảnh và PDF của trường (đề cương học) để trong `learn/private/` (đã gitignore), chép vào `dist/img/` lúc build (`learn/scripts/copy-private.mjs`). Không đưa vào `public/` hay GitHub (repo công khai). Trang học không cần đăng nhập và `dist/img/` là file tĩnh nên ai biết địa chỉ cũng mở được; không thêm các ảnh khác của trường vào đây nếu chưa hỏi.
 - Tên trường của bé và tài liệu của trường (đề cương, `K1_ND ôn tập…pdf`) là riêng tư: không viết vào code, bình luận, commit hay tài liệu trong repo công khai.
 - Sách giáo khoa (các file `sach-giao-khoa-*.pdf` để ở thư mục ngoài repo) có bản quyền: không commit, không chép văn bản bài đọc. Chỉ dùng danh sách bài, vần và tên chủ đề làm khung; bài đọc, câu ví dụ, câu hỏi đều tự viết (`learn/src/subjects/vi/words.ts`, `hk2.ts`, `en/data2.ts`…).
 - Nội dung học sinh gen tự động phải qua `cd learn && node scripts/check-content.mjs` (500 đề mỗi bộ sinh: một đáp án đúng, đúng phạm vi số, tiếng Việt chỉ dùng âm vần đã học tới bài đó, ngữ pháp tiếng Anh ghép chuỗi). Thêm bộ sinh đề mới thì thêm vào kiểm này.

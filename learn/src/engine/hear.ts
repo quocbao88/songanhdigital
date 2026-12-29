@@ -3,11 +3,12 @@
  * không có thì thu âm và gửi Whisper (Workers AI, tính vào hạn mức nói của bé).
  * Whisper: tự dừng khi bé nói xong (im lặng ~1,3 giây); không nghe thấy tiếng thì không gửi AI.
  */
+import {isSignedIn} from '../api';
 import {canRecord, coolAudio, record, transcribe, warmAudio, type Recording} from './recorder';
 import {canListen, finishListening, listen, stopListening, type Heard, type Lang} from './speech';
 
 export type HearMode = 'browser' | 'whisper' | null;
-export const hearMode = (): HearMode => (canListen() ? 'browser' : canRecord() ? 'whisper' : null);
+export const hearMode = (): HearMode => (canListen() ? 'browser' : canRecord() && isSignedIn() ? 'whisper' : null);
 
 const LOUD = 0.08;
 const QUIET_MS = 1300;

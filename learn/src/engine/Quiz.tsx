@@ -1,11 +1,11 @@
 /** Làm bài dùng chung cho mọi môn: chọn đáp án, xếp thứ tự, điền vào ô, có gợi ý từng bước. */
-import {useEffect, useMemo, useState, type ReactNode} from 'react';
+import {useEffect, useState, type ReactNode} from 'react';
 import {SceneTask} from '../subjects/en/Scene';
 import type {Answer} from '../progress';
 import {starsOf} from '../progress';
+import {AnswerBox, complete, emptyVal, isRight, rightText, type Val} from './Answer';
 import {speak, type Lang} from './speech';
-import type {Input, Question, SubjectId} from './types';
-import {shuffle} from './util';
+import type {Question, SubjectId} from './types';
 import {Visual} from './Visual';
 
 export const Stars = ({n}: {n: number}) => (
@@ -26,85 +26,6 @@ const PRAISE: Record<Lang, {right: string; end: [string, string]}> = {
   vi: {right: 'Đúng rồi!', end: ['Con giỏi quá!', 'Con cố gắng lắm! Mình luyện thêm nhé.']},
 };
 
-/* ---------- Xếp thứ tự ---------- */
-function OrderInput({inp, done, onSubmit}: {inp: Extract<Input, {kind: 'order'}>; done: boolean; onSubmit: (s: string) => void}) {
-  const bank = useMemo(() => {
-    // Xáo tới khi khác thứ tự đúng (nếu được).
-    let b = shuffle(inp.tokens.map((t, i) => ({t, i})));
-    for (let k = 0; k < 5 && inp.tokens.length > 1 && b.every((x, j) => x.t === inp.tokens[j]); k++) b = shuffle(b);
-    return b;
-  }, [inp]);
-  const [built, setBuilt] = useState<number[]>([]);
-  const used = new Set(built);
-  return (
-    <div className="order">
-      <div className="order-built" aria-label="Con xếp">
-        {built.length === 0 && <span className="muted">Chạm vào các ô bên dưới theo thứ tự</span>}
-        {built.map((k) => (
-          <button key={k} className="tok on" disabled={done} onClick={() => setBuilt(built.filter((x) => x !== k))}>
-            {bank[k].t}
-          </button>
-        ))}
-      </div>
-      <div className="order-bank">
-        {bank.map((x, k) => (
-          <button key={k} className="tok" disabled={done || used.has(k)} onClick={() => setBuilt([...built, k])}>
-            {x.t}
-          </button>
-        ))}
-      </div>
-      {!done && (
-        <button className="btn btn-primary" disabled={built.length !== bank.length} onClick={() => onSubmit(built.map((k) => bank[k].t).join(inp.join))}>
-          Kiểm tra
-        </button>
-      )}
-    </div>
-  );
-}
-
-/* ---------- Điền vào ô ---------- */
-function FillInput({inp, done, onSubmit}: {inp: Extract<Input, {kind: 'fill'}>; done: boolean; onSubmit: (s: string) => void}) {
-  const [v, setV] = useState('');
-  const keys = inp.keys ?? (inp.pad === 'num' ? ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'] : []);
-  const max = Math.max(inp.answer.length, 3);
-  return (
-    <div className="fill">
-      <p className="fill-line">
-        {inp.before && <span>{inp.before}</span>}
-        <output className={`fill-box${v ? '' : ' empty'}`} aria-label="Ô trả lời">
-          {v || '?'}
-        </output>
-        {inp.after && <span>{inp.after}</span>}
-      </p>
-      {!done && (
-        <>
-          <div className={`keypad${inp.pad === 'num' ? ' num' : ''}`}>
-            {keys.map((k) => (
-              <button key={k} className="key" onClick={() => v.length < max && setV(v + k)}>
-                {k}
-              </button>
-            ))}
-            <button className="key back" aria-label="Xóa" onClick={() => setV(v.slice(0, -1))}>
-              ⌫
-            </button>
-          </div>
-          <button className="btn btn-primary" disabled={!v} onClick={() => onSubmit(v)}>
-            Kiểm tra
-          </button>
-        </>
-      )}
-    </div>
-  );
-}
-
-/** Đáp án đúng viết thành chữ (để báo khi bé sai). */
-export function rightText(q: Question): string {
-  if (q.input?.kind === 'order') return q.input.tokens.join(q.input.join);
-  if (q.input?.kind === 'fill') return [q.input.before, q.input.answer, q.input.after].filter(Boolean).join(' ');
-  const o = q.options[q.answer];
-  return o?.text ?? o?.pic ?? '';
-}
-
 export type QuizProps = {
   subject: SubjectId;
   lang: Lang;
@@ -121,7 +42,9 @@ export function Quiz({subject, lang, make, onFinish, subjectOf, endExtra}: QuizP
   const [qs, setQs] = useState<Question[]>(make);
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
-  const [typed, setTyped] = useState<string | null>(null);
+  // Câu nhập: phần bé đang làm, và đã bấm Kiểm tra chưa.
+  const [val, setVal] = useState<Val | null>(null);
+  const [checked, setChecked] = useState(false);
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [hintN, setHintN] = useState(0);
   const [done, setDone] = useState(false);
@@ -136,8 +59,9 @@ export function Quiz({subject, lang, make, onFinish, subjectOf, endExtra}: QuizP
     }
   }, [q, done, ql]);
 
-  const answered = picked !== null || typed !== null;
-  const ok = q?.input ? typed !== null && norm(typed) === norm(q.input.kind === 'order' ? q.input.tokens.join(q.input.join) : q.input.answer) : picked === q?.answer;
+  const answered = picked !== null || checked;
+  const cur = val ?? (q ? emptyVal(q) : []);
+  const ok = !!q && (q.input ? checked && isRight(q, cur) : picked === q.answer);
 
   const settle = (right: boolean) => {
     setAnswers((a) => [...a, {q, ok: right, subject: subjectOf ? subjectOf(q) : subject}]);
@@ -150,17 +74,18 @@ export function Quiz({subject, lang, make, onFinish, subjectOf, endExtra}: QuizP
     setPicked(k);
     settle(k === q.answer);
   };
-  const submit = (s: string) => {
-    if (answered || !q.input) return;
-    setTyped(s);
-    settle(norm(s) === norm(q.input.kind === 'order' ? q.input.tokens.join(q.input.join) : q.input.answer));
+  const submit = () => {
+    if (answered) return;
+    setChecked(true);
+    settle(isRight(q, cur));
   };
 
   const next = () => {
     if (i + 1 < qs.length) {
       setI(i + 1);
       setPicked(null);
-      setTyped(null);
+      setVal(null);
+      setChecked(false);
       setHintN(0);
       return;
     }
@@ -173,7 +98,8 @@ export function Quiz({subject, lang, make, onFinish, subjectOf, endExtra}: QuizP
     setQs(make());
     setI(0);
     setPicked(null);
-    setTyped(null);
+    setVal(null);
+    setChecked(false);
     setAnswers([]);
     setHintN(0);
     setDone(false);
@@ -231,8 +157,12 @@ export function Quiz({subject, lang, make, onFinish, subjectOf, endExtra}: QuizP
           )}
         </div>
       )}
-      {q.input?.kind === 'order' && <OrderInput key={i} inp={q.input} done={answered} onSubmit={submit} />}
-      {q.input?.kind === 'fill' && <FillInput key={i} inp={q.input} done={answered} onSubmit={submit} />}
+      {q.input && <AnswerBox key={i} inp={q.input} v={cur} set={setVal} done={answered} />}
+      {q.input && !answered && (
+        <button className="btn btn-primary" disabled={!complete(q, cur)} onClick={submit}>
+          Kiểm tra
+        </button>
+      )}
       {!q.input && (
         <div className={`opts${pics ? ' pics' : ''}${q.options.length > 4 ? ' many' : ''}`}>
           {q.options.map((o, k) => {
@@ -273,6 +203,3 @@ export function Quiz({subject, lang, make, onFinish, subjectOf, endExtra}: QuizP
     </div>
   );
 }
-
-/** So đáp án gõ/xếp: bỏ khoảng trắng thừa, không phân biệt hoa thường. */
-const norm = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();

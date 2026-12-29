@@ -24,6 +24,7 @@ const react = {
 };
 const worker = (await bundle('worker/index.ts', 'progress-worker.mjs')).default;
 const {useProgress} = await bundle('src/progress.ts', 'progress-client.mjs', [react]);
+const {guestCopy, guestProgress, guestRecord} = await bundle('src/guest.ts', 'progress-guest.mjs');
 
 rmSync(join(root, '..', 'admin', '.local', 'check-progress.sqlite'), {force: true});
 const DB = openD1('check-progress.sqlite');
@@ -119,5 +120,47 @@ for (let i = 0; i < 400; i++) DB.sqlite.prepare("INSERT INTO learn_results (user
 const data = await (await call('/api/progress')).json();
 assert.ok(!data.results.some((r) => r.module === 'xua'));
 assert.equal(data.best.find((r) => r.module === 'xua').score, 5);
+
+// Học không đăng nhập: không gọi máy chủ, thẻ ôn tính giống máy chủ.
+store.clear();
+const before = rows('SELECT count(*) AS n FROM learn_results')[0].n;
+const realNow = Date.now;
+const calls = globalThis.fetch;
+globalThis.fetch = () => assert.fail('khách không được gọi máy chủ');
+useProgress(null).record('vi', 'bai-1', [{q: q('đúng'), ok: true}, {q: q('sai'), ok: false}]);
+assert.equal(guestProgress().best.find((b) => b.module === 'bai-1').score, 1);
+assert.equal(rows('SELECT count(*) AS n FROM learn_results')[0].n, before);
+assert.equal(guestProgress().due.length, 0);
+globalThis.fetch = calls;
+// Cùng một chuỗi đúng/sai qua nhiều ngày: hộp, hạn, số lần của khách phải trùng thẻ trong D1.
+DB.sqlite.exec('DELETE FROM learn_cards');
+const day0 = realNow();
+for (const [day, ok] of [[0, true], [0, true], [1, true], [2, true], [3, false], [4, true], [6, true], [14, true], [30, true], [46, true], [47, false]]) {
+  Date.now = () => day0 + day * 86_400_000;
+  const item = {key: 'vi:chuoi', ok, q: '{}'};
+  const p = {subject: 'vi', module: `ngay-${day}-${Math.random()}`, score: 1, total: 1, at: Math.floor(Date.now() / 1000), items: [item]};
+  guestRecord([p]);
+  assert.equal((await call('/api/progress', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(p)})).status, 200);
+  const g = JSON.parse(store.get('learn-guest')).cards['vi:chuoi'];
+  const s = rows("SELECT box, due, seen, wrong FROM learn_cards WHERE key = 'vi:chuoi'")[0];
+  assert.deepEqual({box: g.box, due: g.due, seen: g.seen, wrong: g.wrong}, {...s}, `ngày ${day}`);
+}
+Date.now = realNow;
+// Đang đăng nhập thì chép về máy; máy đã học riêng thì không bị đè.
+const mine = guestProgress().results.length;
+guestCopy(data);
+assert.equal(guestProgress().results.length, mine);
+store.clear();
+guestCopy(data);
+assert.equal(guestProgress().best.find((r) => r.module === 'xua').score, 5);
+guestCopy({...data, results: []});
+assert.equal(guestProgress().results.length, 0);
+// Máy hết chỗ: vẫn giữ điểm và sao.
+store.clear();
+quota = 1000;
+guestRecord([{subject: 'vi', module: 'to', score: 1, total: 1, items: [{key: 'vi:to', ok: true, q: 'x'.repeat(5000)}]}]);
+assert.equal(guestProgress().best[0].module, 'to');
+assert.ok(store.get('learn-guest').length < 1000);
+quota = Infinity;
 
 console.log('Tiến độ đạt.');

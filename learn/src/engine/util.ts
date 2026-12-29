@@ -1,5 +1,5 @@
 /** Tiện ích sinh đề dùng chung. */
-import type {Question} from './types';
+import type {Option, Question} from './types';
 
 export const shuffle = <T,>(a: T[]): T[] => {
   const b = [...a];
@@ -33,6 +33,12 @@ export function numChoices(right: number, n = 3, min = 0, max = 100): {items: nu
   const pool: number[] = [];
   for (let d = 1; pool.length < 12 && d < 30; d++) for (const v of [right - d, right + d]) if (v >= min && v <= max) pool.push(v);
   return choices(right, pool.slice(0, Math.max(n + 2, 4)), n, String);
+}
+
+/** "🐟 cá" → tranh và chữ; chỉ có tranh thì không có chữ. */
+export function picText(s: string): Option {
+  const [first, ...rest] = s.split(' ');
+  return /\p{Extended_Pictographic}/u.test(first) ? {pic: first, ...(rest.length ? {text: rest.join(' ')} : {})} : {text: s};
 }
 
 export const sig = (q: Question) => q.ask + JSON.stringify(q.visual) + JSON.stringify(q.input ?? '') + JSON.stringify(q.options);

@@ -1,9 +1,10 @@
-/** Trang chính sau khi đăng nhập: nhiệm vụ hôm nay, ba môn theo học kỳ, bài ôn, phần cho phụ huynh. */
+/** Trang chính: nhiệm vụ hôm nay, ba môn theo học kỳ, bài ôn, phần cho phụ huynh. */
 import {useEffect, useMemo, useState} from 'react';
 import type {User} from './api';
+import {rightText} from './engine/Answer';
 import {Coach, missesOf} from './engine/Coach';
 import {GuideCard, guidesFor} from './engine/GuideView';
-import {Quiz, rightText, Stars, talk} from './engine/Quiz';
+import {Quiz, Stars, talk} from './engine/Quiz';
 import {canSpeak, hasTrouble, hasVoice, isAndroid, isIOS, onTrouble, onVoices, speak} from './engine/speech';
 import type {Module, Question, Subject, SubjectId, Suggest} from './engine/types';
 import {fmtDate} from './kid';
@@ -191,8 +192,9 @@ function Parents({p}: {p: Progress}) {
 }
 
 /* ---------- Trang chính ---------- */
-export function Home({user}: {user: User}) {
-  const P = useProgress(user.id);
+/** user null: học không đăng nhập, tiến độ nằm trên máy. */
+export function Home({user}: {user: User | null}) {
+  const P = useProgress(user?.id ?? null);
   const [subj, setSubjState] = useState<SubjectId>(() => {
     const v = localStorage.getItem(SUBJ_KEY);
     return v === 'en' || v === 'vi' || v === 'math' ? v : 'vi';
@@ -313,7 +315,7 @@ export function Home({user}: {user: User}) {
       {P.data ? (
         <Mission p={P.data} semester={sem} best={best} doneToday={doneToday} onReview={() => setOpen('review')} onOpen={go} />
       ) : (
-        !P.error && <p className="muted">Đang tải tiến độ của {user.display_name}…</p>
+        !P.error && <p className="muted">Đang tải tiến độ…</p>
       )}
 
       <div className="seg subjects" role="tablist" aria-label="Môn học">

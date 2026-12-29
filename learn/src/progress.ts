@@ -1,11 +1,12 @@
 /**
- * Tiến độ học theo tài khoản: tải một lần khi mở trang, mỗi bài làm xong gửi đúng một request.
+ * Không đăng nhập thì tiến độ nằm trên máy (guest.ts). Có đăng nhập thì theo tài khoản: tải một lần khi mở trang, mỗi bài làm xong gửi đúng một request.
  * Mất mạng thì kết quả nằm trong hộp chờ (localStorage) và được gửi lại lần sau.
  */
 import {useCallback, useEffect, useState} from 'react';
 import {api, ApiError, type AiLeft} from './api';
 import type {Question, SubjectId} from './engine/types';
 import {qKey} from './engine/util';
+import {guestCopy, guestProgress, guestRecord} from './guest';
 
 export type Result = {subject: SubjectId; module: string; score: number; total: number; created_at: number};
 export type Card = {key: string; subject: SubjectId; q: string | null; box: number; due: string; seen: number; wrong: number};
@@ -29,7 +30,7 @@ const boxKey = (userId: number) => `${OUTBOX}:${userId}`;
 const MAX_Q = 12_000;
 const OLD = 'kid-results';
 
-type Pending = {subject: SubjectId; module: string; title?: string; score: number; total: number; at?: number; items: {key: string; ok: boolean; heard?: string; q?: string}[]};
+export type Pending = {subject: SubjectId; module: string; title?: string; score: number; total: number; at?: number; items: {key: string; ok: boolean; heard?: string; q?: string}[]};
 
 const readBox = (key: string): Pending[] => {
   try {
@@ -119,12 +120,13 @@ export const starsOf = (score: number, total: number) => {
   return r >= 0.9 ? 3 : r >= 0.7 ? 2 : r >= 0.4 ? 1 : 0;
 };
 
-export function useProgress(userId: number) {
+export function useProgress(userId: number | null) {
   const [data, setData] = useState<Progress | null>(null);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     setError('');
+    if (userId === null) return setData(guestProgress());
     try {
       adoptOld(userId);
       await flush(userId);
@@ -134,6 +136,7 @@ export function useProgress(userId: number) {
         p = await api<Progress>('progress');
       }
       setData(p);
+      guestCopy(p);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không tải được tiến độ');
     }
@@ -161,6 +164,10 @@ export function useProgress(userId: number) {
         return {key: qKey(s, module, a.q), ok: a.ok, ...(a.heard ? {heard: a.heard} : {}), ...(json.length <= MAX_Q ? {q: json} : {})};
       }),
     }));
+    if (userId === null) {
+      guestRecord(sent);
+      return setData(guestProgress());
+    }
     const keys = new Set(sent.flatMap((p) => p.items.map((i) => i.key)));
     // Cập nhật ngay trên máy, không tải lại cả tiến độ.
     setData((d) =>

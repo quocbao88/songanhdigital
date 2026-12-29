@@ -1,4 +1,5 @@
 import type {PlantPart} from '../subjects/en/data';
+import {Art} from './Art';
 import type {Visual as V} from './types';
 
 /** Cây minh họa: phần đang hỏi được tô màu, các phần khác để xám. */
@@ -261,12 +262,22 @@ export function Visual({v}: {v: V}) {
       );
     case 'passage':
       return (
-        <article className="v-passage">
-          <h3>{v.title}</h3>
-          {v.text.split('\n').map((l, i) => (
-            <p key={i}>{l}</p>
-          ))}
+        <article className={`v-passage${v.art ? ' with-art' : ''}`}>
+          {v.art && <Art a={v.art} />}
+          <div>
+            <h3>{v.title}</h3>
+            {v.text.split('\n').map((l, i) => (
+              <p key={i}>{l}</p>
+            ))}
+          </div>
         </article>
+      );
+    case 'art':
+      return (
+        <div className="v-art">
+          <Art a={v.art} />
+          {v.text && <p>{v.text}</p>}
+        </div>
       );
   }
 }

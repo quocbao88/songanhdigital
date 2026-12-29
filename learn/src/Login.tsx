@@ -2,7 +2,7 @@
 import {useState} from 'react';
 import {api, type User} from './api';
 
-export function Login({onIn}: {onIn: (u: User) => void}) {
+export function Login({onIn, onCancel}: {onIn: (u: User) => void; onCancel: () => void}) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -24,8 +24,8 @@ export function Login({onIn}: {onIn: (u: User) => void}) {
         }
       }}
     >
-      <h1 className="page-title">Chào con! 👋</h1>
-      <p className="muted">Đăng nhập bằng tài khoản bố mẹ đã tạo ở trang quản lý gia đình.</p>
+      <h1 className="page-title">Đăng nhập (không bắt buộc)</h1>
+      <p className="muted">Dùng tài khoản đã tạo ở trang quản lý gia đình để lưu tiến độ chung giữa các máy, nhận báo cáo tuần và có cô AI nhận xét. Không đăng nhập vẫn học được mọi bài.</p>
       <label>
         <span>Tên đăng nhập</span>
         <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} required />
@@ -40,7 +40,10 @@ export function Login({onIn}: {onIn: (u: User) => void}) {
         </p>
       )}
       <button className="btn btn-primary" disabled={busy}>
-        {busy ? 'Đang vào…' : 'Vào học'}
+        {busy ? 'Đang vào…' : 'Đăng nhập'}
+      </button>
+      <button type="button" className="btn btn-plain" onClick={onCancel}>
+        Học luôn, không đăng nhập
       </button>
     </form>
   );

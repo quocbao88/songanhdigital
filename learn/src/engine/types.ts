@@ -35,14 +35,28 @@ export type Visual =
   | {kind: 'calpage'; weekday: string; day: number; month: number}
   /* ---- Tiếng Việt ---- */
   | {kind: 'text'; text: string; pic?: string; big?: boolean}
-  | {kind: 'passage'; title: string; text: string};
+  | {kind: 'passage'; title: string; text: string; art?: Art}
+  | {kind: 'art'; art: Art; text?: string};
+
+/** Tranh minh họa: nền và các biểu tượng đặt lên (xem Art.tsx). */
+export type ArtBg = 'sân' | 'đồng' | 'sông' | 'biển' | 'bể' | 'mưa' | 'đêm' | 'nhà' | 'lớp';
+export type Art = {bg: ArtBg; items: {pic: string; x: number; y: number; size: number}[]};
 
 export type Option = {text?: string; pic?: string; img?: string};
 
 /** Bé không chọn đáp án mà xếp thứ tự (ghép chữ, xếp câu) hoặc gõ vào ô. */
 export type Input =
   | {kind: 'order'; tokens: string[]; join: string}
-  | {kind: 'fill'; answer: string; pad: 'num' | 'abc'; keys?: string[]; before?: string; after?: string};
+  | {kind: 'fill'; answer: string; pad: 'num' | 'abc'; keys?: string[]; before?: string; after?: string}
+  /* Các dạng dưới đây có answer là đáp án viết thành chữ, để báo khi sai và ghi trong thư tuần. */
+  /** Chọn mọi đáp án đúng */
+  | {kind: 'multi'; opts: string[]; right: string[]; answer: string}
+  /** Ghép cặp: left[i] đi với right[i]; show là thứ tự hiện cột phải */
+  | {kind: 'match'; left: Option[]; right: string[]; show: number[]; answer: string}
+  /** Xếp từ vào nhóm: g là vị trí nhóm trong names */
+  | {kind: 'group'; names: string[]; items: {text: string; g: number}[]; answer: string}
+  /** Chọn từ cho từng chỗ trống: parts nhiều hơn blanks một phần tử */
+  | {kind: 'cloze'; parts: string[]; blanks: {opts: string[]; answer: string}[]; answer: string};
 
 export type Question = {
   /** Câu hỏi, máy đọc to */

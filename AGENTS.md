@@ -49,6 +49,8 @@ Chỉ dùng trong hạn mức Free 10.000 neuron/ngày. Quy tắc cứng:
 - 5 đề ở `learn/src/subjects/vi/huong.ts`, phòng thi ở `HuongExam.tsx`: 30 câu, 30 phút, 300 điểm, 5 câu mỗi trang, nộp bài mới chấm, hết giờ tự nộp. Đề là nội dung tĩnh, không gọi AI để ra đề hay chấm.
 - Mọi câu tự soạn theo cấu trúc được công bố, không chép đề của Ban Tổ chức hay đề trên mạng. Chỉ dùng âm, vần đã học tới bài 83.
 - Khóa ôn tập là `vi:huong-<đề>:<số câu>`: sửa câu thì giữ nguyên vị trí. Chỉ câu sai vào "Ôn bài cũ".
+- Độ khó theo đề thật: đáp án sai phải cùng vần hoặc gần giống đáp án đúng; tìm vần và tìm lỗi chính tả trong cả câu văn; câu xếp bảng chữ cái chỉ hiện hình. KHÔNG đặt hình cạnh chữ của đáp án (bé nhìn hình là chọn được, khỏi đọc); `check.ts` chặn việc này.
+- Phòng thi bố trí giống trang thi thật để bé quen (khung câu hỏi trắng, cột đồng hồ, số câu và nút Nộp bài bên phải, khay xếp thứ tự xanh nhạt), chiếm cả trang và luôn nền sáng. Không dùng logo, linh vật hay hoa văn của Ban Tổ chức.
 - Kéo thả và nối ô (`useDrag` trong `engine/Answer.tsx`) dùng Pointer Events, chạy cả chuột lẫn cảm ứng; chạm lần lượt và bàn phím vẫn phải dùng được. Ô kéo được có `touch-action: none`.
 - Tranh minh họa tự dựng ở `engine/Art.tsx` (nền SVG và biểu tượng emoji), viết trong đề dạng `art: 'nền: vật x y cỡ, …'`. Không lấy tranh của đề thật. Chỉ dùng emoji từ bản 13 trở xuống để máy tính bảng cũ hiện được; tranh không được trái nội dung hay làm lộ đáp án.
 - Ô trả lời của mọi dạng câu (xếp thứ tự, điền, chọn nhiều, ghép cặp, xếp nhóm, chọn từ) nằm chung ở `learn/src/engine/Answer.tsx`. Thêm dạng mới thì thêm phép chấm ở đó và phép kiểm trong `huongCheck` (`vi/check.ts`).

@@ -42,11 +42,12 @@ export type Visual =
 export type ArtBg = 'sân' | 'đồng' | 'sông' | 'biển' | 'bể' | 'mưa' | 'đêm' | 'nhà' | 'lớp';
 export type Art = {bg: ArtBg; items: {pic: string; x: number; y: number; size: number}[]};
 
-export type Option = {text?: string; pic?: string; img?: string};
+export type Option = {text?: string; pic?: string; img?: string; art?: Art};
 
 /** Bé không chọn đáp án mà xếp thứ tự (ghép chữ, xếp câu) hoặc gõ vào ô. */
 export type Input =
-  | {kind: 'order'; tokens: string[]; join: string}
+  /* pics: các ô chỉ hiện hình, giấu tên gọi */
+  | {kind: 'order'; tokens: string[]; join: string; pics?: true}
   | {kind: 'fill'; answer: string; pad: 'num' | 'abc'; keys?: string[]; before?: string; after?: string}
   /* Các dạng dưới đây có answer là đáp án viết thành chữ, để báo khi sai và ghi trong thư tuần. */
   /** Chọn mọi đáp án đúng */

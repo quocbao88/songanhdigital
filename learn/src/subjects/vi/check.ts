@@ -66,6 +66,9 @@ function huongCheck(n: string, x: unknown) {
     const list = inp?.kind === 'multi' ? inp.opts.map((t) => ({t, ok: inp.right.includes(t)})) : q.options.map((o, k) => ({t: o.text!, ok: k === q.answer}));
     for (const {t, ok} of list) if (hasRime(t, r[1]) !== (ok === want)) bad(`"${t}" và vần ${r[1]} không khớp đáp án`);
   }
+  // Hình đứng cạnh chữ của đáp án thì bé khỏi cần đọc.
+  const shown = [...q.options, ...(inp?.kind === 'multi' ? inp.opts : inp?.kind === 'group' ? inp.items.map((i) => i.text) : inp?.kind === 'match' ? inp.right : []).map(picText)];
+  if (shown.some((o) => o.pic && o.text)) bad('hình cạnh đáp án làm lộ đáp án');
   switch (inp?.kind) {
     case undefined:
       if (q.options.length !== 4) bad('không đủ 4 lựa chọn');
@@ -87,6 +90,7 @@ function huongCheck(n: string, x: unknown) {
       if (!isRight(q, inp.blanks.map((b) => b.answer))) bad('chấm sai');
       break;
     case 'order':
+      if (inp.pics && inp.tokens.some((t) => !picText(t).pic || !picText(t).text)) bad('ô thiếu hình hoặc thiếu tên gọi');
       if (/chữ cái/.test(q.ask) && !inp.tokens.map((t) => picText(t).text!).every((t, i, all) => !i || all[i - 1].localeCompare(t, 'vi') < 0)) bad('sai thứ tự bảng chữ cái');
       if (!isRight(q, inp.tokens.map((_, i) => i)) || isRight(q, inp.tokens.map((_, i) => i).reverse())) bad('chấm sai');
       break;

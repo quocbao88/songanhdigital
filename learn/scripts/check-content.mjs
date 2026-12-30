@@ -34,7 +34,7 @@ const bad = (name, msg, q) => {
   if (seen.get(k) <= 2) console.log(`FAIL ${name}: ${msg}\n   ${JSON.stringify(q).slice(0, 300)}`);
 };
 const nums = (s) => (String(s).match(/\d+/g) ?? []).map(Number);
-const optKey = (o) => o.text ?? o.pic ?? o.img;
+const optKey = (o) => o.text ?? o.pic ?? o.img ?? JSON.stringify(o.art);
 const textOf = (q) => [q.ask, q.speech ?? '', JSON.stringify(q.visual), ...q.options.map((o) => o.text ?? ''), q.input?.kind === 'fill' ? q.input.answer : '', q.input?.kind === 'order' ? q.input.tokens.join(' ') : ''].join(' ').replace(/data:image[^"]*/g, '').replace(/#[0-9a-f]{6}/gi, '');
 const ev = (e) => {
   const m = e.replace(/−/g, '-').match(/^\s*(\d+)\s*([+-])\s*(\d+)\s*$/);

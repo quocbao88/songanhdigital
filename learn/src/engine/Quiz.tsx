@@ -3,6 +3,7 @@ import {useEffect, useState, type ReactNode} from 'react';
 import {SceneTask} from '../subjects/en/Scene';
 import type {Answer} from '../progress';
 import {starsOf} from '../progress';
+import {Art} from './Art';
 import {AnswerBox, complete, emptyVal, isRight, rightText, type Val} from './Answer';
 import {speak, type Lang} from './speech';
 import type {Question, SubjectId} from './types';
@@ -123,7 +124,7 @@ export function Quiz({subject, lang, make, onFinish, subjectOf, endExtra}: QuizP
     );
 
   const scene = q.visual.kind === 'find' || q.visual.kind === 'place' ? q.visual : null;
-  const pics = q.options.length > 0 && q.options.every((o) => (o.pic || o.img) && !o.text);
+  const pics = q.options.length > 0 && q.options.every((o) => (o.pic || o.img || o.art) && !o.text);
   return (
     <div className="card quiz">
       <div className="quiz-top">
@@ -175,8 +176,9 @@ export function Quiz({subject, lang, make, onFinish, subjectOf, endExtra}: QuizP
                   </span>
                 )}
                 {o.img && <img src={o.img} alt="" draggable={false} />}
+                {o.art && <Art a={o.art} />}
                 {o.text && <span>{o.text}</span>}
-                {(o.pic || o.img) && !o.text && <span className="sr-only">Lựa chọn {k + 1}</span>}
+                {(o.pic || o.img || o.art) && !o.text && <span className="sr-only">Lựa chọn {k + 1}</span>}
               </button>
             );
           })}

@@ -61,7 +61,7 @@ export function rightText(q: Question): string {
   if (q.input?.kind === 'fill') return [q.input.before, q.input.answer, q.input.after].filter(Boolean).join(q.input.pad === 'abc' ? '' : ' ');
   if (q.input) return q.input.answer;
   const o = q.options[q.answer];
-  return o?.text ?? o?.pic ?? '';
+  return o?.text ?? o?.pic ?? (o?.art ? `tranh ${'ABCD'[q.answer]}` : '');
 }
 
 type Box<K extends Input['kind']> = {inp: Extract<Input, {kind: K}>; v: Val; set: (v: Val) => void; done: boolean};
@@ -137,21 +137,56 @@ function useDrag(drop: (id: number, el: Element, e: PointerEvent) => void) {
   return {drag, on, piece};
 }
 
+/** Thứ tự hiện các ô: xáo tới khi khác thứ tự đúng (nếu được). */
+function mixed({tokens}: Extract<Input, {kind: 'order'}>) {
+  let b = shuffle(tokens.map((_, i) => i));
+  for (let k = 0; k < 20 && tokens.length > 1 && b.every((x, j) => tokens[x] === tokens[j]); k++) b = shuffle(b);
+  return b;
+}
+const face = (inp: Extract<Input, {kind: 'order'}>, k: number) => (inp.pics ? inp.tokens[k].split(' ')[0] : inp.tokens[k]);
+/** Chỗ chen vào: sau mọi ô nằm trước ngón tay (hàng trên, hoặc cùng hàng mà tâm ở bên trái). */
+const slotIn = (el: Element, x: number, y: number) =>
+  [...el.querySelectorAll('.tok:not([data-moving])')].filter((t) => {
+    const b = t.getBoundingClientRect();
+    return b.bottom < y || (b.top <= y && b.left + b.width / 2 < x);
+  }).length;
+
+/** Xếp thứ tự ngay trong khay như phòng thi thật: kéo ô tới chỗ mới, hoặc chạm hai ô để đổi chỗ. */
+function TrayBox({inp, v, set, done}: Box<'order'>) {
+  const start = useMemo(() => mixed(inp), [inp]);
+  const list = v.length ? (v as number[]) : start;
+  const [sel, setSel] = useState(-1);
+  const tray = useRef<HTMLDivElement>(null);
+  const {drag, on, piece} = useDrag((k, el, e) => {
+    const rest = list.filter((x) => x !== k);
+    const at = slotIn(el, e.clientX, e.clientY);
+    set([...rest.slice(0, at), k, ...rest.slice(at)]);
+    setSel(-1);
+  });
+  const next = drag?.over === 'tray' ? list.filter((x) => x !== drag.id)[slotIn(tray.current!, drag.x, drag.y)] : undefined;
+  const tap = (k: number) => {
+    if (sel === -1) return setSel(k);
+    if (sel !== k) set(list.map((x) => (x === k ? sel : x === sel ? k : x)));
+    setSel(-1);
+  };
+  return (
+    <div {...on}>
+      <div className={`seq${inp.pics ? ' pics' : ''}`} ref={tray} data-drop="tray" role="group" aria-label="Khay xếp thứ tự">
+        {list.map((k) => (
+          <button key={k} {...(done ? {} : piece(k))} className={`tok${k === sel ? ' active' : ''}${k === next ? ' next' : ''}`} aria-pressed={k === sel} disabled={done} onClick={() => tap(k)}>
+            <Label s={face(inp, k)} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function OrderBox({inp, v, set, done}: Box<'order'>) {
-  // Thứ tự hiện các ô: xáo tới khi khác thứ tự đúng (nếu được).
-  const bank = useMemo(() => {
-    let b = shuffle(inp.tokens.map((_, i) => i));
-    for (let k = 0; k < 5 && inp.tokens.length > 1 && b.every((x, j) => inp.tokens[x] === inp.tokens[j]); k++) b = shuffle(b);
-    return b;
-  }, [inp]);
+  const bank = useMemo(() => mixed(inp), [inp]);
   const built = useRef<HTMLDivElement>(null);
   const others = (k: number) => v.filter((x) => x !== k);
-  /** Chỗ chen vào: sau mọi ô nằm trước ngón tay (hàng trên, hoặc cùng hàng mà tâm ở bên trái). */
-  const slot = (x: number, y: number) =>
-    [...built.current!.querySelectorAll('.tok:not([data-moving])')].filter((t) => {
-      const b = t.getBoundingClientRect();
-      return b.bottom < y || (b.top <= y && b.left + b.width / 2 < x);
-    }).length;
+  const slot = (x: number, y: number) => slotIn(built.current!, x, y);
   const {drag, on, piece} = useDrag((k, el, e) => {
     const rest = others(k);
     if (el.getAttribute('data-drop') === 'bank') return set(rest);
@@ -166,14 +201,14 @@ function OrderBox({inp, v, set, done}: Box<'order'>) {
         {v.length === 0 && <span className="muted">Chạm hoặc kéo các ô bên dưới vào đây, theo thứ tự</span>}
         {v.map((k) => (
           <button key={k} {...(done ? {} : piece(k as number))} className={`tok on${k === next ? ' next' : ''}`} disabled={done} onClick={() => set(v.filter((x) => x !== k))}>
-            <Label s={inp.tokens[k as number]} />
+            <Label s={face(inp, k as number)} />
           </button>
         ))}
       </div>
       <div className="order-bank" data-drop="bank">
         {bank.map((k) => (
           <button key={k} {...(done || v.includes(k) ? {} : piece(k))} className="tok" disabled={done || v.includes(k)} onClick={() => set([...v, k])}>
-            <Label s={inp.tokens[k]} />
+            <Label s={face(inp, k)} />
           </button>
         ))}
       </div>
@@ -221,6 +256,7 @@ function MultiBox({inp, v, set, done}: Box<'multi'>) {
             <span className="tick" aria-hidden="true">
               {on ? '✓' : ''}
             </span>
+            <span className="abc-l">{'ABCDE'[k]}.</span>
             <Label s={o} />
           </button>
         );
@@ -347,11 +383,11 @@ function ClozeBox({inp, v, set, done}: Box<'cloze'>) {
   );
 }
 
-/** Ô trả lời cho câu có input. */
-export function AnswerBox({inp, ...p}: {inp: Input; v: Val; set: (v: Val) => void; done: boolean}) {
+/** Ô trả lời cho câu có input. tray: xếp thứ tự ngay trong một khay (phòng thi). */
+export function AnswerBox({inp, tray, ...p}: {inp: Input; v: Val; set: (v: Val) => void; done: boolean; tray?: boolean}) {
   switch (inp.kind) {
     case 'order':
-      return <OrderBox inp={inp} {...p} />;
+      return tray ? <TrayBox inp={inp} {...p} /> : <OrderBox inp={inp} {...p} />;
     case 'fill':
       return <FillBox inp={inp} {...p} />;
     case 'multi':

@@ -1,8 +1,10 @@
 /**
- * Phòng thi luyện vòng thi Hương: 30 câu chia 6 trang, bấm giờ, làm câu nào trước cũng được, nộp bài mới chấm (hết giờ tự nộp).
+ * Phòng thi luyện vòng thi Hương, bố cục giống phòng thi thật để bé quen tay (khung câu hỏi trắng, cột đồng hồ và số câu bên phải, khay
+ * xếp thứ tự), không dùng logo hay hình trang trí của Ban Tổ chức. 30 câu chia 6 trang, bấm giờ, làm câu nào trước cũng được, nộp bài mới chấm (hết giờ tự nộp).
  * Bài đang làm được giữ trong tab: lỡ tải lại hay bấm quay lại thì vào làm tiếp.
  */
 import {useEffect, useRef, useState} from 'react';
+import {Art} from '../../engine/Art';
 import {AnswerBox, complete, emptyVal, isRight, rightText, type Val} from '../../engine/Answer';
 import {Coach, missesOf} from '../../engine/Coach';
 import {Stars} from '../../engine/Quiz';
@@ -15,6 +17,7 @@ const POINTS = 10;
 type Run = {qs: Question[]; vals: Val[]; t0: number};
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const clock = (s: number) => [s / 3600, (s / 60) % 60, s % 60].map((x) => String(Math.floor(x)).padStart(2, '0')).join(' : ');
 
 function loadRun(key: string, limit: number): Run | null {
   try {
@@ -35,20 +38,14 @@ function saveRun(key: string, r: Run | null) {
 
 function Choice({q, v, set, done}: {q: Question; v: Val; set: (v: Val) => void; done: boolean}) {
   return (
-    <div className="opts">
+    <div className={`opts${q.options[0].art ? ' arts' : ''}`}>
       {q.options.map((o, k) => {
         const on = v[0] === k;
         return (
           <button key={k} className={`opt abc${on ? ' on' : ''}${done ? (k === q.answer ? ' right' : on ? ' wrong' : ' off') : ''}`} aria-pressed={on} disabled={done} onClick={() => set([k])}>
-            <span className="letter" aria-hidden="true">
-              {'ABCD'[k]}
-            </span>
-            {o.pic && (
-              <span className="pic" aria-hidden={!!o.text}>
-                {o.pic}
-              </span>
-            )}
-            {o.text}
+            <span className="radio" aria-hidden="true" />
+            <span className="abc-l">{'ABCD'[k]}.</span>
+            {o.art ? <Art a={o.art} /> : <span>{o.text}</span>}
           </button>
         );
       })}
@@ -145,47 +142,30 @@ export function HuongExam({module, record}: ViewProps) {
     saveRun(key, next);
   };
 
+  // Bài đang làm đã lưu sẵn: thoát ra rồi vào lại thì làm tiếp, đồng hồ vẫn chạy.
+  const leave = () => {
+    if (!done) setDraft(run);
+    setRun(null);
+  };
+
   return (
     <div className="huong">
-      {done && (
-        <div className="card quiz-end">
-          <Stars n={starsOf(score, run.qs.length)} />
-          <h2>
-            {score * POINTS}/{run.qs.length * POINTS} điểm
-          </h2>
-          <p className="muted">
-            Con đúng {score}/{run.qs.length} câu, làm trong {mmss(limit - left)}. Chạm vào số câu màu đỏ để xem lại.
-          </p>
-          <Coach key={end} facts={{subject: 'vi', title: module.title, score, total: run.qs.length, wrong: missesOf(run.qs.map((q, i) => ({q, ok: oks[i]})))}} />
-          <button className="btn btn-primary" onClick={() => start(fresh(module.make!()))}>
-            Làm lại đề này
-          </button>
-        </div>
-      )}
+      <header className="huong-head">
+        <button className="huong-leave" onClick={leave}>
+          ‹ Thoát
+        </button>
+        <p>Luyện thi Hương · Tiếng Việt lớp 1</p>
+        <h1>{module.title}</h1>
+      </header>
 
-      <div className="huong-bar">
-        {!done && (
-          <div className="huong-tools">
-            <span className={`huong-clock${left < 300 ? ' low' : ''}`}>⏱ {mmss(left)}</span>
-            <span className="muted">
-              Đã làm {run.qs.length - missing}/{run.qs.length}
-            </span>
-            <button className="btn btn-primary" onClick={() => setAsking(true)}>
-              Nộp bài
-            </button>
+      <aside className="huong-side">
+        <div className="huong-time">
+          <span aria-hidden="true">⏰</span>
+          <div>
+            <small>{done ? 'Đã làm trong' : 'Còn lại'}</small>
+            <strong className={!done && left < 300 ? 'low' : ''}>{clock(done ? limit - left : left)}</strong>
           </div>
-        )}
-        {asking && (
-          <div className="huong-ask" role="alertdialog" aria-label="Nộp bài">
-            <span>{missing ? `Còn ${missing} câu chưa làm xong. Con nộp luôn không?` : 'Con đã làm hết. Nộp bài nhé?'}</span>
-            <button className="btn btn-plain" onClick={() => setAsking(false)}>
-              Làm tiếp
-            </button>
-            <button className="btn btn-primary" onClick={submit}>
-              Nộp luôn
-            </button>
-          </div>
-        )}
+        </div>
         <div className="huong-nums" role="group" aria-label="Số câu">
           {run.qs.map((q, i) => (
             <button
@@ -198,37 +178,67 @@ export function HuongExam({module, record}: ViewProps) {
             </button>
           ))}
         </div>
-      </div>
+        {!done && !asking && (
+          <button className="btn btn-primary" onClick={() => setAsking(true)}>
+            🎓 Nộp bài
+          </button>
+        )}
+        {asking && (
+          <div className="huong-ask" role="alertdialog" aria-label="Nộp bài">
+            <span>{missing ? `Còn ${missing} câu chưa làm xong. Con nộp luôn không?` : 'Con đã làm hết. Nộp bài nhé?'}</span>
+            <button className="btn btn-primary" onClick={submit}>
+              Nộp luôn
+            </button>
+            <button className="btn btn-plain" onClick={() => setAsking(false)}>
+              Làm tiếp
+            </button>
+          </div>
+        )}
+      </aside>
 
-      {run.qs.map((q, i) => {
-        // Mọi câu được giữ sẵn, chỉ ẩn trang khác: thứ tự ô chữ không đổi khi lật trang.
-        const v = run.vals[i];
-        const p = {v, set: (x: Val) => set(i, x), done};
-        return (
-          <section key={`${run.t0}-${i}`} id={`cau-${i + 1}`} className="card huong-q" hidden={Math.floor(i / PER_PAGE) !== page}>
+      <div className="huong-main">
+        {done && (
+          <div className="quiz-end">
+            <Stars n={starsOf(score, run.qs.length)} />
             <h2>
-              Câu hỏi {i + 1} {done && <span className={oks[i] ? 'ok' : 'error'}>{oks[i] ? '✔ Đúng' : '✘ Chưa đúng'}</span>}
+              {score * POINTS}/{run.qs.length * POINTS} điểm
             </h2>
-            <p className="huong-asked">{q.ask}</p>
-            <p className="muted small-text">{q.hint}</p>
-            {q.visual.kind !== 'none' && <Visual v={q.visual} />}
-            {q.input ? <AnswerBox inp={q.input} {...p} /> : <Choice q={q} {...p} />}
-            {done && !oks[i] && <p className="right-answer">Đáp án: {rightText(q)}</p>}
-            {done && q.reply && <p className="muted">{q.reply}</p>}
-          </section>
-        );
-      })}
-
-      <div className="huong-pager">
-        <button className="btn btn-secondary" disabled={page === 0} onClick={() => go((page - 1) * PER_PAGE)}>
-          ‹ Trang trước
-        </button>
-        <span className="muted">
-          {page + 1}/{pages}
-        </span>
-        <button className="btn btn-secondary" disabled={page === pages - 1} onClick={() => go((page + 1) * PER_PAGE)}>
-          Trang sau ›
-        </button>
+            <p className="muted">
+              Con đúng {score}/{run.qs.length} câu, làm trong {mmss(limit - left)}. Chạm vào số câu màu đỏ để xem lại.
+            </p>
+            <Coach key={end} facts={{subject: 'vi', title: module.title, score, total: run.qs.length, wrong: missesOf(run.qs.map((q, i) => ({q, ok: oks[i]})))}} />
+            <button className="btn btn-primary" onClick={() => start(fresh(module.make!()))}>
+              Làm lại đề này
+            </button>
+          </div>
+        )}
+        {run.qs.map((q, i) => {
+          // Mọi câu được giữ sẵn, chỉ ẩn trang khác: thứ tự ô chữ không đổi khi lật trang.
+          const v = run.vals[i];
+          const p = {v, set: (x: Val) => set(i, x), done};
+          return (
+            <section key={`${run.t0}-${i}`} id={`cau-${i + 1}`} className="huong-q" hidden={Math.floor(i / PER_PAGE) !== page}>
+              <h2>
+                Câu hỏi {i + 1} {done && <span className={oks[i] ? 'ok' : 'error'}>{oks[i] ? '✔ Đúng' : '✘ Chưa đúng'}</span>}
+              </h2>
+              <p>{q.ask}</p>
+              {q.input && <p className="huong-note">({q.input.kind === 'order' && !q.input.pics ? 'Kéo các ô tới chỗ đúng, hoặc chạm hai ô để đổi chỗ' : q.hint}.)</p>}
+              {q.visual.kind !== 'none' && <Visual v={q.visual} />}
+              {q.input ? <AnswerBox inp={q.input} tray {...p} /> : <Choice q={q} {...p} />}
+              {done && !oks[i] && <p className="right-answer">Đáp án: {rightText(q)}</p>}
+              {done && q.reply && <p className="muted">{q.reply}</p>}
+            </section>
+          );
+        })}
+        <div className="huong-pager">
+          <button disabled={page === 0} onClick={() => go((page - 1) * PER_PAGE)}>
+            ← Trang trước
+          </button>
+          <span aria-label={`Trang ${page + 1} trên ${pages}`}>{page + 1}</span>
+          <button disabled={page === pages - 1} onClick={() => go((page + 1) * PER_PAGE)}>
+            Trang sau →
+          </button>
+        </div>
       </div>
     </div>
   );

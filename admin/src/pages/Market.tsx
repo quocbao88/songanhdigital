@@ -4,8 +4,12 @@
  * Biểu đồ của các mã này nhúng từ trang dchart của VNDIRECT, bấm mới tải. Đó không phải widget công bố chính thức nên có thể bị chặn;
  * link sang tradingview.com (trang đó cấm nhúng) để dự phòng.
  */
-import {useEffect, useState} from 'react';
+import {Suspense, lazy, useCallback, useState} from 'react';
 import {api} from '../api';
+import {useAutoRefresh, useMode, type Mode} from '../auto';
+
+/** Thư viện vẽ chỉ tải khi mở tới. */
+const FxChart = lazy(() => import('../FxChart'));
 
 /** Mã theo dõi: [mã TradingView, tên hiện]. Đổi danh sách ở đây. */
 export const SYMBOLS: readonly (readonly [string, string])[] = [
@@ -14,20 +18,6 @@ export const SYMBOLS: readonly (readonly [string, string])[] = [
   ['FX:EURUSD', 'EUR/USD'],
   ['BITSTAMP:BTCUSD', 'Bitcoin (BTC/USD)'],
 ];
-
-type Mode = 'light' | 'dark';
-const mode = (): Mode => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
-
-/** Theo dõi sáng/tối của app để widget đổi màu cùng. */
-function useMode() {
-  const [m, setM] = useState<Mode>(mode);
-  useEffect(() => {
-    const o = new MutationObserver(() => setM(mode()));
-    o.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
-    return () => o.disconnect();
-  }, []);
-  return m;
-}
 
 /**
  * Nhúng thẳng iframe của widget thay vì chạy script embed-widget-*.js của TradingView trong trang:
@@ -65,11 +55,15 @@ function VnBoard({theme}: {theme: Mode}) {
   const [chart, setChart] = useState(''); // mã đang mở biểu đồ
   const [d, setD] = useState<VnData | null>(null);
   const [err, setErr] = useState(false);
-  useEffect(() => {
-    api<VnData>('/market')
-      .then(setD)
+  const load = useCallback((first: boolean) => {
+    api<VnData>(first ? '/market?fresh=1' : '/market')
+      .then((next) => {
+        setD(next);
+        setErr(false);
+      })
       .catch(() => setErr(true));
   }, []);
+  useAutoRefresh(load);
   const rows = d?.stocks ?? [];
   const waiting = rows.filter((s) => !s.live);
   const src = [...new Set(rows.map((s) => s.source))].join(', ');
@@ -125,7 +119,7 @@ function VnBoard({theme}: {theme: Mode}) {
             {rows.some((s) => s.date) && `Giá đóng cửa phiên ${rows.filter((s) => s.date).map((s) => dmy(s.date!))[0]}, thay đổi so với phiên trước. `}
             Nguồn {src}
             {d?.at ? `, cập nhật ${at(d.at)}` : ''}
-            {d?.stale ? '; chưa lấy được giá mới, đang dùng giá lần trước' : ''}. Trong giờ giao dịch giá cập nhật khoảng 10 phút một lần.
+            {d?.stale ? '; chưa lấy được giá mới, đang dùng giá lần trước' : ''}. Trong giờ giao dịch giá tự cập nhật mỗi 5 phút.
           </p>
         </>
       )}
@@ -139,6 +133,15 @@ export function Market({compact = false}: {compact?: boolean}) {
   // Đổi sáng/tối thì tạo lại iframe (key) vì widget chỉ đọc màu lúc tải.
   return (
     <div className="market">
+      {/* Trang đầu không thêm khung này để việc cần làm không bị đẩy xuống: ở đó bấm ô EUR/VND là ra biểu đồ. */}
+      {!compact && (
+        <section className="card" aria-labelledby="mk-eur-h">
+          <h2 id="mk-eur-h">EUR/VND tại VietinBank</h2>
+          <Suspense fallback={<p className="muted">Đang tải biểu đồ EUR…</p>}>
+            <FxChart />
+          </Suspense>
+        </section>
+      )}
       <section className="card" aria-labelledby="mk-quotes-h" key={`q-${theme}`}>
         <div className="section-head">
           <h2 id="mk-quotes-h">Thị trường</h2>

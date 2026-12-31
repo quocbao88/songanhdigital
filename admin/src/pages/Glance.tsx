@@ -1,6 +1,7 @@
 /** Dải "thông tin nhanh" ở trang đầu: thời tiết, tỷ giá EUR/VND, giá vàng, giá xăng E10. Bấm một ô để xem chi tiết. */
-import {useCallback, useEffect, useState, type ReactNode} from 'react';
+import {Suspense, lazy, useCallback, useState, type ReactNode} from 'react';
 import {api} from '../api';
+import {useAutoRefresh} from '../auto';
 import {aqiLevel, wmoIcon, wmoText} from '../wmo';
 
 type Cached<T> = {data: T; at: number; stale: boolean} | null;
@@ -40,6 +41,8 @@ function rainSpan(hours: Hour[]): {start: string; text: string} | null {
   if (toEnd) return {start: `${a}h`, text: `Có thể mưa từ khoảng ${a}h${tomorrow} trở đi`};
   return {start: `${a}h`, text: `Có thể mưa khoảng ${j > i ? `${a}h–${b}h` : `${a}h`}${tomorrow}`};
 }
+/** Thư viện vẽ chỉ tải khi mở ô tỷ giá. */
+const FxChart = lazy(() => import('../FxChart'));
 type Rate = {code: string; cash: number | null; transfer: number | null; sell: number | null};
 type Fx = {source: string; url: string; time: string | null; rates: Rate[]};
 type Gold = {domestic: {code: string; name: string; buy: number; sell: number}[]; world: {usd: number; time: string | null; source?: string} | null};
@@ -175,17 +178,16 @@ export function Glance() {
   const [open, setOpen] = useState<Open>(null);
   const [failed, setFailed] = useState(false);
 
-  const load = useCallback(async (p: number) => {
+  const load = useCallback(async (p: number, fresh = false) => {
     try {
-      setD(await api<Data>(`/glance?place=${p}`));
+      setD(await api<Data>(`/glance?place=${p}${fresh ? '&fresh=1' : ''}`));
       setFailed(false);
     } catch {
       setFailed(true);
     }
   }, []);
-  useEffect(() => {
-    load(place);
-  }, [load, place]);
+  const refresh = useCallback((first: boolean) => void load(place, first), [load, place]);
+  useAutoRefresh(refresh);
 
   if (!d) return failed ? null : <section className="glance is-loading" aria-busy="true" aria-label="Đang tải thời tiết và giá" />;
 
@@ -393,10 +395,9 @@ export function Glance() {
                 ))}
               </tbody>
             </table>
-            <div className="g-trend">
-              <Spark values={d.series?.eur_transfer} label="EUR mua chuyển khoản 30 ngày gần đây" />
-              <Delta cur={eur?.transfer} prev={d.prev?.eur_transfer} fmt={(x) => `${vnd(x)} đ so với hôm qua`} />
-            </div>
+            <Suspense fallback={<p className="muted">Đang tải biểu đồ EUR…</p>}>
+              <FxChart />
+            </Suspense>
             <Updated
               c={d.fx}
               src={

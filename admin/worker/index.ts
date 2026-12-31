@@ -7,6 +7,7 @@ import {dropFileBlobs, getFileChunk, hasAllFileChunks, putFileChunk} from './blo
 import {papersApi} from './papers';
 import {qrApi} from './qr';
 import {glanceApi} from './glance';
+import {fxApi} from './fxchart';
 import {goldApi} from './gold';
 import {applyRules, budgets, ruleFromTx, txExport, txReport, txRules} from './finance';
 import {shop} from './shop';
@@ -566,6 +567,8 @@ async function api(req: Request, env: Env): Promise<Response> {
     case 'places':
     case 'market':
       return glanceApi(req, env, user, parts);
+    case 'fx':
+      return fxApi(req, env, user, parts);
     case 'links':
     case 'files':
       return docs(req, env, user, parts);

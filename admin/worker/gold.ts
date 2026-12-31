@@ -1,6 +1,6 @@
 /** Sổ vàng: các lần tích lũy vàng/bạc, bán, nhập từ Excel, giá hiện tại. Chỉ người lớn. */
 import {BRANDS, QTY, norm, type Metal} from '../src/goldData';
-import {brandPrice, vnBoardsOf} from './glance';
+import {FRESH_TTL, PRICE_TTL, brandPrice, vnBoardsOf} from './glance';
 import {HttpError, body, int, json, needAdult, now, str, todayVN, type Env, type User} from './http';
 import {dropFileBlobs} from './blobs';
 
@@ -42,8 +42,8 @@ function lotOf(b: Record<string, unknown>): LotIn {
 }
 
 /** Giá hiện tại của mọi thương hiệu có trong bảng giá (đồng/chỉ) và giá bạc tự nhập. */
-async function prices(env: Env, force = false) {
-  const [vn, silver] = await Promise.all([vnBoardsOf(env, force), env.DB.prepare('SELECT value FROM settings WHERE key = ?').bind(SILVER_KEY).first<string>('value')]);
+async function prices(env: Env, fresh = false) {
+  const [vn, silver] = await Promise.all([vnBoardsOf(env, false, fresh ? FRESH_TTL : PRICE_TTL), env.DB.prepare('SELECT value FROM settings WHERE key = ?').bind(SILVER_KEY).first<string>('value')]);
   const list: Record<string, {buy: number; sell: number}> = {};
   for (const b of BRANDS) {
     const p = brandPrice(vn?.data, b.name);

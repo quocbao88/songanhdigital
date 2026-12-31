@@ -4,7 +4,7 @@
  *  - Tỷ giá: bảng tỷ giá công khai trên vietinbank.vn; dự phòng API tỷ giá của Vietcombank.
  *  - Vàng trong nước: bảng giá công khai của PNJ (có vàng miếng SJC, nhẫn trơn 999.9).
  *  - Vàng thế giới: gold-api.com (USD/oz).
- * Kết quả lưu trong D1 (ext_cache) vài chục phút, nên mỗi nguồn chỉ bị gọi vài chục lần/ngày.
+ * Kết quả lưu trong D1 (ext_cache): tỷ giá, vàng gần 5 phút (chỉ gọi nguồn khi có người đang xem), thời tiết và xăng lâu hơn.
  * Nguồn lỗi thì trả kết quả cũ kèm cờ stale. Mỗi lần gọi tối đa 6 subrequest (giới hạn Free: 50).
  */
 import {HttpError, body, isAdult, json, now, str, todayVN, dayVN, type Env, type User} from './http';
@@ -14,7 +14,7 @@ const UA = 'Mozilla/5.0 (compatible; SongAnhFamily/1.0; +https://admin.songanhdi
 const TIMEOUT = 5000;
 const LUONG_OZ = 37.5 / 31.1034768; // 1 lượng = 37,5 g; 1 ounce vàng = 31,1035 g
 
-async function get(url: string, init: RequestInit = {}) {
+export async function get(url: string, init: RequestInit = {}) {
   const r = await fetch(url, {...init, headers: {'User-Agent': UA, Accept: '*/*', ...(init.headers ?? {})}, signal: AbortSignal.timeout(TIMEOUT)});
   if (!r.ok) throw new Error(`${new URL(url).host} trả về ${r.status}`);
   return r;
@@ -175,7 +175,10 @@ async function loadVcb(): Promise<Fx> {
   return {source: 'Vietcombank', url: 'https://www.vietcombank.com.vn/vi-VN/KHCN/Cong-cu-Tien-ich/Ty-gia', time: r?.UpdatedDate ?? null, rates};
 }
 
-const fxOf = (env: Env, force = false) => cached(env, 'fx', 60 * 60, () => loadVietin().catch(() => loadVcb()), force);
+/** Giá hiển thị cho người dùng: cũ nhất 5 phút (giao diện tự hỏi lại mỗi 5 phút); vừa mở hay tải lại trang thì 1 phút. */
+export const PRICE_TTL = 270;
+export const FRESH_TTL = 60;
+export const fxOf = (env: Env, force = false, ttl = PRICE_TTL) => cached(env, 'fx', ttl, () => loadVietin().catch(() => loadVcb()), force);
 
 /* ---------------- Giá vàng ---------------- */
 
@@ -225,7 +228,7 @@ async function loadGold(): Promise<Gold> {
   return {domestic: parsePnj(pnj), world};
 }
 
-const goldOf = (env: Env, force = false) => cached(env, 'gold', 30 * 60, loadGold, force);
+const goldOf = (env: Env, force = false, ttl = PRICE_TTL) => cached(env, 'gold', ttl, loadGold, force);
 
 /* ---------------- Bảng giá vàng trong nước (DOJI, SJC, PNJ, Bảo Tín Minh Châu) ---------------- */
 
@@ -267,7 +270,7 @@ export function parseBaomoi(html: string): VnBoards {
 }
 
 const loadBaomoi = async () => parseBaomoi(await (await get(BAOMOI)).text());
-export const vnBoardsOf = (env: Env, force = false) => cached(env, 'gold_vn', 30 * 60, loadBaomoi, force);
+export const vnBoardsOf = (env: Env, force = false, ttl = PRICE_TTL) => cached(env, 'gold_vn', ttl, loadBaomoi, force);
 
 /** Giá một thương hiệu trong sổ vàng (đồng/chỉ), nếu có trên bảng giá. */
 export function brandPrice(b: VnBoards | undefined, brand: string) {
@@ -312,15 +315,16 @@ function withDoji(g: Cached<Gold> | null, vn: VnBoards | undefined): Cached<Gold
 const KINDS = ['eur_transfer', 'eur_sell', 'usd_sell', 'sjc_sell', 'ring_sell', 'doji_sell', 'xau_usd'];
 
 /** Lấy tất cả cho trang đầu. Trẻ em, khách chỉ cần thời tiết. */
-export async function glance(env: Env, u: User | null, placeIdx = 0, force = false) {
+export async function glance(env: Env, u: User | null, placeIdx = 0, force = false, fresh = false) {
+  const ttl = fresh ? FRESH_TTL : PRICE_TTL;
   const places = await getPlaces(env);
   const place = places[Math.min(Math.max(placeIdx, 0), places.length - 1)];
   const adult = !u || isAdult(u);
   const [weather, fx, pnjGold, vn, fuel] = await Promise.all([
     weatherOf(env, place, force),
-    adult ? fxOf(env, force) : null,
-    adult ? goldOf(env, force) : null,
-    adult ? vnBoardsOf(env, force) : null,
+    adult ? fxOf(env, force, ttl) : null,
+    adult ? goldOf(env, force, ttl) : null,
+    adult ? vnBoardsOf(env, force, ttl) : null,
     adult ? fuelOf(env, force) : null,
   ]);
   if (!adult) return {places, place: places.indexOf(place), weather};
@@ -431,12 +435,12 @@ async function loadVnStocks(): Promise<VnStock[]> {
   return Promise.all(VN_STOCKS.map((s) => vps.get(s.sym) ?? vnFromDnse(s)));
 }
 
-/** Trong giờ giao dịch (thứ Hai–Sáu, 9:00–15:00 giờ VN) lưu 10 phút; sáng trước 9:00 lưu tới giờ mở cửa; còn lại lưu 2 giờ. */
+/** Trong giờ giao dịch (thứ Hai–Sáu, 9:00–15:00 giờ VN) lưu gần 5 phút; sáng trước 9:00 lưu tới giờ mở cửa; còn lại lưu 2 giờ. */
 function vnTtl() {
   const d = new Date((now() + 7 * 3600) * 1000);
   const h = d.getUTCHours() + d.getUTCMinutes() / 60;
   const weekday = d.getUTCDay() >= 1 && d.getUTCDay() <= 5;
-  if (weekday && h >= 9 && h < 15.1) return 10 * 60;
+  if (weekday && h >= 9 && h < 15.1) return PRICE_TTL;
   if (weekday && h < 9) return Math.max(60, Math.min(2 * 3600, Math.round((9 - h) * 3600)));
   return 2 * 3600;
 }
@@ -444,11 +448,11 @@ function vnTtl() {
 export async function glanceApi(req: Request, env: Env, u: User, parts: string[]) {
   const url = new URL(req.url);
   if (parts[0] === 'glance' && req.method === 'GET') {
-    return json(await glance(env, u, Number(url.searchParams.get('place') ?? 0) || 0));
+    return json(await glance(env, u, Number(url.searchParams.get('place') ?? 0) || 0, false, url.searchParams.get('fresh') === '1'));
   }
   if (parts[0] === 'market' && !parts[1] && req.method === 'GET') {
     if (!isAdult(u)) throw new HttpError(403, 'Tài khoản này không dùng được phần này');
-    const r = await cached(env, `vnstock2:${VN_STOCKS.map((s) => s.sym).join(',')}`, vnTtl(), loadVnStocks);
+    const r = await cached(env, `vnstock2:${VN_STOCKS.map((s) => s.sym).join(',')}`, url.searchParams.get('fresh') === '1' ? Math.min(vnTtl(), FRESH_TTL) : vnTtl(), loadVnStocks);
     return json({stocks: r?.data ?? [], at: r?.at ?? null, stale: r?.stale ?? false});
   }
 

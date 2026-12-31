@@ -1343,3 +1343,64 @@ dialog.sheet::backdrop {
   align-items: center;
   gap: 8px;
 }
+
+/* ---------- Biểu đồ EUR VietinBank (FxChart) ---------- */
+.fx {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.fx-head p {
+  margin: 0;
+}
+.fx-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-variant-numeric: tabular-nums;
+}
+.fx-price strong {
+  font-size: 1.75rem;
+}
+.fx-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fx-tools .seg button {
+  min-width: 68px;
+}
+.fx-tools .seg button:disabled {
+  opacity: 0.45;
+}
+.fx-legend {
+  min-height: 3em;
+  margin: 0 0 4px;
+  color: var(--fg-2);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.fx-legend b {
+  margin-right: 4px;
+  color: var(--fg);
+}
+.fx-box {
+  height: 420px;
+  min-width: 0;
+}
+.fx-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}
+@media (max-width: 699px) {
+  .fx-box {
+    height: 320px;
+  }
+}
+

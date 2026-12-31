@@ -1,6 +1,7 @@
 /** Sổ vàng: các lần tích lũy vàng/bạc, giá trị theo giá hiện tại, bán, nhập từ Excel (file xuất của app Tích Chỉ), xuất CSV. */
-import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
+import {useCallback, useMemo, useState, type FormEvent} from 'react';
 import {api, errText} from '../api';
+import {useAutoRefresh} from '../auto';
 import {BRANDS, METAL_NAME, QTY, UNIT_TO_CHI, norm, type Metal} from '../goldData';
 import {money, parseAmount, today} from '../moneyData';
 import {PhotoPick, Thumb, Viewer, type PhotoFile} from '../photos';
@@ -163,9 +164,7 @@ export function GoldBook() {
       setError(errText(e));
     }
   }, []);
-  useEffect(() => {
-    load();
-  }, [load]);
+  useAutoRefresh(load);
 
   const s = useMemo(() => (d ? summary(d, metal) : null), [d, metal]);
   const brands = useMemo(() => {
@@ -718,11 +717,12 @@ export function GoldBook() {
 /** Thẻ tóm tắt ở trang đầu (người lớn, khi sổ đã có dữ liệu). */
 export function GoldCard() {
   const [d, setD] = useState<GoldData | null>(null);
-  useEffect(() => {
-    api<GoldData>('/gold')
+  const load = useCallback((first: boolean) => {
+    api<GoldData>(first ? '/gold?fresh=1' : '/gold')
       .then(setD)
-      .catch(() => setD(null));
+      .catch(() => setD((old) => old));
   }, []);
+  useAutoRefresh(load);
   if (!d || !d.lots.some((l) => !l.sold_date)) return null;
   const metals = (['gold', 'silver'] as const).filter((m) => d.lots.some((l) => l.metal === m && !l.sold_date));
   const open = () => {

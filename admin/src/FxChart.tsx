@@ -1,7 +1,7 @@
 /**
- * Biểu đồ EUR/VND theo VietinBank kiểu TradingView: nến hoặc đường, kéo để xem quá khứ, lăn hay chụm để phóng to,
+ * Biểu đồ EUR/VND theo VietinBank và giá nhẫn tròn DOJI, kiểu TradingView: nến hoặc đường, kéo để xem quá khứ, lăn hay chụm để phóng to,
  * rê chuột xem giá mở/cao/thấp/đóng. Vẽ bằng Lightweight Charts của TradingView (Apache 2.0, giữ logo ghi nguồn),
- * chạy ngay trong app; dữ liệu từ /api/fx/eur (worker/fxchart.ts), tự làm mới mỗi 5 phút.
+ * chạy ngay trong app; dữ liệu từ /api/fx/eur, /api/fx/doji (worker/fxchart.ts), tự làm mới mỗi 5 phút.
  */
 import {AreaSeries, CandlestickSeries, ColorType, CrosshairMode, LineStyle, createChart, type IChartApi, type ISeriesApi, type UTCTimestamp} from 'lightweight-charts';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -14,6 +14,12 @@ type Point = [string, N, N, N];
 type Data = {days: Day[]; points: Point[]; at: number; histTo: string; more: boolean; error: boolean};
 type Kind = 'transfer' | 'sell';
 type Style = 'candle' | 'line';
+/** Phần khác nhau giữa hai biểu đồ. key: đầu tên các lựa chọn lưu trên máy. */
+const ITEMS = {
+  eur: {key: 'fx', name: 'EUR', buy: 'Mua CK', kind: 'transfer', style: 'candle', range: '3m', aria: 'EUR của VietinBank', source: 'VietinBank'},
+  // Vàng mỗi ngày đổi giá vài lần, nhiều ngày đứng yên: để đường dễ xem hơn nến.
+  doji: {key: 'doji', name: 'vàng DOJI', buy: 'Mua vào', kind: 'sell', style: 'line', range: '1m', aria: 'một chỉ nhẫn tròn DOJI', source: 'Báo Mới'},
+} as const;
 type Candle = {time: string; open: number; high: number; low: number; close: number};
 
 /** [mã, tên nút, số ngày nhìn thấy (0: tất cả; -1: theo giờ trong ngày)] */
@@ -49,14 +55,15 @@ function useStored<T extends string>(key: string, fallback: T, allowed: readonly
   return [v, set] as const;
 }
 
-export default function FxChart() {
+export default function FxChart({item = 'eur'}: {item?: keyof typeof ITEMS}) {
+  const it = ITEMS[item];
   const mode = useMode();
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [kind, setKind] = useStored<Kind>('fxKind', 'transfer', ['transfer', 'sell']);
-  const [style, setStyle] = useStored<Style>('fxStyle', 'candle', ['candle', 'line']);
-  const [range, setRange] = useStored<Range>('fxRange', '3m', RANGES.map((r) => r[0]));
+  const [kind, setKind] = useStored<Kind>(`${it.key}Kind`, it.kind, ['transfer', 'sell']);
+  const [style, setStyle] = useStored<Style>(`${it.key}Style`, it.style, ['candle', 'line']);
+  const [range, setRange] = useStored<Range>(`${it.key}Range`, it.range, RANGES.map((r) => r[0]));
   const [hover, setHover] = useState<string | number | null>(null);
 
   const full = useRef(false);
@@ -67,7 +74,7 @@ export default function FxChart() {
     setBusy(true);
     try {
       const q = [full.current ? '' : 'full=1', fresh ? 'fresh=1' : ''].filter(Boolean).join('&');
-      const next = await api<Data>(`/fx/eur${q ? `?${q}` : ''}`);
+      const next = await api<Data>(`/fx/${item}${q ? `?${q}` : ''}`);
       full.current = true;
       setData((old) => {
         if (!old) return next;
@@ -85,7 +92,7 @@ export default function FxChart() {
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [item]);
   useAutoRefresh(load);
   useEffect(() => () => clearTimeout(retry.current), []);
 
@@ -197,7 +204,7 @@ export default function FxChart() {
     }
   }
 
-  if (!data) return <p className="muted">{failed ? 'Chưa tải được biểu đồ EUR, thử lại sau.' : 'Đang tải biểu đồ EUR…'}</p>;
+  if (!data) return <p className="muted">{failed ? `Chưa tải được biểu đồ ${it.name}, thử lại sau.` : `Đang tải biểu đồ ${it.name}…`}</p>;
 
   return (
     <div className="fx">
@@ -212,13 +219,14 @@ export default function FxChart() {
         </p>
         {last && (
           <p className="muted small-text">
-            Mua tiền mặt {last[1] ? vnd(last[1]) : '—'} · Mua CK {last[2] ? vnd(last[2]) : '—'} · Bán {last[3] ? vnd(last[3]) : '—'}
+            {item === 'eur' && `Mua tiền mặt ${last[1] ? vnd(last[1]) : '—'} · `}
+            {it.buy} {last[2] ? vnd(last[2]) : '—'} · Bán {last[3] ? vnd(last[3]) : '—'}
           </p>
         )}
       </div>
       <div className="fx-tools">
         <div className="seg" role="group" aria-label="Loại giá">
-          {([['transfer', 'Mua CK'], ['sell', 'Bán']] as const).map(([id, name]) => (
+          {([['transfer', it.buy], ['sell', 'Bán']] as const).map(([id, name]) => (
             <button key={id} type="button" aria-pressed={kind === id} onClick={() => setKind(id)}>
               {name}
             </button>
@@ -241,13 +249,14 @@ export default function FxChart() {
       </div>
       <div className="fx-stage">
         <p className="fx-legend">{legend}</p>
-        <div ref={box} className="fx-box" role="img" aria-label={`Biểu đồ giá EUR ${kind === 'transfer' ? 'mua chuyển khoản' : 'bán'} của VietinBank`} />
+        <div ref={box} className="fx-box" role="img" aria-label={`Biểu đồ giá ${kind === 'transfer' ? it.buy.toLowerCase() : 'bán ra'} ${it.aria}`} />
       </div>
       <p className="muted small-text fx-foot">
         <span>
-          {last && `VietinBank áp dụng lúc ${last[0].slice(11, 16)} ${dmy(last[0])}. `}
+          {last && (item === 'eur' ? `VietinBank áp dụng lúc ${last[0].slice(11, 16)} ${dmy(last[0])}. ` : `Giá lấy từ Báo Mới lúc ${last[0].slice(11, 16)} ${dmy(last[0])}. `)}
+          {item === 'doji' && candles[0] && `App tự lưu giá ${kind === 'sell' ? 'bán ra' : 'mua vào'} từ ${dmy(candles[0].time)}. `}
           Tự cập nhật mỗi 5 phút.
-          {(failed || data.error) && <span className="warn-text"> Chưa lấy được hết giá mới từ VietinBank.</span>}
+          {(failed || data.error) && <span className="warn-text"> Chưa lấy được hết giá mới từ {it.source}.</span>}
         </span>
         <button type="button" className="btn btn-secondary small" disabled={busy} onClick={() => load(true)}>
           {busy ? 'Đang cập nhật…' : 'Làm mới'}

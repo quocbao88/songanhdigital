@@ -492,19 +492,19 @@ export function Glance() {
                 )}
               </p>
             )}
-            <div className="g-trend">
-              {doji ? (
-                <>
-                  <Spark values={d.series?.doji_sell} label="Nhẫn DOJI Hưng Thịnh Vượng bán ra 30 ngày gần đây" />
-                  <Delta cur={dojiChi} prev={d.prev?.doji_sell} fmt={(x) => `${vnd(x)} đ/chỉ so với hôm qua`} />
-                </>
-              ) : (
-                <>
-                  <Spark values={d.series?.sjc_sell} label="Vàng SJC bán ra 30 ngày gần đây" />
-                  <Delta cur={sjc?.sell} prev={d.prev?.sjc_sell} fmt={(x) => `${tr(x)} tr so với hôm qua`} />
-                </>
-              )}
-            </div>
+            {doji ? (
+              <>
+                <h3>Nhẫn DOJI Hưng Thịnh Vượng (đồng/chỉ)</h3>
+                <Suspense fallback={<p className="muted">Đang tải biểu đồ vàng DOJI…</p>}>
+                  <FxChart item="doji" />
+                </Suspense>
+              </>
+            ) : (
+              <div className="g-trend">
+                <Spark values={d.series?.sjc_sell} label="Vàng SJC bán ra 30 ngày gần đây" />
+                <Delta cur={sjc?.sell} prev={d.prev?.sjc_sell} fmt={(x) => `${tr(x)} tr so với hôm qua`} />
+              </div>
+            )}
             <Updated
               c={d.gold}
               src={

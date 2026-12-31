@@ -133,12 +133,20 @@ export function Market({compact = false}: {compact?: boolean}) {
   // Đổi sáng/tối thì tạo lại iframe (key) vì widget chỉ đọc màu lúc tải.
   return (
     <div className="market">
-      {/* Trang đầu không thêm khung này để việc cần làm không bị đẩy xuống: ở đó bấm ô EUR/VND là ra biểu đồ. */}
+      {/* Trang đầu không thêm khung này để việc cần làm không bị đẩy xuống: ở đó bấm ô EUR/VND, ô DOJI là ra biểu đồ. */}
       {!compact && (
         <section className="card" aria-labelledby="mk-eur-h">
           <h2 id="mk-eur-h">EUR/VND tại VietinBank</h2>
           <Suspense fallback={<p className="muted">Đang tải biểu đồ EUR…</p>}>
             <FxChart />
+          </Suspense>
+        </section>
+      )}
+      {!compact && (
+        <section className="card" aria-labelledby="mk-doji-h">
+          <h2 id="mk-doji-h">Vàng nhẫn DOJI Hưng Thịnh Vượng (đồng/chỉ)</h2>
+          <Suspense fallback={<p className="muted">Đang tải biểu đồ vàng DOJI…</p>}>
+            <FxChart item="doji" />
           </Suspense>
         </section>
       )}
@@ -183,7 +191,7 @@ export function Market({compact = false}: {compact?: boolean}) {
         <a href="https://vn.tradingview.com/" target="_blank" rel="noreferrer noopener">
           TradingView
         </a>{' '}
-        cung cấp, có thể chậm vài phút so với sàn. Vàng ở đây là giá thế giới (USD/ounce), khác giá vàng trong nước ở Sổ vàng.
+        cung cấp, có thể chậm vài phút so với sàn. Vàng (XAU/USD) là giá thế giới, tính theo USD/ounce.
       </p>
     </div>
   );

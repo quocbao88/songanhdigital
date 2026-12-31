@@ -7,7 +7,7 @@
  * (chỉ những lúc có người mở trang); lấy mã mới theo hướng dẫn ở AGENTS.md rồi sửa ACTION.
  * Mọi thứ nằm trong một dòng ext_cache (khóa fxeur), không cần bảng riêng: mất thì tự lấy lại từ nguồn.
  */
-import {PRICE_TTL, FRESH_TTL, fxOf, get} from './glance';
+import {DOJI_POINTS, PRICE_TTL, FRESH_TTL, fxOf, get, vnBoardsOf, type DojiPoint} from './glance';
 import {HttpError, dayVN, isAdult, json, now, todayVN, type Env, type User} from './http';
 
 const PAGE = 'https://www.vietinbank.vn/ca-nhan/ty-gia-khcn';
@@ -153,12 +153,36 @@ async function sync(env: Env, s: State, maxAge: number) {
   s.points = s.points.filter((p) => keep.includes(p[0].slice(0, 10)));
 }
 
+/** Nhẫn tròn DOJI (GET /api/fx/doji, đồng/chỉ): đọc giá app tự lưu (recordDoji ở glance.ts), cùng dạng trả về với EUR. */
+async function dojiChart(env: Env, full: boolean, maxAge: number) {
+  const vn = await vnBoardsOf(env, false, maxAge);
+  const [rows, pts] = await Promise.all([
+    env.DB.prepare("SELECT kind, date, value FROM ext_daily WHERE kind IN ('doji_buy', 'doji_buy_open', 'doji_buy_high', 'doji_buy_low', 'doji_sell', 'doji_sell_open', 'doji_sell_high', 'doji_sell_low') AND date >= ? ORDER BY date")
+      .bind(full ? '' : dayVN(-10))
+      .all<{kind: string; date: string; value: number}>(),
+    env.DB.prepare('SELECT value FROM ext_cache WHERE key = ?').bind(DOJI_POINTS).first<string>('value'),
+  ]);
+  const byDate = new Map<string, Record<string, number>>();
+  for (const r of rows.results) byDate.set(r.date, {...byDate.get(r.date), [r.kind]: r.value});
+  const days = [...byDate].map(([date, v]): FxDay => {
+    // Ngày cũ chỉ có giá chốt: nến là một vạch ngang.
+    const bar = (k: string): [N, N, N, N] => {
+      const close = v[k] ?? null;
+      return [v[`${k}_open`] ?? close, v[`${k}_high`] ?? close, v[`${k}_low`] ?? close, close];
+    };
+    return [date, ...bar('doji_buy'), ...bar('doji_sell')];
+  });
+  return {days, points: pts ? (JSON.parse(pts) as DojiPoint[]) : [], at: vn?.at ?? 0, histTo: '', more: false, error: !vn || vn.stale};
+}
+
 /** ?full=1 trả toàn bộ nến ngày (lúc mở); không thì chỉ 10 ngày cuối. ?fresh=1: vừa mở trang, lấy giá mới. */
 export async function fxApi(req: Request, env: Env, u: User, parts: string[]) {
   if (!isAdult(u)) throw new HttpError(403, 'Tài khoản này không dùng được phần này');
-  if (parts[1] !== 'eur' || req.method !== 'GET') throw new HttpError(404, 'Không tìm thấy');
+  if (!['eur', 'doji'].includes(parts[1]) || req.method !== 'GET') throw new HttpError(404, 'Không tìm thấy');
   const q = new URL(req.url).searchParams;
   const maxAge = q.get('fresh') === '1' ? FRESH_TTL : PRICE_TTL;
+
+  if (parts[1] === 'doji') return json(await dojiChart(env, q.get('full') === '1', maxAge));
 
   const row = await env.DB.prepare('SELECT value, fetched_at FROM ext_cache WHERE key = ?').bind(KEY).first<{value: string; fetched_at: number}>();
   const s: State = row ? {...EMPTY, ...(JSON.parse(row.value) as State)} : structuredClone(EMPTY);

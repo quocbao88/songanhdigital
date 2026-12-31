@@ -270,7 +270,59 @@ export function parseBaomoi(html: string): VnBoards {
 }
 
 const loadBaomoi = async () => parseBaomoi(await (await get(BAOMOI)).text());
-export const vnBoardsOf = (env: Env, force = false, ttl = PRICE_TTL) => cached(env, 'gold_vn', ttl, loadBaomoi, force);
+export const vnBoardsOf = (env: Env, force = false, ttl = PRICE_TTL) =>
+  cached(
+    env,
+    'gold_vn',
+    ttl,
+    async () => {
+      const b = await loadBaomoi();
+      // Không ghi được lịch sử thì vẫn hiện giá.
+      await recordDoji(env, b).catch((e) => console.error('doji', e instanceof Error ? e.message : e));
+      return b;
+    },
+    force,
+  );
+
+/** [giờ "YYYY-MM-DDTHH:MM:SS", null, mua vào, bán ra], cùng dạng FxPoint. */
+export type DojiPoint = [string, null, number | null, number | null];
+export const DOJI_POINTS = 'doji_points';
+
+/**
+ * Lưu giá nhẫn tròn DOJI (đồng/chỉ) mỗi lần lấy được giá mới, để vẽ biểu đồ: không có nguồn giá cũ nào được phép dùng.
+ * ext_daily (có trong bản sao lưu): giá chốt doji_buy, doji_sell và _open, _high, _low của từng ngày.
+ * ext_cache: các mốc giá của 3 ngày gần nhất.
+ */
+async function recordDoji(env: Env, b: VnBoards) {
+  const p = brandPrice(b, 'Vàng nhẫn Doji');
+  if (!p) return;
+  const date = todayVN();
+  const up = (kind: string, value: number, change: string) =>
+    env.DB.prepare(`INSERT INTO ext_daily (kind, date, value) VALUES (?, ?, ?) ON CONFLICT(kind, date) DO ${change}`).bind(kind, date, value);
+  const rows = (['buy', 'sell'] as const).flatMap((k) =>
+    p[k]
+      ? [
+          up(`doji_${k}`, p[k], 'UPDATE SET value = excluded.value'),
+          up(`doji_${k}_open`, p[k], 'NOTHING'),
+          up(`doji_${k}_high`, p[k], 'UPDATE SET value = max(value, excluded.value)'),
+          up(`doji_${k}_low`, p[k], 'UPDATE SET value = min(value, excluded.value)'),
+        ]
+      : [],
+  );
+  const old = await env.DB.prepare('SELECT value FROM ext_cache WHERE key = ?').bind(DOJI_POINTS).first<string>('value');
+  const points = old ? (JSON.parse(old) as DojiPoint[]) : [];
+  const time = new Date((now() + 7 * 3600) * 1000).toISOString().slice(0, 19);
+  points.push([time, null, p.buy || null, p.sell || null]);
+  const keep = [...new Set(points.map((x) => x[0].slice(0, 10)))].slice(-3);
+  await env.DB.batch([
+    ...rows,
+    env.DB.prepare('INSERT INTO ext_cache (key, value, fetched_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, fetched_at = excluded.fetched_at').bind(
+      DOJI_POINTS,
+      JSON.stringify(points.filter((x) => keep.includes(x[0].slice(0, 10)))),
+      now(),
+    ),
+  ]);
+}
 
 /** Giá một thương hiệu trong sổ vàng (đồng/chỉ), nếu có trên bảng giá. */
 export function brandPrice(b: VnBoards | undefined, brand: string) {
@@ -334,8 +386,6 @@ export async function glance(env: Env, u: User | null, placeIdx = 0, force = fal
   const usd = fx?.data.rates.find((r) => r.code === 'USD');
   const sjc = gold?.data.domestic.find((g) => g.code === 'SJC');
   const ring = gold?.data.domestic.find((g) => g.code === 'N24K');
-  // Nhẫn tròn Hưng Thịnh Vượng của DOJI, đồng/chỉ (giá dùng cho ô ở trang đầu và Sổ vàng).
-  const doji = gold?.data.domestic.find((g) => g.code === 'DOJI');
   // Giá thế giới quy ra đồng/lượng theo giá USD bán ra của ngân hàng.
   const worldVnd = gold?.data.world && usd?.sell ? Math.round(gold.data.world.usd * LUONG_OZ * usd.sell) : null;
 
@@ -346,7 +396,6 @@ export async function glance(env: Env, u: User | null, placeIdx = 0, force = fal
     !fx?.stale && daily(env, 'usd_sell', usd?.sell),
     !gold?.stale && daily(env, 'sjc_sell', sjc?.sell),
     !gold?.stale && daily(env, 'ring_sell', ring?.sell),
-    !vn?.stale && daily(env, 'doji_sell', doji && doji.sell / 10),
     !gold?.stale && daily(env, 'xau_usd', gold?.data.world?.usd),
     !fuel?.stale && daily(env, 'fuel_main', fuelMain(fuel?.data)?.r1),
   ].filter((s): s is D1PreparedStatement => !!s);

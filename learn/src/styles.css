@@ -1,20 +1,20 @@
 :root {
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', 'Segoe UI Variable Text', 'Segoe UI', Roboto, system-ui, sans-serif;
-  --bg: #f2f2f7; /* iOS: nền nhóm */
+  --bg: #f4f5fa; /* cùng màu với admin/src/modern.css */
   --card: #ffffff;
-  --fg: #000000;
-  --fg-2: #6c6c70; /* 5,2:1 trên trắng, 4,6:1 trên #f2f2f7 */
-  --line: rgba(60, 60, 67, 0.16);
-  --field-line: #8e8e93; /* 3,3:1 trên trắng */
-  --link: #0066cc; /* 5,6:1 trên trắng */
-  --btn: #0071e3; /* chữ trắng 4,7:1 */
-  --btn-hover: #0062c4;
+  --fg: #12141c;
+  --fg-2: #5d6375;
+  --line: #e5e7ef;
+  --field-line: #858ca3;
+  --link: #3d4fd6;
+  --btn: #4558f0;
+  --btn-hover: #3a4bd9;
   --ok: #1d7d3a; /* 5,0:1 trên trắng */
   --bad: #d70015; /* 5,3:1 trên trắng */
   --warn: #a35200; /* 5,9:1 trên trắng */
   --ok-bg: rgba(52, 180, 120, 0.16);
   --bad-bg: rgba(239, 68, 68, 0.14);
-  --glass: rgba(249, 249, 249, 0.82);
+  --glass: rgba(255, 255, 255, 0.86);
   --navy: #0f1e3c;
   --grad-primary: #0071e3;
   --grad-rail: #0071e3;
@@ -28,27 +28,27 @@
   --r-sm: 10px;
   --rail: 88px;
   color-scheme: light;
-  --tint-btn: rgba(0, 113, 227, 0.1);
-  --sep: rgba(60, 60, 67, 0.29); /* iOS: đường kẻ mảnh */
-  --fill: rgba(118, 118, 128, 0.12); /* iOS: nền ô, nút xám */
+  --tint-btn: rgba(69, 88, 240, 0.1);
+  --sep: rgba(18, 20, 28, 0.1);
+  --fill: rgba(96, 104, 132, 0.1);
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --tint-btn: rgba(10, 132, 255, 0.2);
-  --sep: rgba(84, 84, 88, 0.65);
-  --fill: rgba(118, 118, 128, 0.24);
-  --bg: #000000;
-  --card: #1c1c1e;
-  --fg: #ffffff;
-  --fg-2: #98989f; /* 5,9:1 trên #1c1c1e */
-  --line: rgba(255, 255, 255, 0.12);
-  --field-line: #8e8e93;
-  --link: #3b9bff; /* 5,9:1 trên #1c1c1e */
-  --btn: #0071e3;
+  --tint-btn: rgba(130, 145, 255, 0.16);
+  --sep: rgba(255, 255, 255, 0.1);
+  --fill: rgba(150, 160, 190, 0.14);
+  --bg: #0c0e14;
+  --card: #161922;
+  --fg: #eef0f6;
+  --fg-2: #9ca3b6;
+  --line: rgba(255, 255, 255, 0.08);
+  --field-line: #737a92;
+  --link: #9aa6ff;
+  --btn: #4f62f5;
   --ok: #30d158;
   --bad: #ff453a;
   --warn: #ffb340;
-  --glass: rgba(22, 22, 24, 0.82);
+  --glass: rgba(16, 18, 26, 0.86);
   --tint-blue: rgba(10, 132, 255, 0.22);
   --tint-green: rgba(48, 209, 88, 0.18);
   --tint-orange: rgba(255, 159, 10, 0.2);
@@ -158,10 +158,6 @@ a {
   min-height: 64px;
   margin: 0 auto;
   padding: 8px 20px;
-}
-.top-title {
-  display: grid;
-  min-width: 0;
 }
 .hello {
   font-size: 1.125rem;
@@ -347,11 +343,6 @@ textarea::placeholder {
 .back {
   justify-self: start;
   margin-left: -12px;
-}
-.group-title {
-  margin: 8px 0 10px;
-  font-size: 0.9375rem;
-  color: var(--fg-2);
 }
 .mods {
   display: grid;
@@ -1151,12 +1142,6 @@ textarea:focus {
   box-shadow: var(--shadow);
   font-size: 1.625rem;
 }
-.group-title {
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: 0.8125rem;
-}
 .flash button {
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
@@ -1328,12 +1313,6 @@ textarea:focus {
   background: var(--card);
   border-color: transparent;
 }
-.sound-check {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
 
 /* Tên bé */
 .who-row {
@@ -1357,77 +1336,6 @@ textarea:focus {
   display: grid;
   gap: 6px;
   font-weight: 500;
-}
-
-/* ---------- Môn học, học kỳ ---------- */
-.seg.subjects {
-  display: flex;
-  width: 100%;
-}
-.seg.subjects button {
-  flex: 1;
-  min-width: 0;
-  padding: 0 8px;
-}
-.subject-intro {
-  margin: 0;
-}
-
-/* ---------- Nhiệm vụ hôm nay ---------- */
-.mission {
-  display: grid;
-  gap: 10px;
-}
-.mission-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 12px;
-}
-.mission-head h2 {
-  margin: 0;
-}
-.streak {
-  margin-left: 8px;
-  color: var(--warn);
-  font-weight: 600;
-}
-.tasks {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.task {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 56px;
-  padding: 8px 12px;
-  border-radius: var(--r-sm);
-  background: var(--fill);
-  color: var(--fg);
-  text-align: left;
-}
-.task .grow {
-  display: grid;
-  gap: 2px;
-}
-.task .check {
-  font-size: 1.5rem;
-  width: 1.6em;
-  text-align: center;
-}
-.task.done strong {
-  text-decoration: line-through;
-  text-decoration-color: var(--fg-2);
-}
-.task:disabled {
-  opacity: 1;
-  cursor: default;
 }
 
 /* ---------- Xếp thứ tự, điền ô, gợi ý ---------- */
@@ -1536,20 +1444,6 @@ textarea:focus {
 }
 .opts.many {
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-}
-
-/* ---------- Phụ huynh ---------- */
-.parents summary {
-  cursor: pointer;
-  font-weight: 600;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-}
-.seg.subjects button {
-  white-space: nowrap;
-  font-size: 0.9375rem;
-  padding: 0 4px;
 }
 
 /* ---------- Hình minh họa môn Toán, Tiếng Việt ---------- */
@@ -1915,9 +1809,6 @@ textarea:focus {
 }
 
 /* ---------- Cẩm nang bố mẹ ---------- */
-.guide-open {
-  justify-self: start;
-}
 .guide {
   line-height: 1.55;
 }

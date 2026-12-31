@@ -1,12 +1,14 @@
 /** Làm bài dùng chung cho mọi môn: chọn đáp án, xếp thứ tự, điền vào ô, có gợi ý từng bước. */
-import {useEffect, useState, type ReactNode} from 'react';
+import {useEffect, useMemo, useState, type ReactNode} from 'react';
 import {SceneTask} from '../subjects/en/Scene';
 import type {Answer} from '../progress';
 import {starsOf} from '../progress';
 import {Art} from './Art';
 import {AnswerBox, complete, emptyVal, isRight, rightText, type Val} from './Answer';
-import {speak, type Lang} from './speech';
-import type {Question, SubjectId} from './types';
+import {talk, type Lang} from './speech';
+import {Steps} from './Steps';
+import {howTo} from '../subjects/math/methods';
+import type {Question, Step, SubjectId} from './types';
 import {Visual} from './Visual';
 
 export const Stars = ({n}: {n: number}) => (
@@ -19,13 +21,17 @@ export const Stars = ({n}: {n: number}) => (
   </span>
 );
 
-const RATE: Record<Lang, number> = {en: 0.85, vi: 0.95};
-export const talk = (text: string, lang: Lang) => speak(text, RATE[lang], lang);
-
 const PRAISE: Record<Lang, {right: string; end: [string, string]}> = {
   en: {right: 'Good job!', end: ['Great job!', 'Good try! Let’s practice again.']},
   vi: {right: 'Đúng rồi!', end: ['Con giỏi quá!', 'Con cố gắng lắm! Mình luyện thêm nhé.']},
 };
+
+/** Các bước giải phép tính của câu này (không phải phép tính thì không có). */
+function explain(q: Question): Step[] | null {
+  const v = q.visual;
+  const calc = v.kind === 'column' ? `${v.a} ${v.op} ${v.b}` : /^\d+ [+−] \d+(?= = )/.exec(q.ask)?.[0];
+  return calc ? (howTo(`${calc} = ?`)?.steps ?? null) : null;
+}
 
 export type QuizProps = {
   subject: SubjectId;
@@ -48,6 +54,8 @@ export function Quiz({subject, lang, make, onFinish, subjectOf, endExtra}: QuizP
   const [checked, setChecked] = useState(false);
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [hintN, setHintN] = useState(0);
+  // Con làm sai phép tính: mở phần xem cách làm.
+  const [how, setHow] = useState(false);
   const [done, setDone] = useState(false);
   const q = qs[i];
   const ql: Lang = q?.lang ?? lang;
@@ -62,6 +70,7 @@ export function Quiz({subject, lang, make, onFinish, subjectOf, endExtra}: QuizP
 
   const answered = picked !== null || checked;
   const cur = val ?? (q ? emptyVal(q) : []);
+  const steps = useMemo(() => (q ? explain(q) : null), [q]);
   const ok = !!q && (q.input ? checked && isRight(q, cur) : picked === q.answer);
 
   const settle = (right: boolean) => {
@@ -88,6 +97,7 @@ export function Quiz({subject, lang, make, onFinish, subjectOf, endExtra}: QuizP
       setVal(null);
       setChecked(false);
       setHintN(0);
+      setHow(false);
       return;
     }
     setDone(true);
@@ -103,6 +113,7 @@ export function Quiz({subject, lang, make, onFinish, subjectOf, endExtra}: QuizP
     setChecked(false);
     setAnswers([]);
     setHintN(0);
+    setHow(false);
     setDone(false);
   };
 
@@ -188,7 +199,7 @@ export function Quiz({subject, lang, make, onFinish, subjectOf, endExtra}: QuizP
         {answered && (
           <>
             <p className={ok ? 'ok big' : 'error big'}>
-              {subject === 'en' ? (ok ? '🎉 Giỏi lắm!' : '💪 Chưa đúng, mình nghe đáp án nhé') : ok ? '✔ Đúng rồi!' : '✘ Chưa đúng'}
+              {ok ? '🎉 Đúng rồi!' : '💪 Chưa đúng, mình xem lại nhé'}
             </p>
             {!ok && q.input && <p className="right-answer">Đáp án: {rightText(q)}</p>}
             {q.reply && (
@@ -196,6 +207,12 @@ export function Quiz({subject, lang, make, onFinish, subjectOf, endExtra}: QuizP
                 🔊 {q.reply}
               </button>
             )}
+            {!ok && steps && !how && (
+              <button className="btn btn-secondary" onClick={() => setHow(true)}>
+                🧮 Xem cách làm
+              </button>
+            )}
+            {!ok && steps && how && <Steps steps={steps} />}
             <button className="btn btn-primary" onClick={next} autoFocus>
               {i + 1 < qs.length ? 'Câu tiếp' : 'Xem kết quả'}
             </button>

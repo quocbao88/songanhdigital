@@ -3,6 +3,7 @@ import type {Word} from './data';
 import * as S from './sceneData';
 
 import {choices, pick, series, shuffle} from '../../engine/util';
+import {buildWord, cardPairs, matchWords, pickAll, sortWords} from './mix';
 import type {Module, Question} from '../../engine/types';
 
 export type {Module, Option, Question, Visual} from '../../engine/types';
@@ -384,24 +385,33 @@ const addSub = (): Question => {
 /* ---------- Danh sách bài ---------- */
 
 const N = 10;
+const KINDS = [
+  {name: 'Classroom', words: D.classroom},
+  {name: 'Nature', words: D.world},
+  {name: 'Family', words: D.family},
+];
+
+const ALL = [...D.classroom, ...D.world, ...D.family, ...D.rooms];
 
 export const modules: Module[] = [
-  {id: 'u1-words', group: 'Unit 1 · My classroom', title: 'Đồ dùng lớp học', icon: '✏️', words: D.classroom, make: () => series(N, [lookChoose(D.classroom), listenChoose(D.classroom)])},
+  {id: 'u1-words', group: 'Unit 1 · My classroom', title: 'Đồ dùng lớp học', icon: '✏️', words: D.classroom, make: () => series(N, [lookChoose(D.classroom), listenChoose(D.classroom), matchWords(D.classroom), buildWord(D.classroom)])},
   {id: 'u1-numbers', group: 'Unit 1 · My classroom', title: 'Số đếm 1–10 · How many?', icon: '🔢', words: D.numbers, make: () => series(N, [howMany])},
   {id: 'u1-colors', group: 'Unit 1 · My classroom', title: 'Màu sắc · What color is it?', icon: '🎨', make: () => series(N, [whatColor])},
   {id: 'u1-isit', group: 'Unit 1 · My classroom', title: 'Is it a …? Yes / No', icon: '❓', make: () => series(N, [isIt])},
-  {id: 'u2-words', group: 'Unit 2 · My world', title: 'Thế giới quanh em', icon: '🦋', words: D.world, make: () => series(N, [lookChoose(D.world), listenChoose(D.world)])},
+  {id: 'u2-words', group: 'Unit 2 · My world', title: 'Thế giới quanh em', icon: '🦋', words: D.world, make: () => series(N, [lookChoose(D.world), listenChoose(D.world), matchWords(D.world), buildWord(D.world), sortWords(KINDS.slice(0, 2))])},
   {id: 'u2-where', group: 'Unit 2 · My world', title: 'Where is …? in · on · under', icon: '📍', words: D.prepositions, make: () => series(N, [whereIs])},
   {id: 'u2-they', group: 'Unit 2 · My world', title: 'It’s … / They’re …', icon: '🐦', make: () => series(N, [itOrThey])},
-  {id: 'u3-family', group: 'Unit 3 · My family', title: 'Gia đình', icon: '👨‍👩‍👧', words: D.family, make: () => series(N, [lookChoose(D.family, 'Who is it?'), listenChoose(D.family), whoIsHe])},
+  {id: 'u3-family', group: 'Unit 3 · My family', title: 'Gia đình', icon: '👨‍👩‍👧', words: D.family, make: () => series(N, [lookChoose(D.family, 'Who is it?'), listenChoose(D.family), whoIsHe, matchWords(D.family)])},
   {id: 'u3-adj', group: 'Unit 3 · My family', title: 'Tính từ · young, old, tall…', icon: '🦒', words: D.adjectives, make: () => series(N, [whichAdjective])},
   {id: 'u3-have', group: 'Unit 3 · My family', title: 'How many brothers?', icon: '👦', make: () => series(N, [howManySiblings, whoIsHe])},
-  {id: 'u4-rooms', group: 'Unit 4 · My house', title: 'Các phòng trong nhà', icon: '🏠', words: [...D.rooms, ...D.houseThings.slice(0, 2)], make: () => series(N, [lookChoose(D.rooms), listenChoose(D.rooms), isThere])},
+  {id: 'u4-rooms', group: 'Unit 4 · My house', title: 'Các phòng trong nhà', icon: '🏠', words: [...D.rooms, ...D.houseThings.slice(0, 2)], make: () => series(N, [lookChoose(D.rooms), listenChoose(D.rooms), isThere, matchWords([...D.rooms, ...D.houseThings.slice(0, 3)])])},
   {id: 'u4-doing', group: 'Unit 4 · My house', title: 'What’s he doing?', icon: '😴', words: D.actions, make: () => series(N, [whatDoing, whereIsPerson])},
   {id: 'phonics', group: 'Phonics', title: 'Âm p/b, t/d, s/z, m/n, f/v, g/l', icon: '🔤', make: () => series(N, [whichSound, whatsTheWord])},
   {id: 'science', group: 'Science · Maths', title: 'Thế giới thực vật', icon: '🌻', words: [...D.plants, ...D.plantParts, ...D.plantNeeds], make: () => series(N, [lookChoose(D.plants), plantPart, plantsNeed])},
   {id: 'maths', group: 'Science · Maths', title: 'So sánh, cộng, trừ trong 10', icon: '➕', make: () => series(N, [compare, addSub])},
   {id: 'speaking', group: 'Speaking', title: 'Luyện nói theo đề', icon: '🗣️', speaking: true},
   {id: 'u4-scene', group: 'Speaking', title: 'Part II · Tranh phòng khách', icon: '🛋️', make: () => series(N, [whereTap, whereTap, whichIs, placeIt])},
+  {id: 'mix-1', group: 'Trò chơi từ vựng', title: 'Nối, xếp chữ, xếp nhóm · Unit 1–4', icon: '🧩', make: () => series(8, [matchWords(ALL), matchWords(ALL), buildWord(ALL), buildWord(ALL), sortWords(KINDS), pickAll(KINDS.slice(0, 2))])},
+  {id: 'the-1', group: 'Trò chơi từ vựng', title: 'Lật thẻ: hình và từ · Unit 1–4', icon: '🃏', view: 'memory', pairs: cardPairs(ALL)},
   {id: 'exam', group: 'Speaking', title: 'Thi thử nói với cô giáo · 5 phút', icon: '👩‍🏫', exam: true},
 ];

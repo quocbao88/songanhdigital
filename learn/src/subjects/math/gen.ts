@@ -38,21 +38,21 @@ export const spk = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-const MINUS = '−';
+export const MINUS = '−';
 
 /** Câu chọn số. */
-function numQ(ask: string, hint: string, visual: Visual, ans: number, o: {min?: number; max?: number; speech?: string; reply?: string; unit?: string; hints?: string[]} = {}): Question {
+export function numQ(ask: string, hint: string, visual: Visual, ans: number, o: {min?: number; max?: number; speech?: string; reply?: string; unit?: string; hints?: string[]} = {}): Question {
   const {items, answer} = numChoices(ans, 3, o.min ?? 0, o.max ?? 100);
   return {ask, hint, visual, options: items.map((n) => ({text: `${n}${o.unit ?? ''}`})), answer, lang: 'vi', speech: o.speech, reply: o.reply, hints: o.hints};
 }
 
 /** Câu điền số vào ô. */
-function fillQ(ask: string, hint: string, visual: Visual, ans: number | string, o: {before?: string; after?: string; speech?: string; reply?: string; hints?: string[]} = {}): Question {
+export function fillQ(ask: string, hint: string, visual: Visual, ans: number | string, o: {before?: string; after?: string; speech?: string; reply?: string; hints?: string[]} = {}): Question {
   return {ask, hint, visual, options: [], answer: -1, input: {kind: 'fill', answer: String(ans), pad: 'num', before: o.before, after: o.after}, lang: 'vi', speech: o.speech, reply: o.reply, hints: o.hints};
 }
 
 /** Câu chọn chữ. */
-function textQ(ask: string, hint: string, visual: Visual, right: string, pool: string[], o: {n?: number; speech?: string; reply?: string; hints?: string[]} = {}): Question {
+export function textQ(ask: string, hint: string, visual: Visual, right: string, pool: string[], o: {n?: number; speech?: string; reply?: string; hints?: string[]} = {}): Question {
   const {items, answer} = choices(right, pool, o.n ?? 3, (s) => s);
   return {ask, hint, visual, options: items.map((t) => ({text: t})), answer, lang: 'vi', speech: o.speech, reply: o.reply, hints: o.hints};
 }

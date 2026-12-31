@@ -33,6 +33,21 @@ export type Visual =
   | {kind: 'grid'; cells: (string | null)[]; cols: number}
   | {kind: 'pyramid'; rows: (number | null)[][]}
   | {kind: 'calpage'; weekday: string; day: number; month: number}
+  /* ---- Hình dạy cách tính ---- */
+  /** Khung 10 ô (mỗi khung 2 hàng × 5): a, b là hạt hai màu, x là hạt bị bớt, '' là ô trống. Dài hơn 10 thì vẽ khung thứ hai. */
+  | {kind: 'frame'; cells: ('a' | 'b' | 'x' | '')[]}
+  /** Tia số và các bước nhảy [từ, tới, chữ ghi trên bước]. mark: số đang đứng. */
+  | {kind: 'line'; from: number; to: number; jumps: [number, number, string][]; mark?: number}
+  /** Sơ đồ tách số: một số và hai phần, null là ô "?" */
+  | {kind: 'bond'; whole: number | null; parts: (number | null)[]}
+  /** Bó que tính xếp vào hai cột Chục, Đơn vị. gone: số bó, số que bị bớt của hàng đó. */
+  | {kind: 'rods'; rows: {tens: number; ones: number; gone?: [number, number]}[]; hl?: 'tens' | 'ones'}
+  /** Đặt tính theo cột dọc. res: các chữ số đã viết ở kết quả, tính từ hàng đơn vị. */
+  | {kind: 'column'; a: number; b: number; op: '+' | '−'; res: string; hl?: 'tens' | 'ones'}
+  /** Bảng 100: các số đã đi qua, theo thứ tự */
+  | {kind: 'hundred'; path: number[]}
+  /** Sơ đồ đoạn thẳng của bài toán có lời, null là số phải tìm */
+  | {kind: 'model'; parts: [string, number | null][]; total: [string, number | null]}
   /* ---- Tiếng Việt ---- */
   | {kind: 'text'; text: string; pic?: string; big?: boolean}
   | {kind: 'passage'; title: string; text: string; art?: Art}
@@ -102,6 +117,10 @@ export type Module = {
   view?: string;
   /** Khóa tới khi bài này (cùng môn) đạt 2 sao */
   needs?: string;
+  /** Mẹo tính nên học trước khi làm bài này (mã trong subjects/math/methods.ts) */
+  learn?: string[];
+  /** Trò lật thẻ: các cặp thẻ [mặt này, mặt kia] */
+  pairs?: () => [string, string][];
   /** Luyện đọc to: các mục để bé đọc (view 'read') */
   read?: () => ReadItem[];
 };
@@ -124,6 +143,25 @@ export type Subject = {
   guides?: Guide[];
 };
 
+/** Một bước trong phần học cách tính. ask: câu hỏi nhỏ bé trả lời ở lượt "Cùng làm". */
+export type Step = {say: string; fig: Visual; eq?: string; parent?: string; ask?: {q: string; options: string[]; answer: number}};
+/** Bài học một cách tính: xem mẫu, cùng làm với bố mẹ, tự làm, rồi chơi. */
+export type Method = {
+  id: string;
+  title: string;
+  icon: string;
+  group: string;
+  goal: string;
+  /** Đồ vật chuẩn bị */
+  prepare: string;
+  /** Câu mẹo ngắn để bé thuộc */
+  rhyme: string;
+  /** Mỗi lần gọi là một ví dụ với số khác */
+  steps: () => Step[];
+  practice: (() => Question)[];
+  play: string;
+};
+
 /** Cẩm nang bố mẹ cho một chủ đề (groups: tên nhóm bài áp dụng; rỗng = cả môn). */
 export type Guide = {
   id: string;
@@ -141,7 +179,12 @@ export type Guide = {
   play?: string[];
 };
 
-export type ViewProps = {module: Module; record: (answers: Answer[], score?: number, total?: number) => void};
+export type ViewProps = {
+  module: Module;
+  record: (answers: Answer[], score?: number, total?: number) => void;
+  /** Màn hình chiếm cả trang và có giao diện riêng (phòng thi Hương) */
+  onFull?: (on: boolean) => void;
+};
 
 /** Gợi ý cho "Nhiệm vụ hôm nay": bài nên làm và lí do. */
 export type Suggest = {module: Module; why: string};

@@ -1,5 +1,5 @@
 /** Sinh bài tập Tiếng Việt. Học kỳ I theo bài âm, vần đã học; học kỳ II theo chủ đề. Đáp án do mã tính. */
-import type {Question, ReadItem} from '../../engine/types';
+import type {Input, Question, ReadItem} from '../../engine/types';
 import {choices, pick, shuffle} from '../../engine/util';
 import {compose, known, LESSONS, parse, words as wordsOf, type Lesson, type Tone} from './sequence';
 import {RIME_PAIRS, SPELL, TOPICS, type Topic} from './hk2';
@@ -176,7 +176,77 @@ export function orderOf(sentence: string): Question {
   return vi({ask: 'Xếp các tiếng thành câu', speech: sentence, hint: 'Bấm 🔊 nghe câu, rồi chạm theo thứ tự', visual: {kind: 'none'}, options: [], answer: -1, input: {kind: 'order', tokens, join: ' '}, reply: sentence});
 }
 
-export const HK1_GENS: Gen[] = [listenPick, picWord, wordPic, toneQ, partQ, composeQ, spellQ, fillRime, orderQ];
+/* ---------- Dạng nhiều thao tác: nối, xếp nhóm, chọn nhiều, đúng sai ---------- */
+const play = (ask: string, hint: string, input: Input): Question => vi({ask, hint, visual: {kind: 'none'}, options: [], answer: -1, input});
+
+/** Các từ có tranh khác nhau, ưu tiên từ mới học. */
+export function picWords(lo: number, hi: number, n: number): WordItem[] {
+  const {all, fresh} = pool(lo, hi, (w) => !!w.pic);
+  const out: WordItem[] = [];
+  for (const w of [...shuffle(fresh), ...shuffle(all)]) if (out.length < n && !out.some((x) => x.pic === w.pic || x.w === w.w)) out.push(w);
+  return out;
+}
+
+/* Nối tranh với chữ */
+export const matchPic: Gen = (lo, hi) => {
+  const list = picWords(lo, hi, 4);
+  if (list.length < 3) return null;
+  return play('Nối tranh với chữ đúng', 'Kéo từ tranh sang chữ, hoặc chạm hai ô', {
+    kind: 'match',
+    left: list.map((w) => ({pic: w.pic})),
+    right: list.map((w) => w.w),
+    show: shuffle(list.map((_, i) => i)),
+    answer: list.map((w) => `${w.pic} ${w.w}`).join(', '),
+  });
+};
+
+/** Hai âm đầu (trước bài 31) hoặc hai vần, mỗi bên có ít nhất hai tiếng. */
+function twoSounds(lo: number, hi: number) {
+  const rime = hi >= 31;
+  const part = (w: WordItem) => (rime ? parse(w.w).rime : parse(w.w).onset);
+  const {all, fresh} = pool(lo, hi, (w) => single(w.w) && (rime ? part(w).length >= 2 : part(w) !== ''));
+  const by = new Map<string, string[]>();
+  for (const w of all) by.set(part(w), [...(by.get(part(w)) ?? []), w.w]);
+  const ok = [...by.keys()].filter((k) => by.get(k)!.length >= 2);
+  const news = ok.filter((k) => fresh.some((w) => part(w) === k));
+  const a = pick(news.length ? news : ok);
+  const others = ok.filter((k) => k !== a);
+  if (!a || !others.length) return null;
+  // Vần gần giống thì mới phải đọc kĩ.
+  const close = others.filter((k) => k[0] === a[0]);
+  const b = pick(close.length ? close : others);
+  return {what: rime ? 'vần' : 'âm đầu', a, b, as: shuffle(by.get(a)!).slice(0, 3), bs: shuffle(by.get(b)!).slice(0, 3)};
+}
+
+/* Xếp tiếng vào hai nhóm theo âm đầu hoặc vần */
+export const groupSound: Gen = (lo, hi) => {
+  const s = twoSounds(lo, hi);
+  if (!s) return null;
+  const items = shuffle([...s.as.map((text) => ({text, g: 0})), ...s.bs.map((text) => ({text, g: 1}))]);
+  return play('Xếp các tiếng vào đúng nhóm', 'Kéo từng tiếng vào nhóm, hoặc chạm tiếng rồi chạm tên nhóm', {
+    kind: 'group',
+    names: [`${s.what} ${s.a}`, `${s.what} ${s.b}`],
+    items,
+    answer: `${s.what} ${s.a}: ${s.as.join(', ')}; ${s.what} ${s.b}: ${s.bs.join(', ')}`,
+  });
+};
+
+/* Chọn mọi tiếng có âm đầu hoặc vần cho trước */
+export const multiSound: Gen = (lo, hi) => {
+  const s = twoSounds(lo, hi);
+  return s && play(`Chọn mọi tiếng có ${s.what} "${s.a}"`, 'Có nhiều đáp án đúng, con chọn cho đủ', {kind: 'multi', opts: shuffle([...s.as, ...s.bs]), right: s.as, answer: s.as.join(', ')});
+};
+
+/* Tranh và chữ có đúng với nhau không? */
+export const picTrue: Gen = (lo, hi) => {
+  const t = target(lo, hi, (w) => !!w.pic);
+  if (!t) return null;
+  const near = similar(t, hi).filter((w) => WORDS.every((x) => x.w !== w || x.pic !== t.pic));
+  const right = !near.length || Math.random() < 0.5;
+  return vi({ask: 'Chữ có đúng với tranh không?', speech: 'Con đọc chữ, rồi xem có đúng với tranh không?', hint: 'Tự đọc chữ trước, rồi nhìn tranh', visual: {kind: 'text', text: right ? t.w : near[0], big: true, pic: t.pic}, options: [{text: '👍 Đúng'}, {text: '👎 Sai'}], answer: right ? 0 : 1, reply: `Tranh vẽ ${t.w}.`});
+};
+
+export const HK1_GENS: Gen[] = [listenPick, picWord, wordPic, toneQ, partQ, composeQ, spellQ, fillRime, orderQ, matchPic, groupSound, multiSound, picTrue];
 
 /** n câu cho các bài [lo, hi]; dạng nào không đủ từ thì bỏ qua. */
 export function hk1Set(lo: number, hi: number, n: number, gens: Gen[] = HK1_GENS): Question[] {
@@ -257,6 +327,15 @@ export const readAsk = (t: Topic) => (): Question => {
   return vi({ask: a.q, hint: 'Đọc bài rồi trả lời. Bấm 🔊 để nghe câu hỏi', visual: {kind: 'passage', title: p.title, text: p.text}, options: items.map((x) => ({text: x})), answer, reply: a.right});
 };
 
+/* Đọc bài rồi xét câu trả lời đúng hay sai */
+export const readTrue = (t: Topic) => (): Question => {
+  const p = pick(t.passages);
+  const a = pick(p.asks);
+  const right = Math.random() < 0.5;
+  const said = right ? a.right : pick(a.wrong);
+  return vi({ask: `${a.q} Bạn trả lời: "${said}". Đúng hay sai?`, hint: 'Tìm câu trả lời trong bài', visual: {kind: 'passage', title: p.title, text: p.text}, options: [{text: '👍 Đúng'}, {text: '👎 Sai'}], answer: right ? 0 : 1, reply: a.right});
+};
+
 /* Chọn từ ngữ hoàn thiện câu */
 export const fillWord = (t: Topic) => (): Question => {
   const f = pick(t.fills);
@@ -271,7 +350,7 @@ export const orderTopic = (t: Topic) => (): Question => {
   return orderOf(pick(sents));
 };
 
-export const hk2Gens = (t: Topic): (() => Question | null)[] => [readAsk(t), readAsk(t), fillWord(t), orderTopic(t), rimeFind(t), rimeListen(t), sameRime, spellAny, rimePair];
+export const hk2Gens = (t: Topic): (() => Question | null)[] => [readAsk(t), readAsk(t), readTrue(t), fillWord(t), orderTopic(t), rimeFind(t), rimeListen(t), sameRime, spellAny, rimePair, () => groupSound(31, 83)];
 
 export function setOf(n: number, gens: (() => Question | null)[]): Question[] {
   const out: Question[] = [];

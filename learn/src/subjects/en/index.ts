@@ -1,4 +1,5 @@
 import type {Subject} from '../../engine/types';
+import {Memory} from '../../engine/Memory';
 import {readAloud} from '../../engine/ReadAloud';
 import {Chat} from './Chat';
 import {enGuides} from './guide';
@@ -22,6 +23,6 @@ export const english: Subject = {
   lang: 'en',
   intro: 'Theo Our World 1 (National Geographic Learning): học kỳ I Unit 1–4 theo đề cương của trường, học kỳ II Unit 5–9. Máy đọc to câu hỏi và câu trả lời; có nhại theo cô và thi thử nói với cô.',
   modules: [...modules.map((m) => ({...m, semester: m.semester ?? 1})), ...modules2, ...hk2Speaking, ...chat],
-  views: {read: readAloud('en'), chat: Chat},
+  views: {read: readAloud('en'), chat: Chat, memory: Memory},
   guides: enGuides,
 };

@@ -5,6 +5,7 @@ import type {Thing} from './data2';
 import {tipsFor} from './tips';
 import {choices, pick, series, shuffle} from '../../engine/util';
 import type {Module, Question, ReadItem} from '../../engine/types';
+import {buildWord, cardPairs, matchWords, pickAll, sortWords} from './mix';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const noun = D.noun;
@@ -240,24 +241,35 @@ const N = 10;
 const U = {5: 'Unit 5 · Cool Clothes', 6: 'Unit 6 · My Toys', 7: 'Unit 7 · My Body', 8: 'Unit 8 · I Like Food', 9: 'Unit 9 · Animal Friends'};
 const say = (u: 5 | 6 | 7 | 8 | 9, icon: string): Module => ({id: `u${u}-say`, group: U[u], title: 'Nhại theo cô · nói từ và câu', icon, view: 'read', read: sayItems(u), semester: 2});
 
+const KINDS = [
+  {name: 'Clothes', words: H.clothes},
+  {name: 'Toys', words: H.toys},
+  {name: 'Animals', words: H.animals},
+  {name: 'Food', words: H.food},
+  {name: 'Drinks', words: H.drinks},
+];
+const ALL = KINDS.flatMap((k) => k.words);
+
 export const modules2: Module[] = [
-  {id: 'u5-words', group: U[5], title: 'Quần áo · clothes', icon: '👕', words: H.clothes, make: () => series(N, [whatThis(H.clothes), hearPick(H.clothes)])},
+  {id: 'u5-words', group: U[5], title: 'Quần áo · clothes', icon: '👕', words: H.clothes, make: () => series(N, [whatThis(H.clothes), hearPick(H.clothes), matchWords(H.clothes), buildWord(H.clothes)])},
   {id: 'u5-wear', group: U[5], title: 'What’s she wearing?', icon: '👗', make: () => series(N, [wearing, oneOrMany(H.clothes)])},
   say(5, '🎤'),
-  {id: 'u6-words', group: U[6], title: 'Đồ chơi · toys', icon: '🧸', words: H.toys, make: () => series(N, [whatThis(H.toys), hearPick(H.toys)])},
+  {id: 'u6-words', group: U[6], title: 'Đồ chơi · toys', icon: '🧸', words: H.toys, make: () => series(N, [whatThis(H.toys), hearPick(H.toys), matchWords(H.toys), buildWord(H.toys)])},
   {id: 'u6-want', group: U[6], title: 'What does he want? · this / these', icon: '🪁', make: () => series(N, [wants, oneOrMany(H.toys)])},
   say(6, '🎤'),
-  {id: 'u7-words', group: U[7], title: 'Cơ thể · Touch your nose!', icon: '👃', words: [...H.body, ...H.moves, ...H.bodyAdj], make: () => series(N, [touch, howManyBody])},
+  {id: 'u7-words', group: U[7], title: 'Cơ thể · Touch your nose!', icon: '👃', words: [...H.body, ...H.moves, ...H.bodyAdj], make: () => series(N, [touch, howManyBody, matchWords(H.body), buildWord(H.body)])},
   {id: 'u7-can', group: U[7], title: 'I can jump · can', icon: '🤸', words: H.moves, make: () => series(N, [canDo])},
   say(7, '🎤'),
-  {id: 'u8-words', group: U[8], title: 'Đồ ăn, đồ uống · food', icon: '🍎', words: [...H.food, ...H.drinks], make: () => series(N, [whatThis([...H.food, ...H.drinks]), hearPick([...H.food, ...H.drinks]), aOrAn])},
+  {id: 'u8-words', group: U[8], title: 'Đồ ăn, đồ uống · food', icon: '🍎', words: [...H.food, ...H.drinks], make: () => series(N, [whatThis([...H.food, ...H.drinks]), hearPick([...H.food, ...H.drinks]), aOrAn, matchWords(H.food), buildWord([...H.food, ...H.drinks]), sortWords(KINDS.slice(3, 5))])},
   {id: 'u8-like', group: U[8], title: 'Do you like …? Yes, I do', icon: '😋', make: () => series(N, [doesLike, iLike])},
   say(8, '🎤'),
-  {id: 'u9-words', group: U[9], title: 'Con vật · animals', icon: '🐄', words: [...H.animals, ...H.animalActions], make: () => series(N, [whatThis(H.animals), hearPick(H.animals)])},
+  {id: 'u9-words', group: U[9], title: 'Con vật · animals', icon: '🐄', words: [...H.animals, ...H.animalActions], make: () => series(N, [whatThis(H.animals), hearPick(H.animals), matchWords(H.animals), buildWord(H.animals)])},
   {id: 'u9-doing', group: U[9], title: 'They’re swimming · Can it fly?', icon: '🦆', make: () => series(N, [theyDoing, canAnimal])},
   say(9, '🎤'),
   {id: 'hk2-phonics', group: 'Phonics · Ôn tập', title: 'Âm đầu của từ mới', icon: '🔤', make: () => series(N, [firstLetter])},
   {id: 'on-56', group: 'Phonics · Ôn tập', title: 'Ôn Unit 5–6', icon: '🔁', make: () => series(12, [wearing, oneOrMany(H.clothes), wants, whatThis(H.toys), hearPick(H.clothes)])},
   {id: 'on-79', group: 'Phonics · Ôn tập', title: 'Ôn Unit 7–9', icon: '🔁', make: () => series(12, [touch, canDo, doesLike, aOrAn, theyDoing, canAnimal])},
+  {id: 'mix-2', group: 'Trò chơi từ vựng', title: 'Nối, xếp chữ, xếp nhóm · Unit 5–9', icon: '🧩', make: () => series(8, [matchWords(ALL), matchWords(ALL), buildWord(ALL), buildWord(ALL), sortWords(KINDS), sortWords(KINDS), pickAll(KINDS)])},
+  {id: 'the-2', group: 'Trò chơi từ vựng', title: 'Lật thẻ: hình và từ · Unit 5–9', icon: '🃏', view: 'memory', pairs: cardPairs(ALL)},
 ].map((m) => ({...m, semester: 2 as const}));
 

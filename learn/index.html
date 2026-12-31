@@ -3,21 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#f2f2f7" />
+    <meta name="theme-color" content="#f4f5fa" />
     <script>
       // Đặt giao diện sáng/tối theo máy trước khi vẽ trang (xem src/theme.ts).
       (function () {
         var dark = matchMedia('(prefers-color-scheme: dark)').matches;
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-        document.querySelector('meta[name="theme-color"]').content = dark ? '#000000' : '#f2f2f7';
+        document.querySelector('meta[name="theme-color"]').content = dark ? '#0c0e14' : '#f4f5fa';
       })();
     </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="Học tiếng Anh" />
+    <meta name="apple-mobile-web-app-title" content="Song Anh học" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>Học tiếng Anh · Song Anh</title>
+    <title>Song Anh học · Toán, Tiếng Việt, Tiếng Anh lớp 1</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />

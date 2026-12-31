@@ -273,3 +273,7 @@ export function stopListening() {
     r.abort();
   }
 }
+
+const RATE: Record<Lang, number> = {en: 0.85, vi: 0.95};
+/** Đọc chậm vừa cho bé lớp 1. */
+export const talk = (text: string, lang: Lang) => speak(text, RATE[lang], lang);

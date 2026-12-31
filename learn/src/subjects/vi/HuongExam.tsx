@@ -3,7 +3,7 @@
  * xếp thứ tự), không dùng logo hay hình trang trí của Ban Tổ chức. 30 câu chia 6 trang, bấm giờ, làm câu nào trước cũng được, nộp bài mới chấm (hết giờ tự nộp).
  * Bài đang làm được giữ trong tab: lỡ tải lại hay bấm quay lại thì vào làm tiếp.
  */
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {Art} from '../../engine/Art';
 import {AnswerBox, complete, emptyVal, isRight, rightText, type Val} from '../../engine/Answer';
 import {Coach, missesOf} from '../../engine/Coach';
@@ -53,7 +53,7 @@ function Choice({q, v, set, done}: {q: Question; v: Val; set: (v: Val) => void; 
   );
 }
 
-export function HuongExam({module, record}: ViewProps) {
+export function HuongExam({module, record, onFull}: ViewProps) {
   const limit = (module.minutes ?? 30) * 60;
   const key = `huong:${module.id}`;
   const [draft, setDraft] = useState(() => loadRun(key, limit));
@@ -97,6 +97,12 @@ export function HuongExam({module, record}: ViewProps) {
     if (target.current !== null) document.getElementById(`cau-${target.current + 1}`)?.scrollIntoView();
     target.current = null;
   });
+
+  const full = !!run;
+  useLayoutEffect(() => {
+    onFull?.(full);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [full]);
 
   const running = !!run && end === null;
   useEffect(() => {

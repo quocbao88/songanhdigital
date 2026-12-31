@@ -1,6 +1,7 @@
 import {readAloud} from '../../engine/ReadAloud';
 import type {Module, Subject, Suggest} from '../../engine/types';
-import {hk1Read, hk1Set, hk2Gens, hk2Read, newIn, rimeFind, rimeListen, rimePair, sameRime, setOf, spellAny, readAsk, fillWord, orderTopic} from './gen';
+import {groupSound, hk1Read, hk1Set, hk2Gens, hk2Read, matchPic, multiSound, newIn, picWords, readTrue, rimeFind, rimeListen, rimePair, sameRime, setOf, spellAny, readAsk, fillWord, orderTopic} from './gen';
+import {Memory} from '../../engine/Memory';
 import {mockExam} from '../../engine/MockExam';
 import {viGuides} from './guide';
 import {TOPICS} from './hk2';
@@ -27,8 +28,8 @@ hk1.push(
 const hk2: Module[] = TOPICS.flatMap((t): Module[] => {
   const group = `Chủ đề ${t.n} · ${t.name}`;
   return [
-    {id: `c${t.n}-doc`, semester: 2, group, title: 'Đọc hiểu và hoàn thiện câu', icon: t.icon, make: () => setOf(8, [readAsk(t), readAsk(t), readAsk(t), fillWord(t), orderTopic(t)])},
-    {id: `c${t.n}-van`, semester: 2, group, title: t.rimes.length ? `Vần ${t.rimes.map((r) => r.rime).filter((r, i, a) => a.indexOf(r) === i).join(', ')} · Chính tả` : 'Tiếng cùng vần · Chính tả', icon: '✏️', make: () => setOf(8, [rimeFind(t), rimeListen(t), sameRime, spellAny, rimePair])},
+    {id: `c${t.n}-doc`, semester: 2, group, title: 'Đọc hiểu và hoàn thiện câu', icon: t.icon, make: () => setOf(8, [readAsk(t), readAsk(t), readAsk(t), readTrue(t), fillWord(t), orderTopic(t)])},
+    {id: `c${t.n}-van`, semester: 2, group, title: t.rimes.length ? `Vần ${t.rimes.map((r) => r.rime).filter((r, i, a) => a.indexOf(r) === i).join(', ')} · Chính tả` : 'Tiếng cùng vần · Chính tả', icon: '✏️', make: () => setOf(8, [rimeFind(t), rimeListen(t), sameRime, spellAny, rimePair, () => groupSound(31, 83), () => multiSound(31, 83), () => matchPic(31, 83)])},
     {id: `c${t.n}-to`, semester: 2, group, title: 'Luyện đọc to', icon: '🎤', view: 'read', read: () => hk2Read(t)},
   ];
 });
@@ -51,7 +52,11 @@ const huong: Module[] = EXAMS.map((list, i) => ({
   make: () => list.map((g) => g()),
 }));
 
-export const viModules = [...huong, ...hk1, ...hk2, ...thi];
+/** Lật thẻ tranh và chữ, chia theo số bài đã học. */
+const the = (id: string, lo: number, hi: number, title: string): Module => ({id, group: 'Trò chơi', title, icon: '🃏', view: 'memory', pairs: () => picWords(lo, hi, 6).map((w) => [w.pic!, w.w])});
+const games: Module[] = [the('the-1', 1, 30, 'Lật thẻ: tranh và chữ · Bài 1–30'), the('the-2', 31, 83, 'Lật thẻ: tranh và chữ · Bài 31–83')];
+
+export const viModules = [...huong, ...hk1, ...hk2, ...thi, ...games];
 
 export const vietnamese: Subject = {
   id: 'vi',
@@ -60,7 +65,7 @@ export const vietnamese: Subject = {
   lang: 'vi',
   intro: 'Theo Tiếng Việt 1 bộ Kết nối tri thức với cuộc sống: học vần ở học kỳ I (bài 1–83), đọc hiểu theo 8 chủ đề ở học kỳ II. Bé chỉ gặp âm, vần đã học. Bài đọc do trang tự soạn theo chủ đề sách.',
   modules: viModules,
-  views: {read: readAloud('vi'), mock: mockExam('vi', 'vi'), huong: HuongExam},
+  views: {read: readAloud('vi'), mock: mockExam('vi', 'vi'), huong: HuongExam, memory: Memory},
   guides: viGuides,
   // Mỗi ngày: bài luyện đầu tiên chưa được 2 sao và bài đọc to cùng nhóm.
   daily: ({best, doneToday, semester}) => {

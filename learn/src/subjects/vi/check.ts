@@ -1,6 +1,6 @@
 /** Kiểm nội dung Tiếng Việt bằng mã (chạy qua scripts/check-content.mjs). */
 import type {Question} from '../../engine/types';
-import {composeQ, fillRime, hk1Read, hk2Gens, listenPick, orderQ, partQ, picWord, spellQ, toneQ, wordPic} from './gen';
+import {composeQ, groupSound, matchPic, multiSound, picTrue, fillRime, hk1Read, hk2Gens, listenPick, orderQ, partQ, picWord, spellQ, toneQ, wordPic} from './gen';
 import {isRight, rightText} from '../../engine/Answer';
 import {picText} from '../../engine/util';
 import {TOPICS} from './hk2';
@@ -29,6 +29,10 @@ const READ_TEXT: Record<string, (q: Question) => string[]> = {
   spellQ: () => [],
   fillRime: () => [],
   orderQ: (q) => (q.input?.kind === 'order' ? q.input.tokens : []),
+  matchPic: (q) => (q.input?.kind === 'match' ? q.input.right : []),
+  groupSound: (q) => (q.input?.kind === 'group' ? q.input.items.map((i) => i.text) : []),
+  multiSound: (q) => (q.input?.kind === 'multi' ? q.input.opts : []),
+  picTrue: (q) => [(q.visual as {text: string}).text],
 };
 
 /** Mọi chữ bé đọc trong một câu của đề thi Hương. */
@@ -107,9 +111,23 @@ function huongCheck(n: string, x: unknown) {
   }
 }
 
+/** Tiếng xếp nhóm, chọn nhiều phải có đúng âm đầu hoặc vần ghi trên đề. */
+function soundCheck(n: string, q: Question) {
+  const has = (w: string, label: string) => {
+    const [, what, part] = /(vần|âm đầu) "?([^"]+)"?$/.exec(label)!;
+    return parse(w)[what === 'vần' ? 'rime' : 'onset'] === part;
+  };
+  const inp = q.input;
+  const bad = (w: string) => {
+    throw new Error(`${n}: "${w}" xếp sai nhóm`);
+  };
+  if (inp?.kind === 'group') for (const {text, g} of inp.items) if (!has(text, inp.names[g]) || has(text, inp.names[1 - g])) bad(text);
+  if (inp?.kind === 'multi') for (const w of inp.opts) if (has(w, q.ask) !== inp.right.includes(w)) bad(w);
+}
+
 export function checks(): Check[] {
   const out: Check[] = [];
-  const gens = {listenPick, picWord, wordPic, toneQ, partQ, composeQ, spellQ, fillRime, orderQ};
+  const gens = {listenPick, picWord, wordPic, toneQ, partQ, composeQ, spellQ, fillRime, orderQ, matchPic, groupSound, multiSound, picTrue};
   for (let lo = 1; lo <= 76; lo += 5) {
     const hi = lo + 4;
     for (const [name, g] of Object.entries(gens)) {
@@ -122,6 +140,7 @@ export function checks(): Check[] {
           readableAt(hi, (m) => {
             throw new Error(`${n}: ${m}`);
           }, READ_TEXT[name](qq));
+          soundCheck(n, qq);
         },
       ]);
     }

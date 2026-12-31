@@ -1,5 +1,6 @@
 import type {PlantPart} from '../subjects/en/data';
 import {Art} from './Art';
+import {Bond, Column, Frame, Hundred, Line, Model, Rods} from './Figures';
 import type {Visual as V} from './types';
 
 /** Cây minh họa: phần đang hỏi được tô màu, các phần khác để xám. */
@@ -248,6 +249,20 @@ export function Visual({v}: {v: V}) {
           <span className="w">{v.weekday}</span>
         </div>
       );
+    case 'frame':
+      return <Frame v={v} />;
+    case 'line':
+      return <Line v={v} />;
+    case 'bond':
+      return <Bond v={v} />;
+    case 'rods':
+      return <Rods v={v} />;
+    case 'column':
+      return <Column v={v} />;
+    case 'hundred':
+      return <Hundred v={v} />;
+    case 'model':
+      return <Model v={v} />;
     /* ---------- Tiếng Việt ---------- */
     case 'text':
       return (

@@ -1,10 +1,11 @@
 # Hướng dẫn cho AI agent (Claude Code, Codex, Cursor…)
 
-Repo gồm bốn phần:
+Repo gồm năm phần:
 - Trang giới thiệu (`/`, Worker `polished-field-21af`).
 - Ứng dụng gia đình (`admin/`, Worker `songanh-admin`, D1 `songanh-admin`, admin.songanhdigital.io.vn).
 - Trang học lớp 1 cho bé (`learn/`, `songanh-learn`, songanh.ap.vn): ba môn Tiếng Anh (Our World 1), Tiếng Việt và Toán (Kết nối tri thức) cả năm 2026–2027. Giao diện là file tĩnh; chỉ `/api/*` chạy Worker (`learn/worker/`). Mở là học được, không cần đăng nhập: khi đó tiến độ và thẻ ôn nằm trên máy (`learn/src/guest.ts`), không ghi D1 và không dùng AI. Bố mẹ có thể đăng nhập (chung tài khoản với admin, cùng D1 `songanh-admin`, cookie `__Host-sid`) để tiến độ lưu ở D1, dùng chung giữa các máy, có báo cáo tuần và phần AI. Có Workers AI (xem mục riêng). Tranh đề cương tiếng Anh được chép vào `dist/img/` lúc build.
 - Trang quản lý file "Kho file" (`files/`, Worker `songanh-files`, files.songanh.ap.vn): danh sách file, link chia sẻ và quản lý link rút gọn. Xem mục riêng bên dưới.
+- Tủ truyện tập đọc (`truyen/`, Worker `songanh-truyen`, D1 riêng `songanh-truyen`, truyen.songanh.ap.vn): mở là đọc, không đăng nhập. Cách chạy, nhập truyện, giấy phép và phát hành ở `truyen/README.md`; chỉ đưa vào truyện có ghi nguồn và quyền sử dụng.
 
 ## Bắt buộc: mọi thứ nằm trong gói MIỄN PHÍ của Cloudflare
 
@@ -43,6 +44,16 @@ Chỉ dùng trong hạn mức Free 10.000 neuron/ngày. Quy tắc cứng:
 - `/api/progress`, `/api/coach`, `/api/chat`, `/api/speech` vẫn đòi đăng nhập: trang là công khai, mở ra cho khách thì người lạ ghi được vào D1 và dùng hết hạn mức AI. Đừng bỏ bước kiểm này.
 - Khách: `api()` tự từ chối các đường AI, không tốn request; giao diện dùng câu soạn sẵn, nhận giọng của trình duyệt, bố mẹ chấm. Cách tính thẻ ôn ở `guest.ts` phải giống `worker/progress.ts`; `check-progress.mjs` so hai bên từng bước.
 - Khi đang đăng nhập, sao và thẻ ôn được chép về máy để hết phiên (30 ngày) bé không thấy mất hết. Chiều ngược lại không có: bài làm khi chưa đăng nhập không được đưa lên tài khoản.
+
+## Giao diện, học cách tính và phiếu cuối tuần (trang học)
+
+- Đường dẫn dạng `#` (trang chính), `#math`, `#math/b10`, `#review`, `#sheet`, `#parents` (`learn/src/Home.tsx`). Trang môn ở `SubjectPage.tsx`, trang bài ở `Lesson.tsx`, góc bố mẹ ở `Parents.tsx`.
+- Giao diện cho bé nằm trong `learn/src/kid-theme.css`, chỉ áp trong vùng có `data-kid`. Mỗi môn một màu theo `data-subject` (biến `--u`, `--u-edge`, `--u-soft`, `--u-ink`); đừng thêm màu riêng cho từng bài. Nút cho bé cao từ 56px. Tông màu theo trang admin (`admin/src/modern.css`): nền, thẻ, chữ và màu chàm thương hiệu; Toán tím, Tiếng Việt cam, Tiếng Anh xanh dương. Xanh lá chỉ dùng để báo làm đúng.
+- Phòng thi Hương bỏ `data-kid` khi đang làm bài (`onFull` trong `HuongExam.tsx`) để giữ giao diện giống trang thi thật.
+- Toán "học trước rồi làm": 27 mẹo ở `subjects/math/methods.ts` (`METHODS`), mỗi mẹo có câu vần, đồ cần chuẩn bị, các bước có hình, lời cho bố mẹ và trò chơi ở nhà. Bài trong sách gắn mẹo bằng `learn: ['ban-10', …]`; mã phải có trong `METHODS`. Làm sai phép tính thì nút "Xem cách làm" lấy các bước từ `howTo()`.
+- Cộng, trừ có nhớ trong phạm vi 20 là phần "Học thêm" (chương trình lớp 1 chỉ có không nhớ); trong phạm vi 100 chỉ ra phép không nhớ.
+- Hình dạy (khung 10, tia số, tách số, bó chục, đặt tính, bảng 100, sơ đồ thanh) ở `engine/Figures.tsx`.
+- Phiếu cuối tuần và tạo đề (`SheetPage.tsx`, `sheet.ts`, `engine/Paper.tsx`): chọn câu và in ngay trên trình duyệt bằng `window.print()`, không gọi Worker. `onPaper()` loại câu phải nghe mới làm được; thêm dạng câu mới thì thêm cách in vào `PaperQ`. Phiếu luôn nền trắng, khổ A4, đáp án ở trang riêng.
 
 ## Đề luyện thi Hương, Trạng Nguyên Tiếng Việt (trang học)
 

@@ -41,10 +41,10 @@ export default function App() {
     <div className="shell learn-site">
       <header className="top">
         <div className="top-inner">
-          <div className="top-title">
-            <span className="hello">{user ? `Chào ${user.display_name}` : 'Học cùng bé'}</span>
-            <span className="brand">Song Anh học</span>
-          </div>
+          <a className="brand" href="#">
+            🏫 Song Anh học
+          </a>
+          <span className="hello">{user ? `Chào ${user.display_name}` : ''}</span>
           {user && (
             <button className="btn btn-plain small" onClick={logout}>
               Đăng xuất
@@ -57,7 +57,8 @@ export default function App() {
           )}
         </div>
       </header>
-      <main className="page">
+      {/* Trang học tự đặt data-kid (phòng thi Hương phải bỏ ra được); lúc chờ, báo lỗi và đăng nhập thì đặt ở đây. */}
+      <main className="page" data-kid={user === undefined || login || user?.must_change ? '' : undefined}>
         {error && user === undefined ? (
           <div className="card">
             <p className="error">{error}</p>

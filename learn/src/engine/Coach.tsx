@@ -5,7 +5,7 @@
 import {useEffect, useState} from 'react';
 import {api} from '../api';
 import {rightText} from './Answer';
-import {talk} from './Quiz';
+import {talk} from './speech';
 import type {Answer} from '../progress';
 import type {SubjectId} from './types';
 

@@ -8,7 +8,7 @@ export const THEMES: {id: Theme; label: string}[] = [
   {id: 'auto', label: 'Theo máy'},
 ];
 const KEY = 'theme';
-const BG = {light: '#eef2f5', dark: '#0b1220'};
+const BG = {light: '#f4f5fa', dark: '#0c0e14'};
 const media = window.matchMedia('(prefers-color-scheme: dark)');
 
 export function getTheme(): Theme {

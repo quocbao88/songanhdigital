@@ -1,0 +1,92 @@
+export default [
+  ['cho-treo-mu', 'Chỗ treo mũ', 'Hai bạn treo mũ gọn trên móc gần cửa lớp.', [
+    'Đi từ sân vào, các bạn để mũ trên ghế. Tới giờ về, một chiếc rơi xuống sàn và bị giẫm lên.',
+    'Bé Vân thấy cạnh cửa có một hàng móc thấp. Em hỏi cô có thể treo mũ lên đó được không.',
+    'Cô gật đầu. Vân chuyển mũ lên móc. Bạn nào thấp thì treo ở móc gần nhất, vừa tầm với.',
+    'Chiều hôm sau, ai cũng tìm thấy mũ của mình. Chiếc ghế trống ra, bé Vân ngồi đó buộc dây giày.',
+  ]],
+  ['mot-phut-de-noi', 'Một phút để nói', 'Chị ngồi nghe em kể chuyện ở bàn ăn.', [
+    'Bữa cơm, em Bin bắt đầu kể về một con chim ngoài sân. Chị Vy đoán ngay: “Chim đến ăn hạt chứ gì?”',
+    'Bin ngừng lại. Bà bảo: “Để em kể hết rồi mình hỏi.” Vy quay sang, chờ Bin nói tiếp.',
+    'Thì ra chim mang một cành nhỏ lên mái. Có một cái tổ trên đó. Vy hỏi em đã thấy tổ ở chỗ nào.',
+    'Ăn xong, Bin dắt chị ra xem từ dưới sân. Vy vui vì lần này em đã kể hết điều mình thấy.',
+  ]],
+  ['hai-duong-phan', 'Hai đường phấn', 'Các bạn kẻ hai trò chơi bằng phấn trên sân.', [
+    'Hai nhóm cùng muốn chơi ở một góc sân. Nhóm của Yến thích nhảy ô. Nhóm của Bảo muốn vẽ đường cho xe đồ chơi.',
+    'Ban đầu, mỗi nhóm kẻ một nét, nét sau đè lên nét trước. Yến nhìn phần sân còn trống và gọi Bảo tới.',
+    'Hai bạn chừa một lối đi giữa sân. Một bên có ô nhảy. Bên kia có đường xe chạy.',
+    'Giờ chơi sắp hết, Yến mượn một chiếc xe. Bảo thử nhảy hai ô. Cả hai đều muốn mai chơi thêm.',
+  ]],
+  ['cau-chao-o-cong-truong', 'Câu chào ở cổng trường', 'Một bạn nhỏ chào cô đang quét lá trước trường.', [
+    'Sáng nào cô Hà cũng quét lá trước cổng trường. Phúc thường chạy qua vì sợ muộn học.',
+    'Một hôm, Phúc đến sớm. Em thấy cô Hà đang gom lá cuối lối đi. Em dừng lại: “Con chào cô Hà ạ!”',
+    'Cô cười và hỏi hôm nay Phúc có tiết gì. Phúc kể lớp em sẽ vẽ cây. Cô chỉ cho em chiếc lá có hai màu.',
+    'Phúc mang ý tưởng đó vào lớp. Tan học, em giơ bức vẽ cho cô Hà xem trước khi ra về.',
+  ]],
+  ['chiec-la-de-lai', 'Chiếc lá để lại', 'Bé vẽ một chiếc lá vẫn còn trên cành.', [
+    'Cô giáo nhờ mỗi bạn vẽ một chiếc lá. Ra vườn, An gặp một lá non có gân rất rõ.',
+    'An đưa tay định ngắt. Ông hỏi: “Con có cần mang lá vào nhà mới vẽ được không?”',
+    'An đem ghế nhỏ ra vườn. Em ngồi cạnh cây và vẽ những đường gân lên giấy. Khi cần xem lại, em chỉ cúi gần hơn.',
+    'Vài hôm sau, chiếc lá vẫn ở đó và đã to hơn. An vẽ thêm một chiếc bên cạnh hình cũ.',
+  ]],
+  ['ba-tam-the-co-hinh', 'Ba tấm thẻ có hình', 'Hai chị em xếp thẻ hình ở góc chuẩn bị đi học.', [
+    'Mỗi sáng, Nam hay chạy ra cửa rồi mới nhớ bình nước còn trên bàn. Chị gặp em quay lại mấy lần.',
+    'Hai chị em làm ba tấm thẻ nhỏ. Một tấm vẽ cặp, một tấm vẽ dép, một tấm vẽ bình nước.',
+    'Chị dán thẻ ở chỗ Nam nhìn thấy trước khi mở cửa. Nam chỉ từng hình rồi tự lấy đồ.',
+    'Sáng hôm sau, em bước ra với đủ ba thứ. Chị hỏi có cần nhắc không. Nam cười, chỉ tay vào hàng thẻ.',
+  ]],
+  ['to-chao-sang-cho-me', 'Tô cháo sáng cho mẹ', 'Bé đưa bát cháo lên bàn cùng bố.', [
+    'Sáng chủ nhật, mẹ ngủ thêm vì đã về muộn. Bố nấu cháo. Bé My muốn làm một việc cho mẹ.',
+    'Bố múc cháo và để nguội bớt. My xếp thìa, rót một ly nước rồi đặt cạnh bát.',
+    'Khi mẹ ra, My kéo ghế: “Con để phần mẹ đây.” Mẹ ngồi xuống, ăn từng thìa nhỏ.',
+    'My cũng có một bát cháo. Cả nhà vừa ăn vừa nghe mẹ kể chuyện con mèo đã đợi mẹ ngoài cửa tối qua.',
+  ]],
+  ['di-chung-mot-doan', 'Đi chung một đoạn', 'Hai bạn đi qua ngõ với mẹ ở bên.', [
+    'Nhà của Tú mới chuyển tới. Hôm đầu đi học, em không nhớ bên nào là cổng chính của trường.',
+    'Vân và mẹ đi ngang. Vân mời Tú cùng mẹ đi chung. Qua một ngã rẽ, Vân chỉ cho Tú cây hoa giấy ở đầu đường.',
+    'Vân nói: “Qua cây hoa rồi đi thẳng sẽ thấy cổng.” Tú nhìn lại để nhớ.',
+    'Sáng hôm sau, Tú tự chỉ đường cho mẹ. Tới cổng, em thấy Vân đang đứng vẫy từ trong sân.',
+  ]],
+  ['tui-vai-di-cho', 'Chiếc túi vải đi chợ', 'Bé mở túi vải cho cô bán hàng đặt rau vào.', [
+    'Trước khi đi chợ, bà lấy một chiếc túi vải gấp gọn trong giỏ. Na xin cầm túi giúp bà.',
+    'Đến hàng rau, cô bán hàng định lấy túi mới. Na mở túi vải: “Cô để rau vào đây giúp cháu ạ.”',
+    'Về nhà, hai bà cháu lấy rau ra. Na giũ túi rồi treo lên cho khô.',
+    'Hôm sau, bà cần đi chợ nữa. Túi đã khô trên móc. Na gấp lại, đặt vào chiếc giỏ của bà.',
+  ]],
+  ['hoi-truoc-khi-chup', 'Hỏi trước khi chụp ảnh', 'Bạn nhỏ hạ máy ảnh xuống để hỏi bạn trước.', [
+    'Trong buổi xem đồ thủ công, Đức muốn chụp hình ngôi nhà giấy của lớp. Hoa đang đứng cạnh ngôi nhà.',
+    'Đức hỏi: “Cậu muốn đứng trong ảnh không?” Hoa nói hôm nay mình muốn đứng ngoài.',
+    'Đức đợi Hoa bước sang bên rồi chụp ngôi nhà giấy. Em mở ảnh cho Hoa xem.',
+    'Hoa chỉ mái nhà đỏ và bảo mình đã gấp nó. Đức chụp thêm một ảnh gần để thấy nếp gấp đẹp của bạn.',
+  ]],
+  ['xuong-xe-ben-loi-di', 'Xuống xe bên lối đi', 'Một bạn dắt xe đạp qua người đi bộ.', [
+    'Minh đạp xe chậm trên lối nhỏ. Phía trước có một bác đang đi bộ, tay xách hai túi đồ.',
+    'Minh bấm chuông một tiếng. Bác nghe thấy nhưng chưa tìm được chỗ né. Minh xuống xe và dắt bộ.',
+    'Tới lối rộng, bác đứng sang một bên. Minh chào bác rồi dắt xe đi qua.',
+    'Khi đường đã rộng, Minh mới lên xe. Về nhà, em kể hôm nay mình đi chậm hơn một chút mà vẫn về kịp.',
+  ]],
+  ['doi-xe-ben-ghe-da', 'Đợi xe bên ghế đá', 'Hai bạn ngồi đợi xe cùng bà và cầm quạt giấy.', [
+    'Xe chưa tới. Hà muốn hỏi bà còn bao lâu thì một em nhỏ ngồi cạnh bắt đầu khóc vì nóng.',
+    'Bà lấy một tờ giấy trong túi. Hà gấp qua, gấp lại thành cái quạt nhỏ rồi đưa cho em.',
+    'Em bé quạt thử, tóc mái bay lên. Hà chỉ cho em số trên chiếc xe vừa tới để cùng nhìn.',
+    'Đến khi xe của bà ghé vào, em bé đã thôi khóc. Hà chào em rồi theo bà lên xe.',
+  ]],
+  ['buom-ghe-lop', 'Bướm ghé lớp', 'Cả lớp đứng nhìn bướm bay ra cửa sổ.', [
+    'Một con bướm vàng bay vào lớp. Nó đập cánh bên tấm kính. Mấy bạn muốn chạy đến xem.',
+    'Cô bảo cả lớp đứng yên một lát để bướm bớt sợ. Ly giúp cô kéo rèm. Cô mở phần cửa bên cạnh.',
+    'Bướm bay qua chỗ có nắng rồi ra vườn. Các bạn nhìn theo, chẳng ai đuổi bắt.',
+    'Khi ngồi lại vào bàn, Ly vẽ một cánh bướm vàng ở góc vở để nhớ vị khách nhỏ ban sáng.',
+  ]],
+  ['mieng-ghep-cuoi-cung', 'Miếng ghép cuối cùng', 'Hai bạn đặt miếng ghép cuối vào bức tranh.', [
+    'Nga và Tùng ghép một bức tranh ngôi nhà. Sắp xong thì chỉ còn một chỗ trống trên nền trời xanh.',
+    'Nga tìm mãi không ra. Tùng có miếng xanh gần giống, nhưng đặt thế nào cũng không vừa.',
+    'Hai bạn để miếng xanh xuống và cùng nhìn quanh. Nga thấy một miếng nằm dưới nắp hộp. Tùng đặt thử vào chỗ trống.',
+    'Miếng ghép vừa khít. Hai bạn cùng bê bức tranh ra bàn lớn. Trên mái nhà, mặt trời đã tròn và sáng.',
+  ]],
+  ['goi-dung-ten-ban', 'Gọi đúng tên bạn', 'Hai bạn trò chuyện để gọi đúng tên nhau.', [
+    'Lớp có bạn mới tên Mây. Vy nghe chưa rõ nên gọi bạn là Mai. Mây quay lại nhưng hơi ngập ngừng.',
+    'Vy hỏi: “Cậu nói lại tên cậu cho tớ nghe nhé?” Mây nói chậm: “Mây, như mây trên trời.”',
+    'Vy thử gọi lại. Lần này bạn nói đúng. Mây mỉm cười rồi hỏi tên Vy.',
+    'Giờ ra chơi, Vy gọi: “Mây ơi, ra xem mây hình con cá!” Cả hai cùng nhìn lên trời và cười.',
+  ]],
+];

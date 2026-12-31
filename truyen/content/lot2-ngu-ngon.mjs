@@ -1,0 +1,92 @@
+export default [
+  ['cua-me-va-cua-con', 'Cua mẹ và Cua con', '003', 'Cua mẹ và Cua con bò trên bờ.', [
+    'Cua Mẹ thấy Cua Con đi ngang. Mẹ bảo: “Con thử đi thẳng về phía mẹ xem.”',
+    'Cua Con cố bước. Chân nó vẫn đưa sang bên. Nó hỏi: “Mẹ đi mẫu cho con nhé?”',
+    'Cua Mẹ bước một bước, rồi bước thêm một bước. Mẹ cũng đi ngang như con.',
+    'Hai mẹ con nhìn nhau rồi cùng cười. Nếu muốn chỉ cho ai một cách làm, mình nên thử làm trước.',
+  ]],
+  ['dan-ech-va-con-bo', 'Đàn ếch và con bò', '004', 'Những con ếch bé nhìn con bò to bên ao.', [
+    'Một con bò ghé xuống ao uống nước. Ếch Con ngước nhìn rồi bơi đi gọi bố.',
+    '“Bố ơi, có con vật to lắm!” Ếch Bố phồng mình và hỏi: “To bằng bố lúc này chưa?”',
+    'Ếch Con lắc đầu. Bố lại cố phồng thêm. Bụng căng quá, bố đành thở ra và ngồi xuống.',
+    'Bò uống xong thì đi. Hai bố con lại nhảy qua lá sen. Việc ấy, con bò to cũng chẳng làm được.',
+  ]],
+  ['cho-ga-trong-va-cao', 'Chó, Gà Trống và Cáo', '005', 'Gà Trống đậu trên cây gần hốc của Chó.', [
+    'Chó và Gà Trống đi xa. Tối đến, Gà ngủ trên cành. Chó nằm trong hốc cây.',
+    'Sáng sớm, Gà gáy vang. Cáo đi ngang bèn nói: “Xuống đây chơi với tôi đi!”',
+    'Gà biết Cáo có ý xấu. Gà bảo: “Bạn gõ cửa ở gốc cây đi. Có bạn tôi đón.”',
+    'Cáo vừa đến gần thì Chó sủa vang. Cáo quay đầu chạy. Hai bạn lại lên đường cùng nhau.',
+  ]],
+  ['dai-bang-va-qua-xam', 'Đại Bàng và Quạ Xám', '007', 'Quạ Xám vướng chân vào lớp lông cừu.', [
+    'Đại Bàng sà xuống và tha một con cừu nhỏ đi. Quạ Xám thấy vậy cũng muốn thử.',
+    'Quạ bám vào lưng một con cừu to. Chân nó vướng vào lông. Nó đập cánh mãi mà cừu không nhúc nhích.',
+    'Bác chăn cừu bước tới, gỡ chân Quạ ra. Quạ vội bay lên cành cây gần đó.',
+    'Từ hôm ấy, Quạ chọn việc vừa sức mình. Nó vẫn tìm đủ thức ăn mỗi ngày.',
+  ]],
+  ['muoi-va-bo', 'Muỗi và Bò', '016', 'Muỗi nhỏ đậu trên sừng Bò.', [
+    'Muỗi mỏi cánh, đậu lên sừng một bác Bò. Bác vẫn cúi đầu nhai cỏ.',
+    'Nghỉ một lát, Muỗi nói: “Tôi bay đi đây. Chắc bác thấy nhẹ hơn nhiều!”',
+    'Bò ngẩng lên: “Bạn đậu lúc nào thế? Tôi đang ăn nên chẳng hay.”',
+    'Muỗi vỗ cánh bay đi. Chỗ Muỗi vừa ngồi nhỏ quá, bác Bò còn không thấy được.',
+  ]],
+  ['cay-cho-bong-mat', 'Cây cho bóng mát', '017', 'Hai người nghỉ dưới tán cây bên đường.', [
+    'Hai người đi bộ giữa trưa hè. Trời nóng, họ ghé vào ngồi dưới một cây lớn.',
+    'Một người ngẩng lên, nói: “Cây này chẳng có quả cho ta ăn.” Người kia gật đầu.',
+    'Trong truyện, cây lên tiếng: “Các bác đang ngồi ở đâu? Ai che nắng cho các bác?”',
+    'Hai người nhìn bóng lá mát bên chân. Trước khi đi, họ nhặt rác quanh gốc để cảm ơn cây.',
+  ]],
+  ['lua-cho-muoi', 'Lừa chở muối', '031', 'Lừa chở hai bao qua một dòng suối.', [
+    'Lừa chở hai bao muối qua suối. Nó trượt chân. Muối tan vào nước, hai bao nhẹ hẳn.',
+    'Hôm sau, Lừa cố nằm xuống suối. Đến bờ, nó lại vui vì bao muối nhẹ đi.',
+    'Bác chủ thấy hết. Lần sau, bác buộc lên lưng Lừa hai bao bọt biển khô.',
+    'Lừa vừa nằm xuống, bọt biển đã hút đầy nước. Hai bao nặng hơn. Lần này, Lừa phải bước thật chậm mới sang được bờ kia.',
+  ]],
+  ['lon-rung-va-cao', 'Lợn Rừng và Cáo', '034', 'Lợn Rừng đứng bên gốc cây, Cáo tới hỏi chuyện.', [
+    'Một con Lợn Rừng đang cọ răng vào gốc cây. Cáo đi tới, nhìn quanh rồi hỏi: “Có ai đuổi bạn đâu?”',
+    'Lợn Rừng nói: “Bây giờ rừng đang yên. Tôi có thời gian lo việc của mình.”',
+    'Cáo ngồi nghĩ. Nếu chờ đến lúc có chuyện mới lo, Lợn Rừng sẽ chẳng kịp làm gì.',
+    'Chiều ấy, Cáo về lót thêm lá khô vào hang. Nó muốn có chỗ ấm trước khi mưa tới.',
+  ]],
+  ['huou-soi-bong', 'Hươu soi bóng', '041', 'Hươu soi đôi gạc xuống mặt nước.', [
+    'Hươu đến bờ ao uống nước. Nó nhìn đôi gạc và khen: “Gạc đẹp quá! Chỉ có chân mình là gầy.”',
+    'Bỗng có tiếng sư tử. Hươu chạy nhanh nhờ đôi chân ấy. Đến rừng, gạc vướng vào cành cây.',
+    'Hươu cúi đầu, lùi lại. Khi gạc rời khỏi cành, nó lại chạy thật xa.',
+    'Đứng ở bãi cỏ yên, Hươu nhìn chân mình. Nó vui vì có đôi chân đưa mình tới nơi an toàn.',
+  ]],
+  ['cong-va-seu', 'Công và Sếu', '060', 'Công xòe đuôi bên chú Sếu cao chân.', [
+    'Công xòe đuôi ra nắng. Nó bảo Sếu: “Đuôi tôi có bao nhiêu màu! Lông bạn trông đơn giản quá.”',
+    'Sếu nhìn đuôi Công rồi vỗ cánh. Sếu bay qua bãi cỏ, qua đầm nước và lên cao.',
+    'Từ mặt đất, Công dõi theo bóng Sếu nhỏ dần giữa trời xanh.',
+    'Khi Sếu trở về, Công hỏi bạn đã thấy gì. Sếu kể chuyện cả hai bờ sông nhìn từ trên cao.',
+  ]],
+  ['bac-nong-dan-va-cac-con', 'Bác nông dân và các con', '061', 'Các con của bác nông dân xới đất trong vườn nho.', [
+    'Bác nông dân nói với các con: “Trong vườn nho nhà ta có kho báu.” Các con tò mò, đem cuốc ra vườn.',
+    'Họ đào từ đầu luống đến cuối luống. Đất tơi lên, nhưng chẳng tìm được đồng vàng nào.',
+    'Sau đó, họ tưới nước và chăm giàn nho. Đến mùa, nho kết thành từng chùm to.',
+    'Một người con cầm chùm nho chín và cười. Giờ họ đã biết kho báu mà cha nhắc là gì.',
+  ]],
+  ['hai-chiec-binh', 'Hai chiếc bình', '062', 'Bình đất và bình đồng trôi trên dòng nước.', [
+    'Mưa lớn làm nước tràn qua sân. Bình Đất và Bình Đồng bị cuốn ra suối.',
+    'Bình Đồng gọi: “Bạn trôi sát tôi đi!” Bình Đất đáp: “Nếu va vào bạn, tôi sẽ vỡ mất.”',
+    'Dòng nước đẩy hai chiếc bình qua một hòn đá. Bình Đồng va vào đá mà vẫn nguyên.',
+    'Bình Đất trôi chậm ở mép nước rồi mắc lại trong cỏ. Đến khi nước rút, người chủ đem cả hai bình về.',
+  ]],
+  ['co-gai-va-thung-sua', 'Cô gái và thùng sữa', '076', 'Cô gái mang một thùng sữa ra chợ.', [
+    'Một cô gái mang sữa đi bán. Cô nghĩ: “Mình sẽ mua trứng. Trứng nở ra một đàn gà.”',
+    'Cô nghĩ tiếp: “Bán gà, mình sẽ mua áo mới.” Cô vui quá, hất đầu lên như đang đội mũ đẹp.',
+    'Thùng sữa trên đầu rơi xuống. Sữa đổ ra đường. Cô nhìn chiếc thùng rỗng và thở dài.',
+    'Cô quay về lấy giẻ lau. Lần sau, cô sẽ để mắt vào đường đi trước khi mơ đến đàn gà.',
+  ]],
+  ['son-ca-va-dan-con', 'Sơn Ca và đàn con', '095', 'Chim Sơn Ca và các con ở tổ trong ruộng.', [
+    'Sơn Ca làm tổ trong ruộng lúa. Một hôm, chim con nghe bác nông dân nhờ hàng xóm đến gặt.',
+    'Chim con lo. Mẹ bảo: “Ta còn ở đây được một ngày nữa.” Hôm sau, chẳng ai đến.',
+    'Rồi bác nói với con mình: “Sáng mai nhà ta tự gặt.” Nghe vậy, Sơn Ca gọi cả đàn ra khỏi tổ.',
+    'Sáng hôm sau, hai cha con ra đồng thật sớm. Đàn chim đã có chỗ ở mới trên bãi cỏ bên kia.',
+  ]],
+  ['kien-va-chim-bo-cau', 'Kiến và Chim Bồ Câu', '101', 'Bồ Câu thả một chiếc lá xuống nước cho Kiến.', [
+    'Kiến trượt chân rơi xuống suối. Bồ Câu thấy Kiến chới với, liền thả một chiếc lá.',
+    'Kiến bám lên lá. Dòng nước đưa lá đến bờ. Kiến trèo lên đất và cảm ơn bạn.',
+    'Ít hôm sau, có người đến đặt bẫy gần chỗ Bồ Câu đậu. Kiến chạy tới cắn nhẹ vào chân người ấy.',
+    'Người đó giật mình. Bồ Câu nghe động, vỗ cánh bay lên. Lần này, đến lượt Kiến giúp bạn.',
+  ]],
+];

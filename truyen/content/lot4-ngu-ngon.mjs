@@ -1,0 +1,92 @@
+export default [
+  ['soi-va-seu', 'Sói và Sếu', '012', 'Sếu đứng bên Sói ở bờ suối.', [
+    'Sói bị hóc xương. Nó chạy đi nhờ giúp và hứa sẽ trả công.',
+    'Sếu có chiếc mỏ dài. Sếu gắp được mẩu xương ra. Sói thở được và đứng dậy đi ngay.',
+    'Sếu hỏi: “Còn món quà bạn hứa thì sao?” Sói đáp: “Bạn đi được là đủ rồi.”',
+    'Sếu không có quà. Nó nhớ lời Sói đã hứa và biết từ nay nên cẩn thận khi nghe lời hứa ấy.',
+  ]],
+  ['cuu-va-lon-con', 'Cừu và Lợn Con', '019', 'Lợn Con và đàn cừu gặp bác chủ ở bãi cỏ.', [
+    'Một bác chủ đến bãi cỏ, bế Lợn Con lên. Lợn Con kêu vang. Đàn cừu giật mình.',
+    'Cừu bảo: “Bác ấy cũng thường bắt chúng tôi. Chúng tôi có kêu đâu!”',
+    'Lợn đáp: “Bác bắt bạn để cắt lông. Còn tôi sợ bác sẽ đem tôi đi xa.”',
+    'Đàn cừu im lặng. Chúng hiểu rằng cùng gặp một người, mỗi bạn vẫn có một điều lo khác nhau.',
+  ]],
+  ['dan-ech-xin-vua', 'Đàn ếch xin vua', '021', 'Đàn ếch nhìn khúc gỗ mới rơi xuống ao.', [
+    'Đàn ếch sống vui trong ao. Một hôm, chúng muốn có vua để nghe lời và xin thần giúp.',
+    'Thần thả xuống một khúc gỗ. Ếch sợ tiếng động, nhưng lát sau cả đàn đã trèo lên gỗ ngồi.',
+    'Thấy vua gỗ nằm im, chúng lại xin đổi vua. Lần này, một con cò lớn đến ao. Thấy Cò lội tới, đàn ếch vội chui vào bụi lau.',
+    'Từ trong bụi, chúng nhớ những ngày có thể nhảy khắp ao mà chẳng phải trốn ai.',
+  ]],
+  ['cu-meo-va-chau-chau', 'Cú Mèo và Châu Chấu', '022', 'Cú Mèo nhìn Châu Chấu từ cửa hốc cây.', [
+    'Ban ngày, Cú Mèo muốn ngủ. Châu Chấu đậu ngoài hốc cây và ca mãi. Cú nhờ bạn ca nhỏ lại.',
+    'Châu Chấu chẳng nghe. Cú liền khen tiếng ca hay rồi mời Châu Chấu vào trong hốc.',
+    'Châu Chấu mừng vì được khen. Nó vừa nhảy đến gần thì thấy Cú mở mắt rất to. Nó giật mình, bay vội xuống cỏ.',
+    'Từ đó, Châu Chấu chọn chỗ xa cây để ca và để Cú yên giấc ban ngày.',
+  ]],
+  ['khi-va-lac-da', 'Khỉ và Lạc Đà', '033', 'Lạc Đà thử bước theo điệu của Khỉ.', [
+    'Trong buổi vui của các con vật, Khỉ nhảy rất khéo. Cả đàn vỗ tay. Lạc Đà cũng muốn được khen.',
+    'Lạc Đà bước ra và cố nhảy y như Khỉ. Chân dài của nó vướng vào nhau. Nó phải dừng lại.',
+    'Lạc Đà cúi đầu đi ra. Khỉ chạy theo, rủ bạn dắt cả nhóm qua bãi cát rộng.',
+    'Lạc Đà dẫn mọi người đi rất chắc chân. Lần này, cả nhóm vui vì được thấy tài riêng của bạn.',
+  ]],
+  ['su-tu-gau-va-cao', 'Sư Tử, Gấu và Cáo', '035', 'Sư Tử và Gấu đã mệt, Cáo đi qua gần đó.', [
+    'Sư Tử và Gấu tìm thấy một miếng ăn cùng lúc. Cả hai đều muốn lấy phần hơn.',
+    'Chúng cãi nhau mãi ở bìa rừng. Khi đã mệt, mỗi con nằm nghỉ một bên.',
+    'Cáo đi qua, thấy miếng ăn ở giữa mà chẳng ai giữ. Nó tha đi mất.',
+    'Đến lúc mở mắt, Sư Tử và Gấu chỉ còn nhìn thấy dấu chân Cáo. Nếu chịu chia sớm, cả hai đã có bữa ăn.',
+  ]],
+  ['qua-muon-long-cong', 'Quạ mượn lông công', '046', 'Quạ nhặt một chiếc lông công rơi trên cỏ.', [
+    'Quạ nhặt mấy chiếc lông công rơi rồi cài lên mình. Nó bước vào giữa đàn công.',
+    'Đàn công nhận ra nó và gỡ những chiếc lông ra. Quạ cúi đầu quay về phía bạn mình.',
+    'Ban đầu, đàn quạ còn giận vì Quạ đã chê bộ lông của chúng. Quạ xin lỗi và nhặt một ít hạt chia cho bạn.',
+    'Sáng hôm sau, Quạ lại bay cùng đàn. Nó vẫn có bộ lông của mình và chỗ trong nhóm bạn.',
+  ]],
+  ['khi-va-ca-heo', 'Khỉ và Cá Heo', '048', 'Cá Heo chở Khỉ trên mặt biển.', [
+    'Thuyền gặp sóng lớn. Khỉ rơi xuống biển. Cá Heo tưởng đó là người nên chở Khỉ vào bờ.',
+    'Cá Heo hỏi Khỉ có biết tên một nơi gần bờ không. Khỉ vội nói: “Biết chứ. Đó là bạn thân của tôi!”',
+    'Đó là tên một bến cảng, đâu phải tên một người. Cá Heo biết Khỉ đang nói bừa.',
+    'Đến chỗ nước cạn, Cá Heo để Khỉ bước lên bờ. Khỉ thấy mình đã có thể nói thật một câu ngắn: “Tôi chưa biết nơi đó.”',
+  ]],
+  ['cho-trong-mang-co', 'Chó nằm trong máng cỏ', '055', 'Chó nằm trên cỏ khô khi Bò đến máng.', [
+    'Một chú Chó ngủ trưa trong máng cỏ. Bò đi làm về đói bụng và muốn ăn.',
+    'Bò vừa tới gần, Chó đã sủa. Chó chẳng ăn được cỏ nhưng cũng không cho Bò lại gần.',
+    'Bác chủ nghe tiếng, đem một tấm chiếu ra góc mát. Chó chuyển sang chiếu. Bò có chỗ ăn cỏ.',
+    'Bây giờ, mỗi con dùng được thứ mình cần. Cả hai thôi làm ồn trong sân.',
+  ]],
+  ['cao-va-de-duoi-gieng', 'Cáo và Dê dưới giếng', '057', 'Cáo và Dê ngước nhìn miệng giếng.', [
+    'Cáo rơi xuống giếng. Dê đi qua, hỏi nước dưới đó ra sao. Cáo khen nước mát và rủ Dê xuống.',
+    'Dê khát nên nhảy vào. Uống xong, nó mới thấy thành giếng cao quá.',
+    'Cáo nhờ Dê đứng sát thành. Nó trèo lên lưng Dê, nhảy ra rồi bỏ đi. Dê phải chờ một bác đi ngang kéo mình lên.',
+    'Ra tới bờ, Dê nghĩ: “Lần sau, trước khi bước vào đâu, mình sẽ nhìn xem có đường ra không.”',
+  ]],
+  ['bac-ngam-sao-va-cai-ho', 'Bác ngắm sao và cái hố', '067', 'Bác ngắm sao dừng lại trong một cái hố ven đường.', [
+    'Bác kia thích ngắm sao. Một buổi tối, bác vừa đi vừa nhìn bầu trời, quên nhìn đường.',
+    'Bác bước hụt chân và rơi vào một cái hố nông. Có người nghe tiếng gọi, liền tới đưa tay đỡ.',
+    'Người đó bảo: “Bác biết nhiều chuyện trên cao. Cái hố lại nằm ở ngay dưới chân bác.”',
+    'Bác cảm ơn rồi đứng yên ngắm thêm một lúc. Khi đi tiếp, bác nhìn rõ mặt đường trước khi bước.',
+  ]],
+  ['ba-con-bo-va-su-tu', 'Ba con bò và Sư Tử', '068', 'Ba con bò đứng sát nhau trên đồng cỏ.', [
+    'Ba con bò hay đi ăn cỏ cùng nhau. Mỗi khi Sư Tử tới, chúng quay đầu ra ba phía và đứng sát bên nhau.',
+    'Sư Tử thấy không dễ đến gần. Nó bèn nói riêng với từng con, làm cả ba giận nhau.',
+    'Từ đó, mỗi con đi ăn ở một góc. Sư Tử tới gần hơn. Nghe tiếng chân, một con kêu gọi các bạn.',
+    'Hai con kia chạy lại. Ba bạn đứng cạnh nhau như trước. Thấy vậy, Sư Tử lại quay đi.',
+  ]],
+  ['soi-va-cho-nha', 'Sói và Chó nhà', '078', 'Sói gặp Chó nhà bên hàng rào.', [
+    'Sói đi kiếm ăn thì gặp Chó nhà. Chó no bụng và mời Sói về cùng. Chó bảo ở nhà có cơm mỗi ngày.',
+    'Sói bước theo một đoạn. Nó nhìn thấy trên cổ Chó có một vệt lông mỏng và hỏi vì sao.',
+    'Chó nói đó là chỗ đeo vòng. Ban ngày, Chó thường ở cạnh sân và chỉ đi lại quanh nhà.',
+    'Sói cảm ơn rồi quay về rừng. Nó muốn tự chọn đường đi, dù phải tìm thức ăn vất vả hơn.',
+  ]],
+  ['hai-ban-gap-gau', 'Hai bạn gặp Gấu', '086', 'Một người nép dưới đất, bạn kia ở trên cây khi Gấu đi qua.', [
+    'Hai người bạn đi qua rừng. Thấy Gấu từ xa, một người vội trèo lên cây. Người kia núp im bên gốc.',
+    'Gấu đến gần, ngửi một lúc rồi bỏ đi. Người trên cây bước xuống, hỏi: “Gấu ghé tai cậu nói gì thế?”',
+    'Bạn kia đáp: “Tớ nghĩ nó nhắc tớ nhớ xem ai sẽ ở bên mình lúc gặp khó.”',
+    'Người bạn nhìn xuống đất. Lúc lên cây, anh đã quên nhìn xem bạn mình có chỗ tránh chưa.',
+  ]],
+  ['chiec-bong-cua-lua', 'Chiếc bóng của Lừa', '098', 'Hai người nhìn bóng Lừa dưới nắng.', [
+    'Một người thuê Lừa chở đồ qua bãi đất trống. Trưa nóng, anh muốn ngồi nghỉ trong bóng Lừa.',
+    'Bác chủ Lừa cũng muốn ngồi đó. Bác bảo anh chỉ thuê Lừa đi đường. Anh lại nói bóng đi theo Lừa.',
+    'Hai người đứng cãi. Lừa chờ lâu quá, liền mang đồ đi về phía hàng cây gần đó.',
+    'Thấy vậy, họ cùng chạy theo. Dưới hàng cây có bóng mát đủ cho cả hai và cho Lừa.',
+  ]],
+];

@@ -1,0 +1,92 @@
+export default [
+  ['de-con-cau-gio', 'Dê Con câu giờ', '001', 'Dê Con nói chuyện với Sói trên sườn đồi.', [
+    'Dê Con mải ăn cỏ và đi xa đàn. Khi trời tối, nó gặp Sói ở lối về.',
+    'Dê Con nghĩ cách giữ Sói lại. Nó bảo: “Bác thổi một khúc cho cháu nghe được không?” Sói thích khoe tài nên dừng bước.',
+    'Tiếng thổi vang đến chỗ đàn chó giữ dê. Chúng chạy tới. Sói nghe tiếng sủa, vội chạy vào rừng.',
+    'Dê Con đi theo đàn chó về chuồng. Từ hôm đó, nó để mắt tới các bạn mỗi khi ra đồng.',
+  ]],
+  ['lua-va-loi-xuong-doc', 'Lừa và lối xuống dốc', '013', 'Người dắt Lừa gọi Lừa trở lại đường bằng.', [
+    'Một chú Lừa đi cùng bác chủ qua đồi. Đường vòng hơi xa. Lừa nhìn xuống dưới và thấy một lối tắt.',
+    'Bác chủ gọi Lừa lại. Lừa vẫn bước xuống. Đất ở mép dốc mềm, đá nhỏ lăn dưới chân.',
+    'Lừa giật mình, dừng lại bên bụi cỏ. Bác chủ đi vòng đến gần, đưa Lừa trở về đường bằng.',
+    'Hai bác cháu tới bãi cỏ muộn hơn một chút. Lần này, Lừa thấy một đoạn đường xa mà dễ đi vẫn hơn một lối tắt khó đi.',
+  ]],
+  ['bac-nong-dan-va-co', 'Bác nông dân và Cò', '018', 'Cò đứng bên đàn chim ở ruộng vừa gieo hạt.', [
+    'Một bác nông dân vừa gieo hạt. Thấy đàn chim thường xuống nhặt hạt, bác ra đứng trông ruộng.',
+    'Cò đi theo đàn chim tới. Khi bác bước ra, những con khác bay mất, chỉ còn Cò đứng giữa luống.',
+    'Cò nói: “Tôi chỉ đi cùng các bạn thôi.” Bác hỏi: “Vậy lúc các bạn làm sai, sao bác không khuyên họ dừng?”',
+    'Cò quay về bờ nước. Hôm sau, nó đợi các bạn ở ngoài ruộng và nhắc chúng để hạt giống mọc lên.',
+  ]],
+  ['hai-nguoi-va-chiec-vi', 'Hai người và chiếc ví', '020', 'Hai người đi đường nhặt được một chiếc ví.', [
+    'Hai người đi cùng đường. Một người nhặt được chiếc ví và reo: “Tôi tìm thấy ví!”',
+    'Bạn nói: “Hai ta đi chung. Ta cùng đứng đây chờ người mất đến hỏi nhé.” Người kia lại cất ví đi.',
+    'Đến cuối đường, có người chạy tới hỏi về chiếc ví. Người giữ ví lo lắng, nói: “Chúng ta gặp chuyện rồi!”',
+    'Bạn đáp: “Lúc thấy ví, anh nói anh tìm được. Giờ hãy nói rõ với người mất.” Anh đưa ví lại và kể mình nhặt nó ở đâu.',
+  ]],
+  ['dan-tho-va-dan-ech', 'Đàn Thỏ và đàn Ếch', '037', 'Thỏ đến bờ ao và thấy ếch nhảy xuống nước.', [
+    'Đàn Thỏ ở bãi cỏ lâu ngày. Mỗi khi có tiếng động, cả đàn lại giật mình. Chúng tưởng mình là loài nhát nhất.',
+    'Một hôm, đàn Thỏ kéo ra bờ ao tìm chỗ yên. Thấy bóng thỏ, đàn Ếch bỗng nối nhau nhảy tõm xuống.',
+    'Thỏ già nói: “Các bạn xem, Ếch cũng biết sợ. Chúng ta đâu phải loài duy nhất hay giật mình.”',
+    'Đàn Thỏ ngồi lại một lúc. Khi yên tiếng, mấy chú Ếch ló lên. Hai đàn nhìn nhau qua mép nước.',
+  ]],
+  ['may-chu-chuot-doi-mu', 'Mấy chú Chuột đội mũ', '043', 'Đàn Chuột chạy về hang, mấy chú đội mũ đi sau.', [
+    'Đàn Chuột chọn mấy bạn dẫn đường. Để ai cũng nhận ra mình, các bạn ấy đội mũ có lông cao trên đầu.',
+    'Một hôm, Chồn chạy qua. Đàn Chuột vội chui vào hang. Những bạn đội mũ bị vướng ở cửa.',
+    'Chúng phải bỏ mũ xuống mới lách vào được. Cả đàn đợi yên rồi mới ra ngoài.',
+    'Lần sau, các bạn dẫn đường chỉ đứng ở đầu hàng. Đàn Chuột nhận ra họ ngay, dù chẳng ai đội mũ.',
+  ]],
+  ['cao-gap-su-tu', 'Cáo gặp Sư Tử', '044', 'Cáo nhìn Sư Tử trên một lối nhỏ trong rừng.', [
+    'Lần đầu gặp Sư Tử, Cáo núp sau cây. Nó chỉ dám ló một con mắt nhìn qua kẽ lá.',
+    'Lần thứ hai, Cáo đứng xa. Nó thấy Sư Tử chỉ đi tới bờ suối uống nước rồi quay về.',
+    'Đến lần thứ ba, Cáo bước ra, chào một tiếng và để Sư Tử đi qua. Sư Tử cũng gật đầu chào.',
+    'Về nhà, Cáo kể với bạn: “Lúc đầu mình rất sợ. Khi biết điều gì thật sự xảy ra, mình bình tĩnh hơn.”',
+  ]],
+  ['khi-meo-va-hat-de', 'Khỉ, Mèo và hạt dẻ', '050', 'Mèo ở cạnh Khỉ và một mẻ hạt dẻ.', [
+    'Khỉ ngửi thấy mùi hạt dẻ nướng. Nó muốn ăn nhưng không muốn tới gần chỗ nóng. Nó rủ Mèo lấy giúp.',
+    'Mèo đưa chân lại gần rồi giật mình vì hơi nóng. Trong lúc Mèo nhìn chân, Khỉ đã ăn những hạt dẻ ở rìa.',
+    'Người chủ bước vào. Khỉ chạy mất. Mèo lui ra xa bếp và ngồi nghỉ.',
+    'Mèo nhớ lời Khỉ đã hứa chia đều. Lần sau, khi bạn nhờ việc mà bạn ấy không dám làm, Mèo sẽ nghĩ kỹ trước.',
+  ]],
+  ['chuot-con-gap-ga-trong', 'Chuột Con gặp Gà Trống', '058', 'Chuột Con gặp Gà Trống và thấy Mèo ở gần chuồng.', [
+    'Chuột Con lần đầu ra sân. Thấy Gà Trống vỗ cánh và gáy to, nó sợ quá nên chạy về.',
+    'Nó kể có một con vật lông mềm, nằm im gần đó, trông hiền hơn hẳn Gà.',
+    'Chuột Mẹ bảo: “Con nằm im ấy là Mèo. Gà chỉ gáy gọi đàn. Con đừng chỉ nhìn vẻ ngoài mà chọn chỗ đến.”',
+    'Hôm sau, Chuột Con đi theo mẹ dọc bờ tường. Nó nhận ra đúng chỗ mèo hay nằm và giữ khoảng cách.',
+  ]],
+  ['bac-chan-de-va-dan-de-rung', 'Bác chăn dê và đàn dê rừng', '065', 'Bác chăn dê mang lá tới cho đàn dê ở cửa hang.', [
+    'Một ngày mưa, bác chăn dê đưa đàn vào hang. Trong hang có mấy con dê rừng. Bác muốn chúng theo mình.',
+    'Bác đem nhiều lá ngon cho dê rừng, còn đàn dê nhà chỉ được ít lá khô. Sáng ra, dê rừng chạy hết lên núi.',
+    'Bác hỏi sao chúng bỏ đi. Một con đáp: “Bác chăm chúng tôi vì chúng tôi mới đến. Ngày mai có đàn khác, bác sẽ quên chúng tôi.”',
+    'Bác nhìn đàn dê đã đi theo mình nhiều năm. Chiều ấy, bác hái đủ lá cho tất cả chúng.',
+  ]],
+  ['su-tu-gia-va-dau-chan', 'Sư Tử già và dấu chân', '074', 'Cáo xem các dấu chân trước hang Sư Tử.', [
+    'Sư Tử già nằm trong hang. Nó nhắn các con vật tới thăm. Cáo đi tới cửa rồi đứng lại nhìn đất.',
+    'Sư Tử gọi: “Bạn vào đây đi!” Cáo đáp: “Tôi chỉ thấy dấu chân đi vào. Chẳng thấy dấu nào đi ra.”',
+    'Sư Tử không trả lời. Cáo lùi khỏi cửa hang và gọi những bạn đang đi tới dừng lại.',
+    'Các bạn nhìn kỹ bãi đất. Ai cũng hiểu vì sao Cáo muốn dừng ở ngoài cửa.',
+  ]],
+  ['lua-va-cho-nho', 'Lừa và Chó Nhỏ', '075', 'Lừa thấy bác chủ bế Chó Nhỏ bên hiên nhà.', [
+    'Bác chủ hay bế Chó Nhỏ khi ngồi trước hiên. Lừa thấy vậy, muốn được bác bế lên như chó.',
+    'Lừa bước tới, nhấc chân lên rồi định nhảy vào lòng bác. Chiếc ghế kêu rắc. Bác vội đứng dậy.',
+    'Lừa cúi đầu. Bác đưa nó ra sân. Bác chải lông cho Lừa và cho nó một bó cỏ mới.',
+    'Lừa vẫn được bác chăm theo cách riêng. Từ đó, khi bác ngồi ghế, Lừa đứng cạnh hiên chờ bác vuốt ve.',
+  ]],
+  ['ong-lao-va-hu-vang', 'Ông lão và hũ vàng', '077', 'Hai bác nhìn chỗ chôn hũ cạnh bức tường.', [
+    'Một ông lão chôn hũ vàng bên tường. Mỗi ngày, ông ra mở đất nhìn một lần rồi lấp lại.',
+    'Một hôm, hũ biến mất. Ông buồn quá. Người hàng xóm hỏi ông từng dùng vàng để làm gì chưa.',
+    'Ông nói chưa dùng một đồng. Người ấy đưa ông một hòn đá và bảo: “Nếu chỉ chôn để nhìn, hòn đá cũng làm được.”',
+    'Ông nhìn cái hố trống. Lúc ấy, ông mới nghĩ tới những việc có ích mà mình từng có thể làm với số vàng đó.',
+  ]],
+  ['cao-bi-mat-duoi', 'Cáo bị mất đuôi', '081', 'Một con Cáo nói chuyện với các bạn trong rừng.', [
+    'Một con Cáo bị mất đuôi sau khi mắc bẫy. Nó ngại gặp các bạn nên bày một cách.',
+    'Nó nói với đàn Cáo: “Đuôi dài vướng lắm. Các bạn bỏ đuôi đi, chạy sẽ nhẹ hơn!”',
+    'Một bác Cáo hỏi: “Nếu đuôi bạn còn nguyên, bạn có khuyên như thế không?” Cáo im lặng.',
+    'Bác mời Cáo đi cùng đàn. Cáo có thể sống vui dù đã mất đuôi, còn các bạn vẫn giữ được đuôi của mình.',
+  ]],
+  ['to-mat-cua-ai', 'Tổ mật của ai?', '094', 'Đàn Ong và Ong Bắp Cày đứng gần tổ mật.', [
+    'Đàn Ong tìm thấy tổ mật trên cành. Một đàn Ong Bắp Cày tới và nói tổ ấy là của mình.',
+    'Hai bên cãi mãi. Một bác Ong to được mời tới nghe. Bác bảo mỗi đàn hãy làm thử một mảnh tổ giống mảnh đang có.',
+    'Đàn Ong làm được những ô có hình như cũ và có mật trong đó. Đàn kia thấy cách làm không giống tổ mật.',
+    'Bác trả tổ cho đàn Ong. Mọi người ra về vì đã thấy tận mắt ai làm được chiếc tổ.',
+  ]],
+];

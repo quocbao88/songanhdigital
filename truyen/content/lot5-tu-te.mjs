@@ -1,0 +1,92 @@
+export default [
+  ['ban-do-thu-vien', 'Bản đồ trong thư viện', 'Hai bạn xem bản đồ bằng hình ở thư viện.', [
+    'Thư viện mới có nhiều kệ. Bé Vân muốn tìm sách về mèo mà cứ đi tới chỗ sách về cây.',
+    'Cô thủ thư đưa Vân và Minh một tờ giấy. Hai bạn vẽ hình cánh cửa, chiếc bàn và ba hàng kệ.',
+    'Vân đánh dấu kệ sách về con vật bằng hình một bàn chân mèo. Minh thử đi theo bản đồ và tìm được đúng kệ.',
+    'Cô đặt bản đồ ở gần cửa. Hôm sau, người bạn mới bước vào có thể tự tìm được sách.',
+  ]],
+  ['bua-com-cung-nghe', 'Bữa cơm cùng nghe', 'Cả nhà trò chuyện quanh mâm cơm.', [
+    'Giờ ăn, ba nhìn điện thoại. Bé Tùng vừa ăn vừa xem hình. Bà kể một chuyện ở chợ, nhưng chẳng ai nghe đến cuối.',
+    'Tùng thấy bà ngừng nói. Em đặt điện thoại xuống và hỏi: “Sau đó bác bán chuối làm gì ạ?”',
+    'Ba cũng để máy sang bên. Bà kể tiếp. Thì ra bác đã để riêng một nải chuối chín cho bà mang về.',
+    'Ăn xong, cả nhà chia nải chuối. Tùng nhớ cả câu chuyện, vì lần này em đã nghe hết.',
+  ]],
+  ['hai-dau-tam-khan', 'Hai đầu tấm khăn', 'Hai chị em giữ hai đầu một tấm khăn lớn.', [
+    'Mẹ nhờ hai chị em gấp tấm khăn lớn. Hạ kéo một đầu lên. Đầu kia quệt xuống sàn.',
+    'Em của Hạ giữ đầu còn lại. Lúc đầu, hai chị em kéo mỗi người một phía nên khăn càng căng.',
+    'Hạ đếm: “Một, hai, ba.” Cả hai cùng bước vào giữa. Hai mép khăn chạm nhau.',
+    'Gấp xong, em đặt khăn lên ghế. Hạ nhấc chiếc khăn nhỏ tiếp theo và đợi em tới giữ đầu bên kia.',
+  ]],
+  ['chiec-cuc-do', 'Chiếc cúc đỏ', 'Bà giúp bé đính chiếc cúc đỏ vào áo.', [
+    'Áo của Phúc rơi mất một cái cúc. Em muốn cất áo đi. Bà mở hộp và tìm được một chiếc cúc đỏ.',
+    'Bà luồn chỉ qua kim. Phúc giữ chiếc áo trên bàn để bà khâu. Cúc mới đứng cạnh ba chiếc cúc xanh.',
+    'Hôm sau, bạn hỏi sao áo có một chiếc cúc khác màu. Phúc chỉ vào đó và kể bà đã giúp mình sửa áo.',
+    'Chiều về, em mang hộp cúc đặt lại vào ngăn kéo để lần sau cả nhà dễ tìm.',
+  ]],
+  ['noi-mot-loi-co-ich', 'Nói một lời có ích', 'Hai bạn nhìn dòng chữ và bàn cách sửa một nét.', [
+    'Linh tập viết chữ e. Một nét hơi nghiêng. Khi xem vở, Tuệ buột miệng: “Chữ cậu xấu quá.”',
+    'Linh khép vở lại. Tuệ thấy bạn buồn, nên hỏi: “Tớ nói lại nhé. Cậu thử đặt nét này sát dòng kẻ xem.”',
+    'Linh mở vở. Em viết thêm một chữ, lần này nét nằm gọn hơn.',
+    'Hai bạn đổi vở cho nhau xem. Khi nhận xét, mỗi bạn chỉ ra một chỗ bạn mình đã làm tốt và một chỗ có thể sửa.',
+  ]],
+  ['gio-ao-sach', 'Chiếc giỏ áo sạch', 'Một bạn giúp bác hàng xóm gom áo vào giỏ.', [
+    'Gió thổi mạnh ngoài hành lang. Bác hàng xóm đang đưa áo sạch vào nhà thì mấy chiếc kẹp rơi ra.',
+    'Ngọc nhặt kẹp. Em thấy hai chiếc áo còn trên ghế, sắp bị thổi xuống đất. Em hỏi bác có cần một chiếc giỏ không.',
+    'Bác gật đầu. Ngọc lấy giỏ nhà mình để bác đặt áo vào. Khi mang hết áo về, bác gửi lại giỏ.',
+    'Trong đáy giỏ có một lời nhắn: “Cảm ơn Ngọc.” Em đọc cho mẹ nghe rồi treo giỏ lại đúng chỗ.',
+  ]],
+  ['chiec-tem-gui-ong', 'Chiếc tem gửi ông', 'Bạn nhỏ cùng bà bỏ thư đã dán tem vào hòm.', [
+    'Ông đi xa vài tuần. Mai vẽ một bức hình cây khế và muốn gửi cho ông bằng thư.',
+    'Bà giúp em viết địa chỉ. Mai dán chiếc tem ở góc phong bì rồi mang thư tới hòm cùng bà.',
+    'Qua ít ngày, ông gọi về. Ông bảo đã nhận được bức hình và đặt cạnh chiếc cốc uống trà.',
+    'Mai nhìn ra cây khế ngoài sân. Em nghĩ tuần sau sẽ vẽ thêm một quả chín để ông biết cây đã lớn thế nào.',
+  ]],
+  ['don-ban-sau-bua-an', 'Dọn bàn sau bữa ăn', 'Cả nhà cùng gom đĩa sau bữa ăn ngoài sân.', [
+    'Cả nhà ăn ngoài sân. Tan bữa, các bạn nhỏ chạy đi chơi. Trên bàn còn nhiều đĩa và cốc.',
+    'Bé Hoa thấy cô mang từng đĩa vào. Hoa gọi các bạn quay lại: “Mỗi người mang một món nhẹ nhé.”',
+    'Các bạn đưa cốc nhựa vào giỏ và nhặt giấy vụn. Người lớn mang các đĩa nặng.',
+    'Chỉ một lát, mặt bàn đã sạch. Cô mang quả ra, cả nhà có chỗ ngồi ăn phần tráng miệng cùng nhau.',
+  ]],
+  ['loi-cho-xe-day', 'Chừa lối cho xe đẩy', 'Hai bạn dời xe đồ chơi, chừa chỗ cho xe đẩy đi qua.', [
+    'Hai bạn để xe đồ chơi trước cổng rồi ngồi cạnh nhau nói chuyện. Một người mẹ đẩy xe em bé tới và phải dừng lại.',
+    'Thấy bánh xe không đủ chỗ qua, Vy kéo xe của mình sát tường. Nam nhấc chiếc cặp ra khỏi lối.',
+    'Người mẹ đẩy xe đi qua rồi cảm ơn hai bạn. Nam nhìn lối vừa mở và nói: “Mình để xe ở góc kia đi.”',
+    'Từ đó, lúc đỗ xe trước cổng, hai bạn luôn chừa được một lối rộng.',
+  ]],
+  ['day-giay-that-cham', 'Buộc dây giày thật chậm', 'Một bạn dùng đôi giày của mình làm mẫu cho bạn.', [
+    'Giờ ra sân, dây giày của Quân tuột ra. Quân thử buộc nhưng vòng dây cứ rời tay.',
+    'Bình ngồi xuống cạnh bạn và tháo dây giày của mình. Em nói: “Tớ làm chậm để cậu xem từng bước nhé.”',
+    'Quân thử lại. Lần thứ hai, em giữ được hai vòng. Bình đợi bạn tự kéo cho nút dây chặt hơn.',
+    'Hai bạn ra sân sau cùng. Quân vui vì lần này chính mình đã buộc được đôi giày.',
+  ]],
+  ['em-tu-chon-truyen', 'Em tự chọn truyện', 'Chị mời em tự chọn một trong hai cuốn sách tranh.', [
+    'Tối đến, Ngân lấy cuốn sách mình thích nhất để đọc cho em. Em nhìn sang một cuốn có hình con cá.',
+    'Ngân hỏi: “Em muốn nghe cuốn nào?” Em đưa ngón tay vào bìa có hình con cá xanh.',
+    'Ngân cất cuốn của mình lại và mở đúng cuốn em chọn. Đọc đến bờ biển, em chỉ cho chị một con cua nhỏ ở góc tranh.',
+    'Đến trang cuối, Ngân nhận ra mình cũng thích cuốn này. Hôm sau, hai chị em lại cùng chọn truyện.',
+  ]],
+  ['ai-lam-do-hop-mau', 'Ai làm đổ hộp màu?', 'Các bạn nhìn chiếc rèm vừa chạm vào hộp màu.', [
+    'Hộp màu ở bàn cuối bị đổ. Thấy Minh ngồi gần đó, có bạn bảo chắc Minh đã làm rơi.',
+    'Linh nhìn thấy gió đang thổi tấm rèm vào mép bàn. Em kéo rèm gọn sang bên và kể điều mình vừa thấy.',
+    'Bạn đã nói về Minh quay lại xin lỗi. Minh bảo mình chỉ đang nhặt mấy cây bút bị rơi.',
+    'Cả nhóm xếp bút vào hộp. Lần sau khi chưa biết chuyện, các bạn nhớ hỏi trước khi nói ai làm.',
+  ]],
+  ['phong-thu-nham-nha', 'Phong thư nhầm nhà', 'Bạn và bố đưa lại lá thư chưa mở cho cô đưa thư.', [
+    'Bé An thấy một phong thư dưới cửa. Em đọc tên ở ngoài và thấy đó không phải tên ai trong nhà mình.',
+    'An đặt thư trên bàn rồi gọi bố. Hai bố con không mở thư. Họ đem phong thư xuống gặp cô đưa thư còn ở dưới sân.',
+    'Cô nhìn lại số nhà. Thì ra thư gửi cho nhà bên cạnh. Cô cảm ơn An rồi đi đưa đúng cửa.',
+    'Tối đó, An thấy bên nhà kia đèn sáng. Em mừng vì lá thư đã đến tay người đang chờ.',
+  ]],
+  ['hoi-muon-tho-bong', 'Hỏi mượn Thỏ Bông', 'Một bạn hỏi trước khi mượn chú thỏ bông.', [
+    'Ở góc chơi, Hải thấy một chú thỏ bông trên bàn. Em thích đôi tai tròn và định mang về chỗ ngồi.',
+    'Thảo bảo đó là đồ em đem tới để vẽ. Hải hỏi khi nào Thảo vẽ xong cho mình ôm thỏ một lúc được không.',
+    'Thảo gật đầu. Vẽ xong, bạn mang thỏ đến tận bàn Hải. Hải giữ thỏ thật sạch rồi trả lại trước giờ về.',
+    'Hôm sau, Thảo chủ động cho Hải xem thêm một bức vẽ về chú thỏ. Cả hai cùng chọn màu cho đôi tai.',
+  ]],
+  ['goc-tranh-cua-ban', 'Góc tranh của bạn', 'Hai bạn cùng vẽ tiếp bức tranh còn một góc trống.', [
+    'Tổ của Sơn đang vẽ một khu vườn. Mai phải về sớm, nên góc bạn nhận vẽ vẫn còn trống.',
+    'Một bạn định tự vẽ nốt. Sơn nhắc cả tổ có thể để chỗ đó tới sáng mai, vì cô chưa thu tranh.',
+    'Hôm sau, Mai tới lớp và thấy góc giấy vẫn còn. Em vẽ thêm một chiếc ghế dưới gốc cây, cạnh những bông hoa của bạn.',
+    'Khi treo tranh, Mai chỉ góc nhỏ của mình cho cô xem. Mỗi người đều có một phần trong khu vườn chung.',
+  ]],
+];

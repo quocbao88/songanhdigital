@@ -1,0 +1,63 @@
+const samples = [
+  ['qua-cho-ba', 'Quà cho bà', 'Gia đình', [
+    'Na vẽ lá đa.',
+    'Na tô lá đỏ.',
+    'Na đưa tờ bìa cho bà.',
+    'Bà hỏi: Quà gì thế, Na?',
+    'Na chỉ lá đa ở tờ bìa.',
+    'Bà giơ tờ bìa. Bà nói: Bà mê lá đa đỏ của Na.',
+  ]],
+  ['bo-cau-ben-cua', 'Bồ câu bên cửa', 'Con vật', [
+    'Bé An hé cửa. Có bồ câu ở bên hè.',
+    'Bồ câu cứ gù gù. An để hạt kê ra.',
+    'Chú bồ câu lại gần. Chú mổ hạt kê.',
+    'Một con nữa ghé qua. An để kê ra xa.',
+    'Hai chú bồ câu có chỗ ăn.',
+    'Khi bồ câu bay đi, An khẽ vẫy tay.',
+  ]],
+  ['vi-xep-dep', 'Vi xếp dép', 'Gia đình', [
+    'Bé Vi về nhà. Hai chiếc dép của Vi nằm ở hai nơi.',
+    'Vi cúi nhặt dép trái.',
+    'Vi để dép trái ở bên dép phải.',
+    'Ba về. Dép của ba to gấp hai lần dép của Vi.',
+    'Vi xếp dép ba cạnh dép Vi.',
+    'Ba bảo: Giờ thì nhà ta có hai đôi dép ngay ngắn.',
+  ]],
+  ['con-oc-di-dao', 'Ốc đi dạo', 'Con vật', [
+    'Ốc bò ra. Trời vừa tạnh mưa.',
+    'Ốc bò qua lá. Lá còn mấy hạt mưa.',
+    'Một hạt rơi độp! Ốc vội co vào vỏ.',
+    'Chờ một lát, Ốc ló đầu ra. Lá vẫn nằm im.',
+    'Ốc bò tiếp. Trên lá có một chú kiến đang chờ.',
+    'Kiến đi trước. Ốc theo sau. Cả hai cùng về gốc cây.',
+  ]],
+  ['hat-do-cua-be-na', 'Hạt đỗ của Na', 'Vườn nhỏ', [
+    'Na có một hạt đỗ. Na vùi hạt vào đất.',
+    'Mỗi sáng, Na tưới một ít nước.',
+    'Hai hôm sau, Na vẫn chỉ thấy đất. Na lại chờ.',
+    'Một sáng, đất nhô lên. Có hai lá bé xíu!',
+    'Na gọi bà ra xem. Bà đưa cho Na một chiếc que nhỏ.',
+    'Na cắm que cạnh cây. Khi lớn thêm, cây đỗ có chỗ để tựa.',
+  ]],
+  ['chiec-la-lam-thuyen', 'Chiếc lá làm thuyền', 'Bạn bè', [
+    'Sau cơn mưa, sân có một vũng nước. Bảo nhặt một chiếc lá vàng.',
+    'Bảo đặt lá lên mặt nước. Lá nổi như một chiếc thuyền nhỏ.',
+    'An gấp một mẩu giấy làm cờ. Hai bạn đặt cờ lên lá.',
+    'Gió thổi. Thuyền lá trôi về phía bờ gạch.',
+    'An cúi xuống vớt thuyền. Bảo đón lấy lá, rồi đặt lại đầu vũng.',
+    'Lần này, hai bạn chạy dọc bờ nước để tiễn thuyền đi.',
+  ]],
+];
+
+export default samples.map(([id, title, topic, paragraphs]) => ({
+  id,
+  title,
+  topic,
+  author: 'Tủ truyện Song Anh',
+  mode: 'pages',
+  language: 'vi',
+  sourceUrl: null,
+  coverUrl: null,
+  permission: 'Truyện tập đọc tự soạn cho Song Anh',
+  pages: paragraphs.map(value => [{kind: 'text', value, alt: ''}]),
+}));

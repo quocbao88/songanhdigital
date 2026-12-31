@@ -1,0 +1,28 @@
+name = "songanh-truyen"
+main = "worker/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+[assets]
+directory = "./dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "songanh-truyen"
+# Keep the local database ID stable across releases.
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[env.production]
+name = "songanh-truyen"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "truyen.songanh.ap.vn", custom_domain = true }]
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "songanh-truyen"
+database_id = "8755f79f-136e-414e-9986-791d49e06b41"
+

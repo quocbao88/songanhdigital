@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "Tủ truyện Song Anh",
+  "short_name": "Tủ truyện",
+  "lang": "vi",
+  "description": "Tủ truyện tiếng Việt cho bé lớp 1 tập đọc.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#faf7ef",
+  "theme_color": "#faf7ef",
+  "icons": [
+    {"src": "/icons/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
